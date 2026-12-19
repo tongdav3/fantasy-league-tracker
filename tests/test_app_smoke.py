@@ -167,3 +167,23 @@ def test_home_renders_for_every_league(label):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert "<table" in _html(at) or "Scoreboard" in _html(at)
+
+
+@needs_sleeper
+def test_shared_link_team_says_not_your_team():
+    at = _home(params={"l": SLEEPER.label, "t": f"{SLEEPER.league_id}:3"})
+    assert any("Showing davidt0ng's matchup. Not your team?" in c.value for c in at.caption)
+    assert any(b.label == "Change team" for b in at.button)
+
+
+@needs_sleeper
+def test_team_chosen_in_this_browser_has_no_shared_line():
+    at = _home(teams={SLEEPER.label: 3})
+    assert not any("Not your team?" in c.value for c in at.caption)
+
+
+@needs_sleeper
+def test_change_team_returns_to_the_picker():
+    at = _home(params={"l": SLEEPER.label, "t": f"{SLEEPER.league_id}:3"})
+    next(b for b in at.button if b.label == "Change team").click().run()
+    assert any("Which team is yours?" in m.value for m in [*at.markdown, *at.subheader])

@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from metrics.matchup import Verdict, build_matchup, default_week, week_status
+from metrics.matchup import Verdict, build_matchup, default_week, week_options, week_status
 
 DAY = 86_400_000
 HOUR = 3_600_000
@@ -156,9 +156,10 @@ def test_playoff_bye(league):
     assert build_matchup(league.tables, league.meta, team_id=4, week=4, now_ms=LATE).kind == "playoff_bye"
 
 
-def test_season_over(league):
+def test_playoff_week_without_a_game_is_neutral(league):
+    # Sleeper gives both eliminated teams and first-round byes a null matchup, so Home can't tell them apart.
     m = build_matchup(league.tables, league.meta, team_id=3, week=5, now_ms=LATE)
-    assert (m.kind, m.luck, m.lineup) == ("season_over", None, None)
+    assert (m.kind, m.luck, m.lineup) == ("bye", None, None)
 
 
 def test_regular_season_bye(league):
@@ -189,3 +190,27 @@ def test_espn_team_alias_is_not_a_bye(league):
     league.tables["nfl_schedule"].loc[league.tables["nfl_schedule"].team == "BBB", "team"] = "WAS"
     m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
     assert m.starters[1][0].note is None
+
+
+def test_empty_starter_slot_is_not_named_in_bench_marks(league):
+    lu = league.tables["lineups"]
+    lu.loc[(lu.week == 2) & (lu.team_id == 1) & (lu.slot == "FLEX"), ["player_id", "points"]] = [None, 0.0]
+    m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
+    assert [b.note for b in m.bench] == [None]
+
+
+def test_playoff_week_in_progress_luck_is_regular_season_only(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=4, now_ms=week_kick(4) + 1)
+    assert (m.status, m.luck.tag) == ("in_progress", "Regular season only")
+
+
+def test_no_matchup_weeks_yet(league):
+    meta = {**league.meta, "weeks_with_matchups": [], "current_week": 1}
+    tables = {**league.tables, "matchups": league.tables["matchups"].iloc[0:0], "lineups": league.tables["lineups"].iloc[0:0]}
+    assert week_options(meta) == [1]
+    assert build_matchup(tables, meta, team_id=1, week=1, now_ms=LATE).kind == "before_week_1"
+
+
+def test_playoff_week_not_started_luck_is_regular_season_only(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=4, now_ms=week_kick(4) - 1)
+    assert (m.status, m.luck.tag) == ("not_started", "Regular season only")

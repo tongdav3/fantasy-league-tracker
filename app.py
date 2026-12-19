@@ -7,17 +7,15 @@ browser (see ui/deploy.py for the privacy model).
 from __future__ import annotations
 
 import time
-from datetime import datetime
-from urllib.parse import urlencode
 
 import streamlit as st
 
 import config
 from core import store
 from platforms import PLATFORMS
-from metrics.matchup import build_matchup, default_week
+from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
-from ui.home import render_matchup
+from ui.home import data_time, first_game_day, page_query, render_matchup
 from ui.common import load_league
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
@@ -64,6 +62,7 @@ def read_team_params(raw: str) -> None:
             ref = deploy.ref_from_label(label)
             if ref and str(ref.league_id) == lid:
                 my_teams()[label] = int(tid)
+                ss.setdefault("linked_teams", set()).add(label)   # chosen by whoever shared the link
 
 
 def now_ms() -> int:
@@ -179,16 +178,11 @@ def team_picker(label: str, key: str) -> None:
             my_teams().pop(label, None)
         else:
             my_teams()[label] = ss[widget]
+        ss.get("linked_teams", set()).discard(label)
         sync_url()
 
     st.selectbox("Your team", [None, *names], key=widget, on_change=changed,
                  format_func=lambda t: "Choose your team" if t is None else names[t])
-
-
-def data_time(iso: str) -> str:
-    when = datetime.fromisoformat(iso)
-    day = "today" if when.date() == datetime.now(when.tzinfo).date() else when.strftime("%b %-d")
-    return f"{day} at {when.strftime('%-I:%M %p')}"
 
 
 restore_session()
@@ -273,6 +267,7 @@ def choose_team(label: str, meta: dict, stale: bool) -> None:
                               format_func=lambda t: "Choose your team" if t is None else names[t])
         if st.button("Show my team", type="primary", disabled=choice is None):
             my_teams()[label] = choice
+            ss.get("linked_teams", set()).discard(label)
             sync_url()
             st.rerun()
     st.markdown(f"To compare all {meta['num_teams']} teams, open Scores & luck.")
@@ -283,7 +278,7 @@ STATUS_CAPTION = {"final": "final scores", "stats_pending": "final scores", "in_
 
 
 def matchup_home(label: str, meta: dict, tables: dict) -> None:
-    weeks = [int(w) for w in meta.get("weeks_with_matchups") or []]
+    weeks = week_options(meta)
     latest = default_week(meta)
     head, team_col, week_col = st.columns([3, 1.3, 1.1], vertical_alignment="bottom")
     with team_col:
@@ -297,11 +292,16 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
     with head:
         st.title(f"Week {week} · playoffs" if m.phase == "playoff" else f"Week {week} matchup")
         st.caption(f"{meta['name']}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
-    sched = tables.get("nfl_schedule")
-    first = None
-    if sched is not None and len(sched[sched.week == week]):
-        first = datetime.fromtimestamp(int(sched[sched.week == week].kickoff_ms.min()) / 1000).strftime("%A")
-    render_matchup(m, "?" + urlencode({k: st.query_params[k] for k in st.query_params}), first)
+    if label in ss.get("linked_teams", set()):
+        line, change = st.columns([4, 1], vertical_alignment="center")
+        line.caption(f"Showing {m.team}'s matchup. Not your team?")
+        if change.button("Change team", type="tertiary"):
+            my_teams().pop(label, None)
+            ss["linked_teams"].discard(label)
+            sync_url()
+            st.rerun()
+    params = {k: st.query_params[k] for k in st.query_params}
+    render_matchup(m, page_query(params, label), first_game_day(tables.get("nfl_schedule"), week))
     with st.expander("Privacy and your saved link"):
         privacy()
 

@@ -59,6 +59,11 @@ def default_week(meta: dict) -> int:
     return int(max(weeks)) if weeks else int(cur or 1)
 
 
+def week_options(meta: dict) -> list[int]:
+    """Weeks for Home's week picker; week 1 alone before the platform has any matchups."""
+    return [int(w) for w in meta.get("weeks_with_matchups") or []] or [1]
+
+
 def week_status(week: int, meta: dict, nfl_schedule: pd.DataFrame, now_ms: int) -> str:
     kicks = nfl_schedule.loc[nfl_schedule.week == week, "kickoff_ms"].dropna() if len(nfl_schedule) else []
     if len(kicks):
@@ -167,8 +172,9 @@ def _bench(tables, meta, team_id, week, status, now_ms, starters_rows) -> list[P
         note = None
         if status in ("final", "stats_pending"):
             mine = set(pos.get(r.player_id, []))
-            gaps = [(r.points - s.points, names.get(s.player_id, ""))
-                    for s in starters_rows.itertuples() if mine.intersection(elig.get(s.slot, []))]
+            gaps = [(r.points - s.points, names[s.player_id])
+                    for s in starters_rows.itertuples()
+                    if s.player_id in names.index and mine.intersection(elig.get(s.slot, []))]
             gaps = [x for x in gaps if x[0] > 0.05]
             if gaps:
                 diff, who = max(gaps)
@@ -195,13 +201,13 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         return Matchup(kind, week, phase, status, team, team_rec, None, None, None, None, "", None, None,
                        [(p, None) for p in lines(my_rows)], _bench(tables, meta, team_id, week, status, now_ms, my_rows))
 
-    if status == "not_started" and weeks and week == min(weeks):
+    if not weeks or (status == "not_started" and week == min(weeks)):
         return solo("before_week_1")
-    if mine.empty:
-        return solo("season_over" if phase == "playoff" else "bye")
+    # No game: Sleeper gives eliminated teams and first-round byes alike a null matchup, so the
+    # message stays neutral ("has no game in week n") rather than calling the season over.
+    if mine.empty or pd.isna(mine.iloc[0].matchup_id):
+        return solo("bye")
     mid = mine.iloc[0].matchup_id
-    if pd.isna(mid):
-        return solo("season_over" if phase == "playoff" else "bye")
     opp_row = m[(m.week == week) & (m.matchup_id == mid) & (m.team_id != team_id)]
     if opp_row.empty:
         return solo("playoff_bye" if phase == "playoff" else "bye")
@@ -226,21 +232,22 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         prev = [w for w in weeks if w < week]
         last = build_matchup(tables, meta, team_id, prev[-1], now_ms) if prev else None
         last_tag = (last.luck.tag if last and last.luck else None), (last.lineup.tag if last and last.lineup else None)
-        luck = Verdict("Not started", f"Last week: {last_tag[0]}." if last_tag[0] else "", True)
+        luck = (Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
+                if phase == "playoff" else Verdict("Not started", f"Last week: {last_tag[0]}." if last_tag[0] else "", True))
         lineup = Verdict("Not started", f"Last week: {last_tag[1]}." if last_tag[1] else "", True)
         return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
                        luck, lineup, starters, bench)
 
     score, opp_score = float(me.points), float(me.opp_points)
+    playoff_luck = Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
     if status == "in_progress":
         result = "Tied" if margin < 0.005 else (f"Leading by {margin:.1f}" if me.margin > 0 else f"Trailing by {margin:.1f}")
         note = "Luck is judged once every game this week is final."
-        luck = Verdict("Not final", note, True)
+        luck = playoff_luck if phase == "playoff" else Verdict("Not final", note, True)
         lineup = Verdict("Not final", "The lineup check runs once every game this week is final.", True)
     else:
         result = {"W": f"Won by {margin:.1f}", "L": f"Lost by {margin:.1f}"}.get(me.result, "Tied")
-        luck = (Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
-                if phase == "playoff" else _luck(games(m[m.phase == "regular"] if "phase" in m else m, [week]), team_id, week))
+        luck = (playoff_luck if phase == "playoff" else _luck(games(m[m.phase == "regular"] if "phase" in m else m, [week]), team_id, week))
         lineup = _lineup(tables, meta, team_id, week, me, opp)
     return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
                    luck, lineup, starters, bench)

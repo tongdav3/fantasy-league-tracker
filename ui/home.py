@@ -4,9 +4,13 @@ Layout and colours: docs/design/visual-direction.md. Strings: the copy deck's Ho
 """
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
+import pandas as pd
 import streamlit as st
 
 from metrics.matchup import Matchup, PlayerLine
@@ -21,6 +25,7 @@ THEME = {
 }
 STATUS = {"final": "Final", "stats_pending": "Final, stats may still change", "in_progress": "In progress"}
 PAGES = {"Luck": ("scores", "Scores & luck"), "Lineup": ("lineups", "Lineups")}
+DISPLAY_TZ = ZoneInfo("America/New_York")   # the NFL's own clock; the server runs in UTC and there's no JS
 CHEVRON = '<span class="chev" aria-hidden="true">›</span>'
 
 
@@ -130,3 +135,30 @@ def render_matchup(m: Matchup, query: str = "", first_game: str | None = None) -
         body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
     body += bench_table_html(m)
     st.html(f"<style>{_vars()}{CSS}</style><div class=\"home\">{body}</div>")
+
+
+def first_game_day(nfl_schedule: pd.DataFrame | None, week: int) -> str | None:
+    """Weekday of the week's first kickoff, in US Eastern time."""
+    if nfl_schedule is None or not len(nfl_schedule[nfl_schedule.week == week]):
+        return None
+    first = int(nfl_schedule.loc[nfl_schedule.week == week, "kickoff_ms"].min())
+    return datetime.fromtimestamp(first / 1000, UTC).astimezone(DISPLAY_TZ).strftime("%A")
+
+
+def data_time(ingested_at: str, now: datetime | None = None) -> str:
+    """'today at 3:13 AM' / 'Dec 18 at 11:16 PM' in US Eastern time. ingested_at is the server's UTC clock."""
+    when = datetime.fromisoformat(ingested_at)
+    when = (when if when.tzinfo else when.replace(tzinfo=UTC)).astimezone(DISPLAY_TZ)
+    today = (now or datetime.now(UTC)).astimezone(DISPLAY_TZ).date()
+    day = "today" if when.date() == today else f"{when:%b} {when.day}"
+    return f"{day} at {when.strftime('%I:%M %p').lstrip('0')}"
+
+
+def page_query(params: dict, selected: str) -> str:
+    """Query string for links to other pages. The selected league goes last in l= because a new
+    session selects the last league it restores."""
+    q = dict(params)
+    leagues = [x for x in q.get("l", "").split(",") if x]
+    if selected in leagues:
+        q["l"] = ",".join([x for x in leagues if x != selected] + [selected])
+    return "?" + urlencode(q)

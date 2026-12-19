@@ -86,3 +86,33 @@ def test_status_texts():
     assert "In progress" in scoreboard_html(replace(M, status="in_progress", result="Trailing by 4.0"))
     ns = replace(M, status="not_started", score=None, opp_score=None, result="")
     assert "Not started · first game Thursday" in scoreboard_html(ns, first_game="Thursday")
+
+
+# ---------------------------------------------------------------- times and links
+from datetime import UTC, datetime
+
+import pandas as pd
+
+from ui.home import data_time, first_game_day, page_query
+
+
+def test_first_game_day_uses_eastern_time():
+    sched = pd.DataFrame({"week": [15, 15], "team": ["SF", "LAR"],
+                          "kickoff_ms": [int(datetime(2026, 12, 18, 1, 15, tzinfo=UTC).timestamp() * 1000),
+                                         int(datetime(2026, 12, 20, 18, tzinfo=UTC).timestamp() * 1000)]})
+    assert first_game_day(sched, 15) == "Thursday"
+    assert first_game_day(sched, 16) is None
+
+
+def test_data_time_reads_ingest_time_as_utc_and_shows_eastern():
+    now = datetime(2026, 12, 19, 5, 0, tzinfo=UTC)                     # midnight Eastern
+    assert data_time("2026-12-19T04:16:08", now) == "Dec 18 at 11:16 PM"
+
+
+def test_data_time_today():
+    assert data_time("2026-12-19T15:05:00", datetime(2026, 12, 19, 20, tzinfo=UTC)) == "today at 10:05 AM"
+
+
+def test_page_query_puts_selected_league_last():
+    q = page_query({"l": "espn:1:2026,sleeper:2:2026", "t": "2:3"}, "espn:1:2026")
+    assert q == "?l=sleeper%3A2%3A2026%2Cespn%3A1%3A2026&t=2%3A3"
