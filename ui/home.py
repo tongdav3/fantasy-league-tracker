@@ -19,14 +19,19 @@ from ui.common import theme_mode
 CSS = (Path(__file__).with_name("home.css")).read_text()
 THEME = {
     "light": {"bg": "#f6f7f8", "panel": "#eceef1", "ink": "#15181c", "ink2": "#5b636d", "line": "#dfe2e6",
-              "accent": "#2d5bd7", "link": "#2d5bd7"},
+              "accent": "#2d5bd7", "link": "#2d5bd7", "warn": "#8a5a00", "out": "#b42318"},
     "dark": {"bg": "#12151a", "panel": "#1a1e25", "ink": "#e7eaee", "ink2": "#98a1ac", "line": "#272c34",
-             "accent": "#3f6be0", "link": "#7da2ff"},
+             "accent": "#3f6be0", "link": "#7da2ff", "warn": "#e3b341", "out": "#ff7b72"},
 }
 STATUS = {"final": "Final", "stats_pending": "Final, stats may still change", "in_progress": "In progress"}
 PAGES = {"Luck": ("scores", "Scores & luck"), "Lineup": ("lineups", "Lineups")}
 DISPLAY_TZ = ZoneInfo("America/New_York")   # the NFL's own clock; the server runs in UTC and there's no JS
 CHEVRON = '<span class="chev" aria-hidden="true">›</span>'
+# Injury label -> (short tag, colour class). Labels come from metrics.matchup.injury_label.
+INJURY_TAGS = {"Questionable": ("Q", "warn"), "Day-to-day": ("DTD", "warn"), "Doubtful": ("D", "out"),
+               "Out": ("O", "out"), "Injured reserve": ("IR", "out"), "PUP list": ("PUP", "out"),
+               "Suspended": ("SUS", "out"), "Not active": ("NA", "out"), "COVID list": ("COV", "out")}
+TIME_NOTE = '<p class="tz">Game times are US Eastern.</p>'
 
 
 def _e(x) -> str:
@@ -104,38 +109,68 @@ def _shown(p: PlayerLine | None, status: str) -> float | None:
     return p.projected if status == "not_started" else p.points
 
 
-def _who(p: PlayerLine | None, cls: str = "") -> str:
+def _now_ms() -> int:
+    return int(datetime.now(UTC).timestamp() * 1000)
+
+
+def _kickoff(p: PlayerLine, now_ms: int) -> str | None:
+    """'Sun 1:00 PM' (US Eastern) while the player's game is still to start; the day alone if the time isn't set."""
+    if p.kickoff_ms is None or p.kickoff_ms <= now_ms:
+        return None
+    when = datetime.fromtimestamp(p.kickoff_ms / 1000, UTC).astimezone(DISPLAY_TZ)
+    return when.strftime("%a") if not p.time_known else f"{when:%a} {when.strftime('%I:%M %p').lstrip('0')}"
+
+
+def _injury(p: PlayerLine) -> str:
+    if not p.injury:
+        return ""
+    short, kind = INJURY_TAGS.get(p.injury, (p.injury, "out"))
+    return (f' <span class="inj {kind}" title="{_e(p.injury)}" aria-hidden="true">{_e(short)}</span>'
+            f'<span class="sr">{_e(p.injury)}</span>')
+
+
+def _who(p: PlayerLine | None, cls: str = "", now_ms: int | None = None) -> str:
     if p is None:
         return f'<td class="{cls}"></td>'
     if p.note == "Empty slot" and not p.name:
         return f'<td class="{cls}"><span class="nm">Empty slot</span></td>'
-    sub = ", ".join(x for x in (p.position, p.note) if x)
-    return f'<td class="{cls}"><span class="nm">{_e(p.name)}</span><span class="ps">{_e(sub)}</span></td>'
+    when = _kickoff(p, _now_ms() if now_ms is None else now_ms)
+    note = None if when and p.note == "Yet to play" else p.note      # the time says it
+    sub = " · ".join(x for x in (p.position, p.game, when, note) if x)
+    return (f'<td class="{cls}"><span class="nm">{_e(p.name)}{_injury(p)}</span>'
+            f'<span class="ps">{_e(sub)}</span></td>')
 
 
-def lineup_table_html(m: Matchup, team: str, opp: str | None) -> str:
+def _any_time(players, now_ms: int) -> bool:
+    return any(p is not None and p.time_known and _kickoff(p, now_ms) for p in players)
+
+
+def lineup_table_html(m: Matchup, team: str, opp: str | None, now_ms: int | None = None) -> str:
+    now_ms = _now_ms() if now_ms is None else now_ms
     head = "Proj." if m.status == "not_started" else "Pts"
     rows = []
     for a, b in m.starters:
         x, y = _shown(a, m.status), _shown(b, m.status)
         wa = x is not None and y is not None and round(x, 1) > round(y, 1)
         wb = x is not None and y is not None and round(y, 1) > round(x, 1)
-        rows.append(f'<tr>{_who(a)}<td class="pt{" win" if wa else ""}">{_pts(x)}</td>'
+        rows.append(f'<tr>{_who(a, now_ms=now_ms)}<td class="pt{" win" if wa else ""}">{_pts(x)}</td>'
                     f'<td class="sl">{_e(a.slot if a else b.slot)}</td>'
-                    f'<td class="pt{" win" if wb else ""}">{_pts(y)}</td>{_who(b, "r")}</tr>')
+                    f'<td class="pt{" win" if wb else ""}">{_pts(y)}</td>{_who(b, "r", now_ms)}</tr>')
     total = (_proj_total(m, 0), _proj_total(m, 1)) if m.status == "not_started" else (m.score, m.opp_score)
     if opp is not None:
         rows.append(f'<tr class="tot"><td>Starters</td><td class="pt">{_pts(total[0])}</td><td class="sl"></td>'
                     f'<td class="pt">{_pts(total[1])}</td><td class="r">Starters</td></tr>')
     return (f'<h3 class="sec">Starting lineups</h3><table><thead><tr><th scope="col">{_e(team)}</th>'
             f'<th scope="col" class="n">{head}</th><th scope="col" class="c">Slot</th>'
-            f'<th scope="col" class="n">{head if opp else ""}</th><th scope="col" class="r">{_e(opp or "")}</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
+            f'<th scope="col" class="n">{head if opp else ""}</th><th scope="col" class="r">{_e(opp or "")}</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+            + (TIME_NOTE if _any_time([p for pair in m.starters for p in pair], now_ms) else ""))
 
 
-def bench_table_html(m: Matchup) -> str:
+def bench_table_html(m: Matchup, now_ms: int | None = None) -> str:
     if not m.bench:
         return ""
-    rows = "".join(f'<tr>{_who(p)}<td class="pt">{_pts(_shown(p, m.status))}</td><td class="sl">BN</td>'
+    now_ms = _now_ms() if now_ms is None else now_ms
+    rows = "".join(f'<tr>{_who(p, now_ms=now_ms)}<td class="pt">{_pts(_shown(p, m.status))}</td><td class="sl">BN</td>'
                    f'<td class="pt"></td><td class="r"></td></tr>' for p in m.bench)
     return f'<h3 class="sec">Your bench</h3><table aria-label="Your bench"><tbody>{rows}</tbody></table>'
 

@@ -35,6 +35,26 @@ class PlayerLine:
     points: float | None
     projected: float | None
     note: str | None
+    injury: str | None = None        # injury_label() of today's status; only for a week not yet over
+    game: str | None = None          # "vs KC" / "@ KC"
+    kickoff_ms: int | None = None
+    time_known: bool = True          # False when the schedule only has the game's date
+
+
+# Platform injury statuses (Sleeper: "Questionable"; ESPN: "QUESTIONABLE", "INJURY_RESERVE") -> one label.
+INJURY_LABELS = {
+    "questionable": "Questionable", "q": "Questionable", "doubtful": "Doubtful", "d": "Doubtful",
+    "out": "Out", "o": "Out", "ir": "Injured reserve", "injury_reserve": "Injured reserve",
+    "pup": "PUP list", "sus": "Suspended", "suspension": "Suspended", "day_to_day": "Day-to-day",
+    "dtd": "Day-to-day", "na": "Not active", "cov": "COVID list",
+}
+
+
+def injury_label(status) -> str | None:
+    """A platform's injury status as one plain label; None for healthy, active or blank."""
+    if status is None or (isinstance(status, float) and pd.isna(status)):
+        return None
+    return INJURY_LABELS.get(str(status).strip().lower())
 
 
 @dataclass(frozen=True)
@@ -139,7 +159,19 @@ def _player_line(pid, points, slot, week, status, tables, now_ms, note=None) -> 
         pts, note = None, note or "Yet to play"
     if note is None and pd.notna(pl.get("nfl_team")) and len(sched) and not len(kick):
         note = "Bye"
-    return PlayerLine(str(pl.full_name), str(pl.position or ""), slot, pts, projected, note)
+    injury = injury_label(pl.get("injury_status")) if status in ("not_started", "in_progress") else None
+    game = kickoff = None
+    time_known = True
+    if len(kick):
+        row = sched.loc[kick.index[0]]
+        kickoff = int(row.kickoff_ms)
+        opp = row.get("opponent")
+        if isinstance(opp, str) and opp:
+            game = f"{'vs' if bool(row.get('home')) else '@'} {opp}"
+        tk = row.get("time_known")
+        time_known = True if tk is None or (isinstance(tk, float) and pd.isna(tk)) else bool(tk)
+    return PlayerLine(str(pl.full_name), str(pl.position or ""), slot, pts, projected, note,
+                      injury, game, kickoff, time_known)
 
 
 def _luck(g: pd.DataFrame, team_id, week: int) -> Verdict:

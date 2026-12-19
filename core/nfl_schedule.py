@@ -18,7 +18,7 @@ import pandas as pd
 import config
 from core.http import CachedHttp
 
-COLUMNS = ["week", "team", "kickoff_ms", "source"]
+COLUMNS = ["week", "team", "kickoff_ms", "source", "opponent", "home", "time_known"]
 ALIASES = {"WSH": "WAS", "LA": "LAR", "JAC": "JAX", "OAK": "LV", "SD": "LAC"}
 ESPN_TEAMS = {1: "ATL", 2: "BUF", 3: "CHI", 4: "CIN", 5: "CLE", 6: "DAL", 7: "DEN", 8: "DET", 9: "GB",
               10: "TEN", 11: "IND", 12: "KC", 13: "LV", 14: "LAR", 15: "MIA", 16: "MIN", 17: "NE", 18: "NO",
@@ -39,7 +39,11 @@ def _from_espn(data: dict) -> pd.DataFrame:
         team = canon_team(ESPN_TEAMS.get(t.get("id"), t.get("abbrev")))
         for wk, games in (t.get("proGamesByScoringPeriod") or {}).items():
             for g in games or []:
-                rows.append({"week": int(wk), "team": team, "kickoff_ms": int(g["date"]), "source": "espn"})
+                home = g.get("homeProTeamId") == t.get("id")
+                opp_id = g.get("awayProTeamId") if home else g.get("homeProTeamId")
+                rows.append({"week": int(wk), "team": team, "kickoff_ms": int(g["date"]), "source": "espn",
+                             "opponent": canon_team(ESPN_TEAMS.get(opp_id)), "home": home,
+                             "time_known": not g.get("startTimeTBD", False)})
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
@@ -49,9 +53,10 @@ def _from_sleeper(games: list[dict]) -> pd.DataFrame:
     for g in games or []:
         d = dt.date.fromisoformat(g["date"])
         ko = int(dt.datetime(d.year, d.month, d.day, 13, 0, tzinfo=et).timestamp() * 1000)
-        for side in ("home", "away"):
+        for side, other in (("home", "away"), ("away", "home")):
             rows.append({"week": int(g["week"]), "team": canon_team(g[side]), "kickoff_ms": ko,
-                         "source": "sleeper_date_only"})
+                         "source": "sleeper_date_only", "opponent": canon_team(g[other]), "home": side == "home",
+                         "time_known": False})
     return pd.DataFrame(rows, columns=COLUMNS)
 
 

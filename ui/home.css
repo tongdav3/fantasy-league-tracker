@@ -37,6 +37,11 @@
 .home td.pt.win { color: var(--h-ink); font-weight: 600; }
 .home td.sl { font-size: 12px; color: var(--h-ink2); }
 .home tr.tot td { border-bottom: none; font-weight: 500; }
+.home .inj { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; margin-left: 4px; }
+.home .inj.warn { color: var(--h-warn); }
+.home .inj.out { color: var(--h-out); }
+.home .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home .tz { font-size: 12px; color: var(--h-ink2); margin: 8px 0 0; }
 @media (max-width: 640px) {
   .home .board { grid-template-columns: 1fr 1fr; row-gap: 8px; }
   .home .board .mid { grid-column: 1 / -1; order: 3; text-align: left; padding: 0; }

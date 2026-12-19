@@ -31,9 +31,10 @@ def test_drafted_as_finished_as_and_par(g):
     assert g.loc["rbA", "par"] == 300.0                                       # par = the RB1 finisher
     # Misses are measured from the finisher at 1.5x the drafted-as rank (owner, 2026-12-19): RB1 -> RB2 = 200.
     assert g.loc["rbA", "miss_par"] == 200.0
-    # +/- par counts only above 0.75 x replacement. RB replacement = 150 (3rd RB finisher) -> cutoff 112.5:
-    # rbA max(100-112.5, 0) - max(200-112.5, 0) = -87.5.
-    assert g.loc["rbA", "vop"] == -87.5
+    # +/- par counts only points above the floor: the first finisher past twice the starter line
+    # (owner, 2026-12-19). 2 RB starters -> 4 -> the 5th RB finisher (10 pts):
+    # rbA max(100-10, 0) - max(200-10, 0) = -100.
+    assert g.loc["rbA", "vop"] == -100.0
     assert (g.loc["rbB", "drafted_as"], g.loc["rbB", "finished_as"], g.loc["rbB", "par"]) == (2, 2, 200.0)
     # WR finish order: wrA 120, wrFA 90, wrB 30
     assert (g.loc["wrA", "drafted_as"], g.loc["wrA", "finished_as"]) == (1, 1)
@@ -104,9 +105,9 @@ def test_no_adp_branch_unchanged():
 
 def test_round_weights(g):
     # Owner, 2026-12-19: half as aggressive -> weight = 0.5 + 0.5 x the round weight.
-    # 2 rounds. rbA: round 1, vop -87.5 -> bust weight 1 -> -87.5.
-    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-87.5, 0.0)
-    # wrB: WR2 -> WR3, 30 pts; miss bar = WR3 (30): both below the 67.5 cutoff -> vop 0 -> no bust score.
+    # 2 rounds. rbA: round 1, vop -100 -> bust weight 1 -> -100.
+    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-100.0, 0.0)
+    # wrB: WR2 -> WR3, 30 pts; miss bar = WR3 (30), floor = WR3 (1 starter x 2 -> 3rd finisher, 30) -> vop 0.
     assert g.loc["wrB", "bust_score"] == 0.0
     rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
     assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [75.0, 100.0]
@@ -133,20 +134,27 @@ def test_team_summary_uses_weighted_best_and_worst():
     assert t.loc[1, "best_pick"] == "late_boom"
 
 
-def test_par_below_the_cutoff_counts_as_zero():
-    # Cutoff = 0.75 x a 96.4 replacement = 72.3. A waiver-level slide (WR70 -> WR188) is 0.
-    assert dr.par_diff(points=4.2, par=60.0, miss_par=55.0, repl=96.4) == 0.0
-    # A WR20 -> WR30 slide still loses the gap to the miss bar (the WR30 finisher here).
-    assert dr.par_diff(points=137.1, par=164.2, miss_par=150.0, repl=96.4) == pytest.approx(-12.9)
-    # Gains count from par itself; only the part above the cutoff counts.
-    assert dr.par_diff(points=120.0, par=50.0, miss_par=40.0, repl=96.4) == pytest.approx(120.0 - 72.3)
+def test_par_below_the_floor_counts_as_zero():
+    # Floor 45 pts (about WR101 in a 50-WR-starter league). A slide that stays under it is 0.
+    assert dr.par_diff(points=4.2, par=40.0, miss_par=35.0, floor=45.0) == 0.0
+    # A WR41 -> WR129 slide (24 pts, miss bar 81) loses the gap down to the floor: 0 - 36 = -36.
+    assert dr.par_diff(points=24.0, par=90.0, miss_par=81.0, floor=45.0) == pytest.approx(-36.0)
+    # Gains count from par itself; only the part above the floor counts.
+    assert dr.par_diff(points=120.0, par=40.0, miss_par=30.0, floor=45.0) == pytest.approx(75.0)
+
+
+def test_floor_is_the_first_finisher_past_twice_the_starter_line():
+    fin = pd.DataFrame({"position": ["WR"] * 6, "points": [100.0, 90.0, 80.0, 70.0, 60.0, 50.0]})
+    # 1.5 WR starters -> x2 = 3 -> the 4th finisher (70); past the end -> the last finisher.
+    assert dr.floor_points(fin, {"WR": 1.5}, num_teams=2) == {"WR": 70.0}
+    assert dr.floor_points(fin, {"WR": 5.0}, num_teams=2) == {"WR": 50.0}
 
 
 def test_misses_get_a_grace_zone_that_scales_with_rank():
     assert dr.miss_rank(1) == 2 and dr.miss_rank(2) == 3 and dr.miss_rank(4) == 6 and dr.miss_rank(20) == 30
     # Amon-Ra: WR1 (par 337) -> WR3, 257 pts; misses count from the WR2 finisher (294): -37.
-    assert dr.par_diff(points=257.0, par=337.0, miss_par=294.0, repl=96.4) == pytest.approx(-37.0)
+    assert dr.par_diff(points=257.0, par=337.0, miss_par=294.0, floor=72.3) == pytest.approx(-37.0)
     # Between the miss bar and par: on par, 0.
-    assert dr.par_diff(points=300.0, par=337.0, miss_par=294.0, repl=96.4) == 0.0
+    assert dr.par_diff(points=300.0, par=337.0, miss_par=294.0, floor=72.3) == 0.0
     # Better than par: the full gain.
-    assert dr.par_diff(points=350.0, par=337.0, miss_par=294.0, repl=96.4) == pytest.approx(13.0)
+    assert dr.par_diff(points=350.0, par=337.0, miss_par=294.0, floor=72.3) == pytest.approx(13.0)

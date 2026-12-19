@@ -9,7 +9,8 @@ Definitions (shown in the UI):
   (e.g. the RB7 finisher's points for the 7th RB taken). Value over par (VOP),
   shown as +/- par: gains count from par; misses count from the finisher at
   1.5x the drafted-as rank (miss_par), a grace zone that grows with the rank;
-  only points above 0.75 x replacement count (see par_diff). Comparing within a position removes the bias of raw points,
+  only points above the floor (the first finisher past twice the
+  starter line) count (see par_diff). Comparing within a position removes the bias of raw points,
   where late QBs look like steals because QBs score the most.
 - Verdict:
     Hit  = finished at or better than drafted-as (returned his draft cost).
@@ -37,9 +38,10 @@ import numpy as np
 import pandas as pd
 
 VERDICTS = ["Hit", "Fair", "Bust"]
-# Owner, 2026-12-19: +/- par counts only points above 0.75 x the replacement level, and a miss is
-# measured from the finisher at 1.5x the drafted-as rank (a grace zone that grows with the rank).
-REPLACEMENT_CUTOFF = 0.75
+# Owner, 2026-12-19: +/- par counts only points above the floor (the first finisher past twice the
+# league's starter line at the position), and a miss is measured from the finisher at 1.5x the
+# drafted-as rank (a grace zone that grows with the rank).
+FLOOR_STARTERS = 2.0
 MISS_GRACE = 1.5
 
 
@@ -73,7 +75,8 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
     d["miss_par"] = [by_pos.get(p, [])[miss_rank(k) - 1] if miss_rank(k) - 1 < len(by_pos.get(p, [])) else 0.0
                      for p, k in zip(d.position, d.drafted_as)]
     repl = replacement_points(fin, starters_per_pos, num_teams)
-    d["vop"] = [par_diff(pt, pr, mp, repl.get(pos, 0.0))
+    floor = floor_points(fin, starters_per_pos, num_teams)
+    d["vop"] = [par_diff(pt, pr, mp, floor.get(pos, 0.0))
                 for pt, pr, mp, pos in zip(d.points, d.par, d.miss_par, d.position)]
     worst = len(fin) + 1
     fa = d.finished_as.fillna(worst)
@@ -88,15 +91,20 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
     return add_alternatives(d, points, players, adp, num_teams, repl)
 
 
+def floor_points(fin: pd.DataFrame, starters_per_pos: dict[str, float], num_teams: int) -> dict[str, float]:
+    """The +/- par floor: points of the first finisher past twice the starter line (WR50 -> WR101)."""
+    return replacement_points(fin, starters_per_pos, num_teams, mult=FLOOR_STARTERS)
+
+
 def miss_rank(drafted_as: int) -> int:
     """The finish rank a miss is measured from: 1.5x the drafted-as rank, rounded up (WR1 -> WR2, WR4 -> WR6)."""
     return int(math.ceil(MISS_GRACE * int(drafted_as)))
 
 
-def par_diff(points: float, par: float, miss_par: float, repl: float) -> float:
-    """+/- par above the cutoff (0.75 x replacement). Gains count from par; misses count from miss_par
-    (the finisher at miss_rank); anything between the two is on par (0)."""
-    c = REPLACEMENT_CUTOFF * repl
+def par_diff(points: float, par: float, miss_par: float, floor: float) -> float:
+    """+/- par above the floor. Gains count from par; misses count from miss_par (the finisher at
+    miss_rank); anything between the two is on par (0)."""
+    c = floor
     above = max(points - c, 0.0)
     gain = above - max(par - c, 0.0)
     miss = above - max(miss_par - c, 0.0)
@@ -115,11 +123,12 @@ def capital_scores(d: pd.DataFrame, rounds: int) -> pd.DataFrame:
     return d
 
 
-def replacement_points(fin: pd.DataFrame, starters_per_pos: dict[str, float], num_teams: int) -> dict[str, float]:
-    """Points of the first finisher outside the starter range at each position."""
+def replacement_points(fin: pd.DataFrame, starters_per_pos: dict[str, float], num_teams: int,
+                       mult: float = 1.0) -> dict[str, float]:
+    """Points of the first finisher outside the starter range (x mult) at each position."""
     out = {}
     for p, g in fin.groupby("position"):
-        k = int(np.ceil(starters_per_pos.get(p, num_teams)))
+        k = int(np.ceil(starters_per_pos.get(p, num_teams) * mult))
         pts = g.sort_values("points", ascending=False).points.tolist()
         out[p] = pts[k] if k < len(pts) else (pts[-1] if pts else 0.0)
     return out

@@ -146,3 +146,40 @@ def test_live_chance_capped_until_decided():
     assert "Live win chance: 99%" in scoreboard_html(live)
     assert "Live win chance: 1%" in scoreboard_html(replace(live, win_prob=0.004))
     assert "Live win chance: 100%" in scoreboard_html(replace(live, win_prob=1.0))
+
+
+# ---------------------------------------------------------------- injury tags and game times (owner, 2026-12-19)
+SUN_1PM = 1_797_789_600_000          # Sun Dec 20 2026, 1:00 PM US Eastern
+
+
+def test_injury_tag_shows_short_code_and_full_word():
+    m = replace(M, starters=[(replace(pl("Joe Burrow", "QB", "QB", 20.0), injury="Questionable"), None)])
+    out = lineup_table_html(m, "a", None)
+    assert '<span class="inj warn" title="Questionable" aria-hidden="true">Q</span>' in out
+    assert '<span class="sr">Questionable</span>' in out
+    m = replace(M, starters=[(replace(pl("Joe Burrow", "QB", "QB", 20.0), injury="Injured reserve"), None)])
+    assert '>IR</span>' in lineup_table_html(m, "a", None) and "inj out" in lineup_table_html(m, "a", None)
+
+
+def test_game_and_time_shown_before_kickoff():
+    p = replace(pl("Joe Burrow", "QB", "QB", None), game="@ BUF", kickoff_ms=SUN_1PM)
+    m = replace(M, status="not_started", starters=[(p, None)])
+    out = lineup_table_html(m, "a", None, now_ms=SUN_1PM - 3_600_000)
+    assert "QB · @ BUF · Sun 1:00 PM" in out and "Game times are US Eastern." in out
+
+
+def test_time_replaces_yet_to_play_and_drops_after_kickoff():
+    p = replace(pl("Joe Burrow", "QB", "QB", None, "Yet to play"), game="vs KC", kickoff_ms=SUN_1PM)
+    m = replace(M, status="in_progress", starters=[(p, None)])
+    before = lineup_table_html(m, "a", None, now_ms=SUN_1PM - 1)
+    assert "QB · vs KC · Sun 1:00 PM" in before and "Yet to play" not in before
+    p2 = replace(p, note=None, points=12.0)
+    after = lineup_table_html(replace(m, starters=[(p2, None)]), "a", None, now_ms=SUN_1PM + 1)
+    assert "QB · vs KC<" in after and "1:00 PM" not in after and "US Eastern" not in after
+
+
+def test_date_only_schedule_shows_the_day():
+    p = replace(pl("Joe Burrow", "QB", "QB", None), game="@ BUF", kickoff_ms=SUN_1PM, time_known=False)
+    out = lineup_table_html(replace(M, status="not_started", starters=[(p, None)]), "a", None,
+                            now_ms=SUN_1PM - 3_600_000)
+    assert "QB · @ BUF · Sun<" in out and "1:00 PM" not in out

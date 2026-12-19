@@ -24,8 +24,9 @@ hindsight draft. Beating par counts in full. A miss gets a grace zone that grows
 is measured from the finisher at 1.5 × the drafted-as rank (WR1 → WR2, WR4 → WR6, WR20 → WR30),
 and a finish between that and par counts as on par (0). The gaps between the very top finishers are
 steep and unpredictable, so a WR1 who finishes WR3 isn't marked as a big miss. Only points above
-three quarters of the replacement level (the first non-starter at the position) count, so a pick
-drafted as WR70 who finishes WR188 scores 0, while a WR20 who finishes WR40 loses the real gap. The comparison is within a position, so late QBs don't look like steals just because QBs
+a floor count: the first finisher past twice your league's starter line at the position (with 50
+WR starters, about WR101). Everything below it is waiver-level, so a pick drafted as WR110 who
+finishes WR188 scores 0, while a WR41 who finishes WR129 loses the gap down to the floor. The comparison is within a position, so late QBs don't look like steals just because QBs
 score the most.
 
 **Verdict.**

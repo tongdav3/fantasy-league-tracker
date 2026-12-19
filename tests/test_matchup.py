@@ -286,3 +286,40 @@ def test_zero_projection_counts_as_played(league):
     league.tables["player_projections"].loc[:, "projected_points"] = 0.0
     m = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=KICK + 1)
     assert m.win_prob_kind == "live"
+
+
+# ---------------------------------------------------------------- injury tags and game times (owner, 2026-12-19)
+def test_injury_status_shown_for_the_coming_week(league):
+    league.tables["players"]["injury_status"] = None
+    league.tables["players"].loc[league.tables["players"].player_id == "11", "injury_status"] = "Questionable"
+    league.tables["players"].loc[league.tables["players"].player_id == "12", "injury_status"] = "INJURY_RESERVE"
+    m = build_matchup(league.tables, league.meta, 1, 3, KICK - 1)
+    assert (m.starters[0][0].injury, m.starters[1][0].injury) == ("Questionable", "Injured reserve")
+
+
+def test_injury_status_not_shown_on_finished_weeks(league):
+    # The status is today's, so it says nothing about a week already played.
+    league.tables["players"]["injury_status"] = "Out"
+    assert build_matchup(league.tables, league.meta, 1, 2, LATE).starters[0][0].injury is None
+
+
+def test_active_and_blank_statuses_are_no_tag():
+    from metrics.matchup import injury_label
+    assert [injury_label(x) for x in ("ACTIVE", "NORMAL", None, float("nan"), "")] == [None] * 5
+    assert [injury_label(x) for x in ("OUT", "Doubtful", "Sus", "DAY_TO_DAY", "IR")] == \
+        ["Out", "Doubtful", "Suspended", "Day-to-day", "Injured reserve"]
+
+
+def test_player_line_has_opponent_and_kickoff(league):
+    s = league.tables["nfl_schedule"]
+    s["opponent"], s["home"], s["time_known"] = "ZZZ", True, True
+    s.loc[s.team == "BBB", "home"] = False
+    m = build_matchup(league.tables, league.meta, 1, 3, KICK - 1)
+    qb, flex = m.starters[0][0], m.starters[1][0]          # AAA (home) and BBB (away)
+    assert (qb.game, qb.kickoff_ms, qb.time_known) == ("vs ZZZ", week_kick(3) + 10 * HOUR, True)
+    assert flex.game == "@ ZZZ"
+
+
+def test_player_line_without_opponent_columns_still_has_kickoff(league):
+    m = build_matchup(league.tables, league.meta, 1, 3, KICK - 1)   # older stored schedule: no opponent
+    assert (m.starters[0][0].game, m.starters[0][0].kickoff_ms) == (None, week_kick(3) + 10 * HOUR)

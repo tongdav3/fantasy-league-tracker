@@ -204,3 +204,13 @@
 - Decided by: Owner
 - Why: Measuring every miss from the exact par rank priced the gaps between the very top finishers too highly: Amon-Ra (WR1 → WR3) was −80 and 10th on the busts list, Chase (WR2 → WR4) a team's worst pick. A miss is now measured from the finisher at 1.5 × the drafted-as rank, rounded up (WR1 → WR2, WR4 → WR6); a finish between that and par is 0; gains still count from par. Points count above 0.75 × replacement instead of the full replacement level. On the owner's league: Amon-Ra −37 (19th), Chase −8, Jefferson −35 (21st), none a team's worst pick; Achane, Lamar Jackson and A.J. Brown stay the top three busts. Smoothing the par curve was tried and made the top gaps worse. Hit/Fair/Bust labels unchanged.
 - Rests on: owner's feedback and answer, 2026-12-19; tests/test_draft.py.
+
+## 2026-12-19 · Draft +/- par floor: twice the starter line (replaces 0.75 × replacement)
+- Decided by: Owner
+- Why: The floor was too high, so early picks that fell out of the starters entirely lost little. The floor is now the first finisher past twice the league's starter line at the position (in the owner's league: QB33, RB82, WR102, TE44), instead of 0.75 × the replacement level (about QB25, RB54, WR72, TE34). Pittman (WR41 → WR129, 24 pts) goes from −9 to −36. Noted to the owner: Warren (TE4 → TE14) vs Herbert (QB9 → QB21) doesn't move, because both scored above any floor; that gap is about Herbert falling out of the starters, still open.
+- Rests on: owner's request and answer, 2026-12-19; tests/test_draft.py.
+
+## 2026-12-19 · Home: injury tags and each player's game and kickoff
+- Decided by: Owner
+- Why: Each player on Home shows his injury status (Q, D, O, IR and so on, with the full word for screen readers) and his game (vs or @ the opponent) with the kickoff day and time in US Eastern until it starts. Injury tags show only for weeks not yet over: the platforms give today's status, which says nothing about a finished week. The schedule now stores opponent, home/away and whether the time is set; a league pulled before this shows kickoff times without the opponent until its next pull.
+- Rests on: owner's request, 2026-12-19.

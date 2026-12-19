@@ -152,6 +152,10 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Projected points column | Proj. |
 | Stats not final | Final, stats may still change |
 | Player yet to play | Yet to play |
+| Player's game, before kickoff | ⟨pos⟩ · vs ⟨TEAM⟩ · Sun 1:00 PM (away: @ ⟨TEAM⟩; date-only schedule: the day alone). Replaces "Yet to play". |
+| Player's game, after kickoff | ⟨pos⟩ · vs ⟨TEAM⟩ |
+| Game time note (under the lineups, when any time shows) | Game times are US Eastern. |
+| Injury tag (weeks not over yet; screen readers hear the word) | Q Questionable · D Doubtful · O Out · IR Injured reserve · PUP PUP list · SUS Suspended · DTD Day-to-day · NA Not active |
 | Player on NFL bye | Bye |
 | Playoff week heading | Week ⟨n⟩ · playoffs |
 | Consolation heading | Week ⟨n⟩ · consolation |
