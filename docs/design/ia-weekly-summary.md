@@ -10,7 +10,7 @@ Home  (default page, served at / and /home)
 │     └── Privacy
 └── A league is open  → Weekly summary for the chosen league, team and week
       ├── Week picker (defaults to the latest completed week)
-      ├── Team picker (or "Whole league")
+      ├── Team picker (your team only; until one is chosen, Home asks for it)
       ├── 1 Result and luck          → links to Scores & luck
       ├── 2 Lineup                   → links to Lineups
       ├── 3 Trades and moves         → links to Trades & moves
@@ -39,7 +39,7 @@ Decisions, with reasons:
 - **The team picker is one setting shown in two places**: on Home, where it is used most, and in the sidebar, where it carries to every page. Changing it in either updates both.
 - **The chosen team travels in the URL** next to the leagues (`t=` per league), so a bookmark reopens the same team, matching the privacy model of no server-side visitor state.
 - **On the detail pages the chosen team is highlighted** in tables and charts. That's a highlight, not a filter: league-wide comparison is those pages' job.
-- **"Whole league" is the team picker's default.** Without a chosen team, each section shows the week's league-wide headline (highest and lowest score, luckiest result, biggest bench miss, odds movers). A leaguemate on a shared link or a stranger gets a useful page before they choose anything.
+- **Home is about one team only (owner's choice, 2026-12-19).** League-wide views are the detail pages' job. Until a team is chosen, the summary area is replaced by a team picker asking "Which team is yours?", so a newcomer's first action on a new league is picking their team.
 - **Draft appears only once the season is over or the chosen week is the last completed week**, because the draft is a season-review question, and the live weekly view has priority (context file, Settled answers).
 
 ## Navigation Specification
@@ -50,7 +50,7 @@ Decisions, with reasons:
 - **Context carried everywhere:** league, team and week. League and team live in the URL and the sidebar. The week applies only to Home (owner's choice, 2026-12-19); detail pages keep their own season windows.
 - **States the wireframes must draw:**
   - Home with no league.
-  - Home with a league and "Whole league".
+  - Home with a league open and no team chosen yet.
   - Home with a team chosen.
   - Home after the regular season ends, with final odds and the Draft section.
   - Home while a league is still loading.
@@ -61,5 +61,5 @@ Decisions, with reasons:
 - **Page labels stay as they are.** "Home" keeps its name in both states. A label that changes with state would make the top bar move under a returning visitor.
 - **Summary section headings are the weekly questions, worded as results**, not as metric names. For example "Did luck help or hurt?" rather than "All-play delta". Exact wording belongs to the articulate step.
 - **Link labels name the destination page:** "More in Lineups", not "Details".
-- **The team picker's empty choice is "Whole league"**, not "None" or "All".
+- **The team picker has no empty choice once a team is set**; before that it reads "Which team is yours?".
 - **New controls are named for what the person chooses:** "Week", "Your team", "League".

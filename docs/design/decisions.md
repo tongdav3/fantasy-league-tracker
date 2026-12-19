@@ -67,3 +67,16 @@
 - Why: The privacy model keeps visitor state out of the server, and detail pages exist for league-wide comparison.
 - Rejected: Filtering detail pages to one team, because it hides the comparison those pages are for.
 - Rests on: DEPLOY.md, Privacy section; docs/design/ia-weekly-summary.md.
+
+## 2026-12-19 · Home summarizes one team, never the whole league
+- Decided by: Owner (wireframe session)
+- Why: Home answers "how is my team doing"; league-wide comparison is what the five detail pages are for.
+- Rejected: A "Whole league" default on the team picker, because it made Home a second league overview.
+- Rests on: docs/design/ia-weekly-summary.md. Replaces the "Whole league" default in that file.
+
+## 2026-12-19 · Home's summary is a verdict checklist
+- Decided by: Owner (wireframe session)
+- Why: One row per weekly question, with a one-word verdict, a backing line and a link, makes the weekly check a single scan.
+- Rejected (on docs/design/wireframes-weekly-summary-thumbnails.html): four number cards, because a number alone doesn't say good or bad; story of the week, because it's slower to scan; headline first, which the owner tried in full-page wireframes and dropped.
+- Team and week: two plain pickers beside the heading (owner's choice).
+- Rests on: docs/design/wireframes-weekly-summary.html.
