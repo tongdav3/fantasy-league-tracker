@@ -143,6 +143,10 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 
 | Trigger | Copy |
 |---|---|
+| Upcoming week status | Not started · first game ⟨day⟩ |
+| Upcoming week verdict | Not started |
+| Upcoming week verdict line | Last week: ⟨verdict⟩. |
+| Projected points column | Proj. |
 | Stats not final | Final, stats may still change |
 | Player yet to play | Yet to play |
 | Player on NFL bye | Bye |

@@ -118,3 +118,9 @@
 - Decided by: Intent (default)
 - Why: Scores & luck excludes playoff weeks by default; Home follows the same window so the two never disagree.
 - Rests on: docs/design/states-fantasy-league-tracker.md.
+
+## 2026-12-19 · Between weeks, Home shows the upcoming matchup
+- Decided by: Owner (fortify session)
+- Why: Home is the live weekly view; once the platform moves to the next week, the coming matchup is the one to look at. Last week's verdicts stay one tap away on the Luck and Lineup rows.
+- Rejected: Holding last week's final result until kickoff.
+- Rests on: docs/design/states-fantasy-league-tracker.md.

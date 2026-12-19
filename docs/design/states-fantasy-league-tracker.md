@@ -27,6 +27,7 @@ Strings in quotes not found in `copy-fantasy-league-tracker.md` are added to its
 | State | Where | What the person sees | What they can do | Recovery | Severity |
 |---|---|---|---|---|---|
 | Games over, stats not final | Week picker defaults to the latest week; the platform still marks it not final (both test leagues show week 14 this way) | Scoreboard status "Final, stats may still change" instead of "Final". Verdicts show as usual; the luck rank and bench marks use current stats. | — | Status switches to "Final" once the platform marks the week final. | Major |
+| Upcoming week, not started | Between weeks: the platform's current week has matchups but no game has kicked off. Home defaults to this week (owner's choice). | Status "Not started · first game ⟨day⟩". Both lineups as set now, each player "Yet to play", with projected points in place of points where the platform has projections, labelled "Proj." in the column head. Luck and Lineup rows read "Not started" with the line "Last week: ⟨verdict⟩." linking to Week ⟨n−1⟩. | Pick last week to see its result | Becomes "In progress" at the first kickoff. | Major |
 | Games in progress | Latest week, some players still to play | Status "In progress". Each player who hasn't played shows "Yet to play" instead of a score. Luck and Lineup verdicts read "Not final" with their in-progress lines. Result reads "Leading by" or "Trailing by". | Pick a completed week | Updates at the next data pull (refresh period). The caption's "data from ⟨time⟩" says how fresh it is. | Major |
 | Player on bye or not playing | A starter whose NFL team has no game, or who played no snaps | "Bye" for an NFL bye week (from the NFL schedule); otherwise 0.0 with nothing added | — | — | Minor |
 | Empty starting slot | A starter slot with no player | "Empty slot" with 0.0 | — | — | Minor |
@@ -52,7 +53,3 @@ Strings in quotes not found in `copy-fantasy-league-tracker.md` are added to its
 | Two tabs with different leagues | Each tab's URL holds its own list | No change: the URL is the state, so tabs don't interfere. | — |
 | Server restarts while the page is open | Next interaction re-pulls the league | Covered by "A bookmarked league fails to reload" and the long-pull rows. | — |
 | ESPN changes its API | Pull fails with a technical error | Covered by the reload row's "didn't respond" message; the technical detail goes to logs, not the page. | — |
-
-## Open Questions
-
-- Between weeks, before the next week's games start (Tuesday to Thursday), should Home default to last week's final matchup or to the coming week's matchup with nobody played yet?
