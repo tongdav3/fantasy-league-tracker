@@ -261,3 +261,28 @@ def test_matchup_carries_win_prob(league):
     live = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=KICK + 1)
     assert live.win_prob_kind == "live" and 0.0 <= live.win_prob <= 1.0
     assert build_matchup(league.tables, league.meta, team_id=1, week=1, now_ms=LATE).win_prob is None
+
+
+# ---------------------------------------------------------------- live model (review fix)
+def test_remaining_share():
+    from metrics.matchup import remaining_share, GAME_LENGTH_MS
+    assert remaining_share(KICK, now_ms=KICK - 1, ingested_ms=KICK - 1) == 1.0          # not started
+    assert remaining_share(KICK, now_ms=KICK + GAME_LENGTH_MS // 2, ingested_ms=KICK + 1) == 0.5   # half played
+    assert remaining_share(KICK, now_ms=KICK + GAME_LENGTH_MS + 1, ingested_ms=LATE) == 0.0       # over
+    assert remaining_share(KICK, now_ms=KICK + 1, ingested_ms=KICK - 1) == 1.0          # data pulled before kickoff
+
+
+def test_live_win_chance_not_certain_while_last_game_is_on(league):
+    # Week 3: every player has kicked off, the last game (AAA, KICK + 10h) started an hour ago.
+    now = KICK + 11 * HOUR
+    league.meta["ingested_at"] = "2027-01-15T08:00:00"      # pulled after kickoff (UTC), so points are live
+    import datetime as dtm
+    league.meta["ingested_at"] = dtm.datetime.fromtimestamp((KICK + 10 * HOUR + 1000) / 1000, dtm.UTC).isoformat()
+    m = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=now)
+    assert m.status == "in_progress" and 0.0 < m.win_prob < 1.0
+
+
+def test_zero_projection_counts_as_played(league):
+    league.tables["player_projections"].loc[:, "projected_points"] = 0.0
+    m = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=KICK + 1)
+    assert m.win_prob_kind == "live"

@@ -108,6 +108,7 @@ def add_alternatives(d: pd.DataFrame, points: pd.Series, players: pd.DataFrame, 
     pool = pool.dropna(subset=["position"])
     pool["par_points"] = pool.points - pool.position.map(repl).fillna(0.0)
     has_adp = len(a) > 0
+    last_pick = int(d.pick_no.max()) if len(d) else 0
     best_any, best_same, missed, alts = [], [], [], []
     for r in d.itertuples():
         avail = pool[(pool.taken_at.isna()) | (pool.taken_at > r.pick_no)]
@@ -115,8 +116,9 @@ def add_alternatives(d: pd.DataFrame, points: pd.Series, players: pd.DataFrame, 
         if has_adp:
             # realistic, not hindsight: the market expected him within half a round, and if this league
             # drafted him, it did so within a round of this pick
-            reach = (avail.adp <= r.pick_no + num_teams / 2) & (
-                avail.taken_at.isna() | (avail.taken_at <= r.pick_no + num_teams))
+            # an undrafted player counts as taken after the last pick: the league passed on him all draft
+            taken = avail.taken_at.fillna(last_pick + 1)
+            reach = (avail.adp <= r.pick_no + num_teams / 2) & (taken <= r.pick_no + num_teams)
             if r.position in ("K", "DEF"):
                 reach |= avail.adp.isna() & avail.position.isin(["K", "DEF"])
         else:   # no ADP at all: the league's own draft is the market (taken within the next round)
@@ -152,8 +154,9 @@ def team_summary(g: pd.DataFrame) -> pd.DataFrame:
     out["hit_rate"] = out.hits / out.picks
     out["bust_rate"] = out.busts / out.picks
     out["vop_rank"] = out.vop.rank(ascending=False, method="min").astype(int)
-    best = g.loc[g.groupby("team_id").vop.idxmax()].set_index("team_id")
-    worst = g.loc[g.groupby("team_id").vop.idxmin()].set_index("team_id")
+    hi, lo = ("steal_score", "bust_score") if "steal_score" in g else ("vop", "vop")   # weighted by round
+    best = g.loc[g.groupby("team_id")[hi].idxmax()].set_index("team_id")
+    worst = g.loc[g.groupby("team_id")[lo].idxmin()].set_index("team_id")
     out["best_pick"] = best.player_id
     out["worst_pick"] = worst.player_id
     return out.sort_values("vop", ascending=False)

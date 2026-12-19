@@ -76,7 +76,10 @@ def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") 
 def _win_chance(m: Matchup) -> str:
     if m.win_prob is None:
         return ""
-    pct = f"{round(m.win_prob * 100):.0f}%"
+    p = round(m.win_prob * 100)
+    if 0.0 < m.win_prob < 1.0:
+        p = min(max(p, 1), 99)          # not decided yet: never show 0% or 100%
+    pct = f"{p:.0f}%"
     label = ("Live win chance" if m.win_prob_kind == "live" else
              "Win chance" if m.status == "not_started" else "Win chance before kickoff")
     return f'<div class="wp">{_e(label)}: {pct}</div>'

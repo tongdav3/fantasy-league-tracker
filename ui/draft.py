@@ -37,7 +37,7 @@ points of the first player outside the starter range there. It puts positions on
 **What else was there ("within reason").** At each pick: players still on the board whose
 pre-season ADP was no later than half a round after the pick and, if your league drafted them,
 who went within one round after the pick. So a player your league let fall much further doesn't
-count as a realistic option at that pick.
+count as a realistic option at that pick. A player nobody drafted counts as taken after the last pick.
 ADP comes from Sleeper's ADP, or ESPN's pre-season draft rankings. K/DEF without an ADP are
 reachable only for K/DEF picks. The best alternative is the reachable player with the most PAR.
 *Points missed* = his PAR − the pick's PAR (never below 0). This is hindsight, so every team

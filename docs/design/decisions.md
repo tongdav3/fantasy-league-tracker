@@ -184,3 +184,8 @@
 - Decided by: Owner
 - Why: Tab label renamed. The trade analyzer gets a team picker per side that narrows the player list to that team, plus "Add another team" for multi-team trades.
 - Rests on: owner's request, 2026-12-19.
+
+## 2026-12-19 · Draft "best available": an undrafted player counts as taken after the last pick
+- Decided by: Claude (review finding; owner can overrule)
+- Why: The owner's rule says "if this league drafted him"; an undrafted player slipped through it. Bryce Young, undrafted in a 240-pick draft, was the suggested alternative at 67 picks (5 of the owner's). The league passed on him all draft, which is the hindsight the owner wanted out.
+- Rests on: owner's Q2 answer and its stated intent; tests/test_draft.py::test_undrafted_counts_as_taken_after_the_last_pick.

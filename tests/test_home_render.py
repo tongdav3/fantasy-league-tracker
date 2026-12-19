@@ -139,3 +139,10 @@ def test_scoreboard_shows_win_chance():
     assert "Live win chance: 64%" in scoreboard_html(live)
     ns = replace(M, status="not_started", score=None, opp_score=None, result="", win_prob=0.5, win_prob_kind="pregame")
     assert "Win chance: 50%" in scoreboard_html(ns)
+
+
+def test_live_chance_capped_until_decided():
+    live = replace(M, status="in_progress", win_prob=0.996, win_prob_kind="live", result="Leading by 30.0")
+    assert "Live win chance: 99%" in scoreboard_html(live)
+    assert "Live win chance: 1%" in scoreboard_html(replace(live, win_prob=0.004))
+    assert "Live win chance: 100%" in scoreboard_html(replace(live, win_prob=1.0))

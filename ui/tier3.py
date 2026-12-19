@@ -266,7 +266,8 @@ def trades_tab(r: dict, labels: dict, name) -> None:
         return
     st.subheader("Trade impact (hindsight)")
     st.caption("Points each side's players scored from the trade week to the end of the regular season, plus "
-               "waiver-baseline fills for empty slots. This is a hindsight result, not a measure of trade skill.")
+               "waiver-baseline fills for empty slots, and a waiver floor for players who scored below it. This is a "
+               "hindsight result, not a measure of trade skill.")
     t = _trade_table(sides, labels, name)
     scored = t[t.Note == ""]
     if "Agree?" in t:
@@ -322,7 +323,7 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
         st.caption("Not counted (game kicked off before the trade): " + "; ".join(
             f"{name(p)} week {w}: {v:.2f}" for p, w, v in zip(pre.player_id, pre.week, pre.before_trade_points)))
     b = r["baseline"]
-    used = sorted({p for fs in s.fills for p in fs})
+    used = sorted({p for fs in s.fills for p in fs} | set(d[d.kind == "floor"].position.dropna()))
     if used:
         with st.expander("Waiver baseline used (top-5 unrostered projections)"):
             bb = b[b.position.isin(used) & b.week.isin(weeks)][["week", "position", "baseline", "players"]].copy()

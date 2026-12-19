@@ -13,6 +13,18 @@ from core.nfl_schedule import ALIASES
 from metrics import lineups as lu
 
 GAME_WINDOW_MS = 4 * 3_600_000          # a game started this long ago counts as still being played
+GAME_LENGTH_MS = int(3.5 * 3_600_000)   # live win chance: a game's share still to play runs down over this
+
+
+def remaining_share(kickoff_ms: int | None, now_ms: int, ingested_ms: int) -> float:
+    """Share of a player's game still to be played, as far as the stored points know: 1.0 before kickoff or
+    when the data was pulled before his kickoff (his stored points are stale), 0.0 once the game is over,
+    and in between, falling linearly over GAME_LENGTH_MS."""
+    if kickoff_ms is None:
+        return 0.0
+    if kickoff_ms > ingested_ms or now_ms < kickoff_ms:
+        return 1.0
+    return max(0.0, 1.0 - (now_ms - kickoff_ms) / GAME_LENGTH_MS)
 
 
 @dataclass(frozen=True)
@@ -246,12 +258,30 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         dist = odds.team_distributions(dist_m, sorted(dist_m.week.unique())) if len(dist_m) else None
         league_sd = 20.0
 
-        def side(lines_, pts_now):
-            left = sum(p.projected or 0.0 for p in lines_ if p.points is None and p.note != "Empty slot")
-            todo = sum(1 for p in lines_ if p.points is None and p.note != "Empty slot")
-            return float(pts_now), float(left), todo / max(len(lines_), 1)
-        na, la, fa = side([p for p, _ in starters if p is not None], me.points)
-        nb, lb, fb = side([q for _, q in starters if q is not None], me.opp_points)
+        ingested = meta.get("ingested_at")
+        ingested_ms = (int(pd.Timestamp(ingested, tz="UTC").timestamp() * 1000) if ingested and
+                       pd.Timestamp(ingested).tzinfo is None else
+                       int(pd.Timestamp(ingested).timestamp() * 1000) if ingested else now_ms)
+        proj = tables.get("player_projections", pd.DataFrame(columns=["week", "player_id", "projected_points"]))
+        proj = proj[proj.week == week].set_index("player_id").projected_points
+        sched = tables.get("nfl_schedule", pd.DataFrame(columns=["week", "team", "kickoff_ms"]))
+        kick = {t: int(k) for t, k in zip(sched[sched.week == week].team, sched[sched.week == week].kickoff_ms)}
+        nfl = tables["players"].set_index("player_id").nfl_team
+
+        def side(rows, pts_now):
+            left = share_sum = 0.0
+            for pid in rows.player_id:
+                if pid is None or (isinstance(pid, float) and pd.isna(pid)):
+                    continue                                    # empty slot: nothing to come
+                pr = float(proj.get(pid, 0.0) or 0.0)
+                if pr <= 0:
+                    continue                                    # projected 0 (out): counts as played
+                share = remaining_share(kick.get(ALIASES.get(nfl.get(pid), nfl.get(pid))), now_ms, ingested_ms)
+                left += pr * share
+                share_sum += share
+            return float(pts_now), left, share_sum / max(len(rows), 1)
+        na, la, fa = side(my_rows, me.points)
+        nb, lb, fb = side(opp_rows, me.opp_points)
         sda = float(dist.loc[team_id, "sd"]) if dist is not None and team_id in dist.index else league_sd
         sdb = float(dist.loc[opp_id, "sd"]) if dist is not None and opp_id in dist.index else league_sd
         win_prob, win_kind = odds.live_win_prob(na, la, nb, lb, sda, sdb, fa, fb), "live"

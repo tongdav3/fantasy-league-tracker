@@ -105,3 +105,24 @@ def test_round_weights(g):
     # wrA: round 2, vop 120 - 120 = 0; rbB: round 1, vop 0.
     rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
     assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [50.0, 100.0]
+
+
+def test_undrafted_counts_as_taken_after_the_last_pick():
+    players = pd.DataFrame({"player_id": ["me", "young", "last"], "full_name": ["Me", "Young", "Last"],
+                            "position": ["RB", "QB", "WR"]})
+    draft = pd.DataFrame({"round": [8, 15], "pick_no": [120, 240], "draft_slot": [8, 16], "team_id": [1, 2],
+                          "player_id": ["me", "last"], "is_keeper": False, "amount": None})
+    points = pd.Series({"me": 50.0, "young": 260.0, "last": 1.0})
+    adp = pd.DataFrame({"player_id": ["me", "young", "last"], "adp": [120.0, 126.0, 240.0], "source": "t"})
+    g = dr.grade_picks(draft, points, players, adp, {"QB": 1.0, "RB": 1.0, "WR": 1.0}, num_teams=16)
+    assert g.set_index("player_id").loc["me", "best_alt"] != "young"     # league never drafted him
+
+
+def test_team_summary_uses_weighted_best_and_worst():
+    # One team, 15 rounds: an early pick 60 under par vs a last-round flier 110 under par.
+    rows = pd.DataFrame({"team_id": [1, 1, 1], "player_id": ["early", "flier", "late_boom"], "round": [2, 15, 14],
+                         "points": [100.0, 0.0, 200.0], "vop": [-60.0, -110.0, 90.0], "verdict": ["Bust"] * 3,
+                         "points_missed": [0.0, 0.0, 0.0]})
+    t = dr.team_summary(dr.capital_scores(rows, rounds=15))
+    assert t.loc[1, "worst_pick"] == "early"      # -60 x 14/15 = -56 beats -110 x 1/15 = -7.3
+    assert t.loc[1, "best_pick"] == "late_boom"
