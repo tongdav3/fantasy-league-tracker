@@ -11,7 +11,7 @@ from core.store import LeagueRef
 from metrics import history as hi
 from metrics import odds as od
 from metrics import team_scores as ts
-from ui.common import INK_2, MUTED, SERIES, chart, load_league, table_height, team_labels
+from ui.common import P, chart, load_league, table, table_height, team_labels
 
 N_SIMS = 10000
 
@@ -118,9 +118,10 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     show = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)[list(cols)].rename(columns=cols)
     pct = {c: st.column_config.NumberColumn(format="percent") for c in
            ["Playoffs", "1 seed", cols.get("p_bye", "_"), "If win next", "If lose next"]}
-    st.dataframe(show, hide_index=True, use_container_width=True, height=table_height(len(show)),
-                 column_config=pct | {c: st.column_config.NumberColumn(format="%.1f")
-                                      for c in ["Avg score", "SD", "Proj. wins"]})
+    core = ["Team", "Wins", "Proj. wins", "Playoffs", cols.get("p_bye", "1 seed"), "Status"] + \
+        (["If win next", "If lose next"] if left > 0 else [])
+    table(show, "odds", pin="Team", core=core, extra=[c for c in show.columns if c not in core],
+          formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "SD", "Proj. wins"]})
 
     bw = r["by_week"]
     if len(bw) and bw.week.nunique() > 1:
@@ -132,7 +133,7 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
         default = swing.index[:3].tolist()  # the three teams whose odds moved the most
         picks = st.multiselect("Highlight up to 3 teams", sorted(inv), default=default, max_selections=3,
                                key="odds_pick")
-        base = alt.Chart(bw[~bw.team.isin(picks)]).mark_line(strokeWidth=1, color=MUTED).encode(
+        base = alt.Chart(bw[~bw.team.isin(picks)]).mark_line(strokeWidth=1, color=P.muted).encode(
             x=alt.X("week:Q", title="After week", axis=alt.Axis(tickMinStep=1, format="d")),
             y=alt.Y("p_playoffs:Q", title="Playoff odds", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
             detail="team:N",
@@ -140,7 +141,7 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
                      alt.Tooltip("p_playoffs:Q", format=".0%", title="Playoff odds")])
         hl = alt.Chart(bw[bw.team.isin(picks)]).mark_line(strokeWidth=2, point=alt.OverlayMarkDef(size=40)).encode(
             x="week:Q", y="p_playoffs:Q",
-            color=alt.Color("team:N", scale=alt.Scale(domain=picks, range=SERIES[:len(picks)]),
+            color=alt.Color("team:N", scale=alt.Scale(domain=picks, range=P.series[:len(picks)]),
                             legend=alt.Legend(title=None, orient="top")),
             tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("week:Q", title="After week"),
                      alt.Tooltip("p_playoffs:Q", format=".0%", title="Playoff odds")])
@@ -162,7 +163,7 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
                f"(playoffs start week {meta['playoff_week_start']}).")
     d = ch.reset_index().rename(columns={"index": "team_id"})
     d["team"] = d.team_id.map(labels)
-    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=SERIES[0]).encode(
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=P.series[0]).encode(
         x=alt.X("p_title:Q", title="Chance to win the title", axis=alt.Axis(format="%")),
         y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("p_title:Q", format=".1%", title="Title"),
@@ -218,19 +219,18 @@ def history_tab(meta: dict) -> None:
     at = hi.all_time(rows)
     at["best_finish"] = at.best_finish.map(lambda x: "—" if pd.isna(x) else f"{int(x)}")
     st.markdown("**All-time standings**")
-    st.dataframe(at.rename(columns={"manager": "Manager", "seasons": "Seasons", "win_pct": "Win %",
-                                    "pf_per_season": "PF / season", "ap_win_pct": "All-play %", "luck": "Luck (wins)",
-                                    "playoffs": "Playoffs", "titles": "Titles", "best_finish": "Best finish",
-                                    "avg_reg_rank": "Avg reg. rank"})
-                 [["Manager", "Seasons", "W", "L", "T", "Win %", "PF", "PF / season", "All-play %", "Luck (wins)",
-                   "Playoffs", "Titles", "Best finish", "Avg reg. rank"]],
-                 hide_index=True, use_container_width=True, height=table_height(len(at)),
-                 column_config={"Win %": st.column_config.NumberColumn(format="%.3f"),
-                                "All-play %": st.column_config.NumberColumn(format="%.3f"),
-                                "PF": st.column_config.NumberColumn(format="%.1f"),
-                                "PF / season": st.column_config.NumberColumn(format="%.1f"),
-                                "Luck (wins)": st.column_config.NumberColumn(format="%+.2f"),
-                                "Avg reg. rank": st.column_config.NumberColumn(format="%.1f")})
+    table(at.rename(columns={"manager": "Manager", "seasons": "Seasons", "win_pct": "Win %",
+                             "pf_per_season": "PF / season", "ap_win_pct": "All-play %", "luck": "Luck (wins)",
+                             "playoffs": "Playoffs", "titles": "Titles", "best_finish": "Best finish",
+                             "avg_reg_rank": "Avg reg. rank"}), "alltime", pin="Manager",
+          core=["Manager", "Seasons", "W", "L", "Win %", "Playoffs", "Titles", "Best finish"],
+          extra=["T", "PF", "PF / season", "All-play %", "Luck (wins)", "Avg reg. rank"],
+          formats={"Win %": st.column_config.NumberColumn(format="%.3f"),
+                   "All-play %": st.column_config.NumberColumn(format="%.3f"),
+                   "PF": st.column_config.NumberColumn(format="%.1f"),
+                   "PF / season": st.column_config.NumberColumn(format="%.1f"),
+                   "Luck (wins)": st.column_config.NumberColumn(format="%+.2f"),
+                   "Avg reg. rank": st.column_config.NumberColumn(format="%.1f")})
     st.markdown("**Manager by season**")
     names = rows.groupby("manager_id").manager_name.last()
     rows["Manager"] = rows.manager_id.map(names)
@@ -238,15 +238,14 @@ def history_tab(meta: dict) -> None:
     rows["Finish"] = [("🏆 1st" if c else f"{int(p)}") if pd.notna(p) else ("in progress" if not done else "—")
                       for c, p, done in zip(rows.champion, rows.final_place, rows.season_complete)]
     piv = rows.pivot_table(index="Manager", columns="season", values="reg_rank", aggfunc="first")
-    st.dataframe(rows.sort_values(["season", "reg_rank"], ascending=[False, True])
-                 [["season", "Manager", "team_name", "Record", "PF", "ap_win_pct", "luck", "reg_rank", "made_playoffs",
-                   "Finish"]]
-                 .rename(columns={"season": "Season", "team_name": "Team", "ap_win_pct": "All-play %", "luck": "Luck",
-                                  "reg_rank": "Reg. rank", "made_playoffs": "Playoffs"}),
-                 hide_index=True, use_container_width=True, height=min(table_height(len(rows)), 600),
-                 column_config={"PF": st.column_config.NumberColumn(format="%.1f"),
-                                "All-play %": st.column_config.NumberColumn(format="%.3f"),
-                                "Luck": st.column_config.NumberColumn(format="%+.2f")})
+    table(rows.sort_values(["season", "reg_rank"], ascending=[False, True])
+          .rename(columns={"season": "Season", "team_name": "Team", "ap_win_pct": "All-play %", "luck": "Luck",
+                           "reg_rank": "Reg. rank", "made_playoffs": "Playoffs"}), "byseason", pin="Manager",
+          core=["Season", "Manager", "Record", "Reg. rank", "Playoffs", "Finish"],
+          extra=["Team", "PF", "All-play %", "Luck"], max_height=600,
+          formats={"PF": st.column_config.NumberColumn(format="%.1f"),
+                   "All-play %": st.column_config.NumberColumn(format="%.3f"),
+                   "Luck": st.column_config.NumberColumn(format="%+.2f")})
     if len(chain) > 1:
         with st.expander("Regular-season rank by season"):
             st.dataframe(piv, use_container_width=True)
@@ -259,20 +258,20 @@ def history_tab(meta: dict) -> None:
     order = at.manager.tolist()
     h2h["A"], h2h["B"] = h2h.manager_a.map(names), h2h.manager_b.map(names)
     h2h["net"] = h2h.W - h2h.L
-    cells = alt.Chart(h2h).mark_rect(stroke="white", strokeWidth=2).encode(
+    cells = alt.Chart(h2h).mark_rect(stroke=P.surface, strokeWidth=2).encode(
         x=alt.X("B:N", sort=order, title="Opponent",
                 axis=alt.Axis(orient="top", labelAngle=-40, labelLimit=140, labelOverlap=False)),
         y=alt.Y("A:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("net:Q", scale=alt.Scale(domain=[-max(1, h2h.net.abs().max()), 0, max(1, h2h.net.abs().max())],
-                                                 range=["#b42d2e", "#efefef", "#0f4a96"]),
+                                                 range=[P.diverging[4], P.diverging[2], P.diverging[0]]),
                         legend=alt.Legend(title="Wins − losses", orient="top")),
         tooltip=[alt.Tooltip("A:N", title="Manager"), alt.Tooltip("B:N", title="vs"),
                  alt.Tooltip("record:N", title="Record"), alt.Tooltip("avg_margin:Q", format="+.1f", title="Avg margin")])
     lim = max(1, h2h.net.abs().max())
     text = alt.Chart(h2h).mark_text(fontSize=10).encode(
         x=alt.X("B:N", sort=order), y=alt.Y("A:N", sort=order), text="record:N",
-        color=alt.condition(f"abs(datum.net) >= {lim * 0.6}", alt.value("#ffffff"), alt.value("#191919")))
+        color=alt.condition(f"abs(datum.net) >= {lim * 0.6}", alt.value(P.cell_text_strong), alt.value(P.cell_text)))
     st.altair_chart(chart((cells + text).properties(height=alt.Step(30), width=alt.Step(46))),
                     use_container_width=False)
-    st.caption(f"<span style='color:{INK_2}'>Read across a row: that manager's record against each opponent.</span>",
+    st.caption(f"<span style='color:{P.ink2}'>Read across a row: that manager's record against each opponent.</span>",
                unsafe_allow_html=True)

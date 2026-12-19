@@ -1,0 +1,71 @@
+"""Draft grading on a hand-built 2-team draft."""
+import pandas as pd
+import pytest
+
+from metrics import draft as dr
+
+PLAYERS = pd.DataFrame({
+    "player_id": ["rbA", "rbB", "rbC", "rbD", "wrA", "wrB", "wrFA", "rbFA"],
+    "full_name": ["RB A", "RB B", "RB C", "RB D", "WR A", "WR B", "WR FA", "RB FA"],
+    "position": ["RB", "RB", "RB", "RB", "WR", "WR", "WR", "RB"],
+})
+# Picks 1-4 (2 teams, 2 rounds). Team 1 takes rbA (1) and wrB (4); team 2 takes rbB (2), wrA (3).
+DRAFT = pd.DataFrame({"round": [1, 1, 2, 2], "pick_no": [1, 2, 3, 4], "draft_slot": [1, 2, 2, 1],
+                      "team_id": [1, 2, 2, 1], "player_id": ["rbA", "rbB", "wrA", "wrB"],
+                      "is_keeper": False, "amount": None})
+POINTS = pd.Series({"rbA": 100.0, "rbB": 200.0, "rbC": 150.0, "rbD": 10.0, "wrA": 120.0, "wrB": 30.0,
+                    "wrFA": 90.0, "rbFA": 300.0})
+ADP = pd.DataFrame({"player_id": ["rbA", "rbB", "wrA", "wrB", "wrFA", "rbFA"],
+                    "adp": [1.0, 2.0, 3.0, 4.0, 5.0, 50.0], "source": "test"})
+STARTERS = {"RB": 2.0, "WR": 1.0}   # tiny league: 2 RB starters, 1 WR starter
+
+
+@pytest.fixture
+def g():
+    return dr.grade_picks(DRAFT, POINTS, PLAYERS, ADP, STARTERS, num_teams=2).set_index("player_id")
+
+
+def test_drafted_as_finished_as_and_par(g):
+    # RB finish order: rbFA 300, rbB 200, rbC 150, rbA 100, rbD 10
+    assert (g.loc["rbA", "drafted_as"], g.loc["rbA", "finished_as"]) == (1, 4)
+    assert g.loc["rbA", "par"] == 300.0 and g.loc["rbA", "vop"] == -200.0   # par = the RB1 finisher
+    assert (g.loc["rbB", "drafted_as"], g.loc["rbB", "finished_as"], g.loc["rbB", "par"]) == (2, 2, 200.0)
+    # WR finish order: wrA 120, wrFA 90, wrB 30
+    assert (g.loc["wrA", "drafted_as"], g.loc["wrA", "finished_as"]) == (1, 1)
+
+
+def test_verdicts(g):
+    assert g.loc["rbB", "verdict"] == "Hit"     # RB2 -> RB2
+    assert g.loc["wrA", "verdict"] == "Hit"     # WR1 -> WR1
+    # rbA: RB1 -> RB4: worse than 2x drafted-as (2) and outside starter range (2) -> Bust
+    assert g.loc["rbA", "verdict"] == "Bust"
+    # wrB: WR2 -> WR3: not worse than 2x (4) -> Fair
+    assert g.loc["wrB", "verdict"] == "Fair"
+
+
+def test_alternatives_respect_adp_window_and_use_par_points(g):
+    # Replacement: RB = 3rd RB finisher (150), WR = 2nd WR finisher (90).
+    assert g.loc["rbA", "par_points"] == 100.0 - 150.0
+    # At pick 1 (window: ADP <= 1 + 2 = 3): rbB (ADP 2) and wrA (ADP 3) reachable; rbFA (ADP 50)
+    # is not, even though he scored 300. Best by PAR: rbB (200-150=50) vs wrA (120-90=30) -> rbB.
+    assert g.loc["rbA", "best_alt"] == "rbB"
+    assert g.loc["rbA", "points_missed"] == pytest.approx(50 - (-50))
+    # At pick 4 (window ADP <= 6): wrFA (ADP 5, undrafted) is reachable; WR PAR 0 vs wrB -60.
+    assert g.loc["wrB", "best_alt_same_pos"] == "wrFA"
+
+
+def test_summaries(g):
+    gg = g.reset_index()
+    t = dr.team_summary(gg)
+    assert t.loc[1, "picks"] == 2 and t.loc[1, "busts"] == 1 and t.loc[2, "hits"] == 2
+    r = dr.round_summary(gg)
+    assert r.loc[1, "hit_rate"] == 0.5 and r.loc[2, "bust_rate"] == 0.0
+    rates = dr.rates_by(gg, "position")
+    assert rates.loc["RB", "Hit"] == 0.5 and rates.loc["RB", "picks"] == 2
+
+
+def test_no_adp_falls_back_to_league_draft_order():
+    g = dr.grade_picks(DRAFT, POINTS, PLAYERS, pd.DataFrame(columns=["player_id", "adp", "source"]),
+                       STARTERS, num_teams=2).set_index("player_id")
+    # Without ADP, only players actually taken within the next round (picks 2-3) count at pick 1.
+    assert g.loc["rbA", "best_alt"] in {"rbB", "wrA"}

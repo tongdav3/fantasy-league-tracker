@@ -1,0 +1,167 @@
+"""Draft analysis: every pick graded, team profiles, rounds, hit/bust rates, alternatives.
+
+Definitions (shown in the UI):
+- Season points: regular-season fantasy points in league scoring, for any team.
+- Drafted-as: the pick's order among same-position picks in this draft (RB7 =
+  the 7th running back taken). Finished-as: the player's rank at his position
+  by season points among all players with points.
+- Par: the season points of the player who *finished* at the drafted-as rank
+  (e.g. the RB7 finisher's points for the 7th RB taken). Value over par (VOP) =
+  points - par. Comparing within a position removes the bias of raw points,
+  where late QBs look like steals because QBs score the most.
+- Verdict:
+    Hit  = finished at or better than drafted-as (returned his draft cost).
+    Bust = finished worse than twice his drafted-as rank AND outside the
+           league's starter range at that position (teams x starting slots,
+           flex counted by how this league used it).
+    Fair = everything else.
+- Points above replacement (PAR): points minus the replacement level at the
+  player's position = the points of the first finisher outside the league's
+  starter range there. It makes positions comparable (a QB's raw points are
+  inflated by the QB replacement level, which every team can get for free).
+- Alternatives "within reason": at each pick, players still on the board (taken
+  later in this draft, or never drafted) whose ADP was no later than one round
+  after the pick (pick + teams). ADP is the platform's pre-season ADP (Sleeper)
+  or pre-season draft rank (ESPN). Players without an ADP (mostly K/DEF) count
+  as reachable only for K/DEF picks. The best alternative is the reachable
+  player with the most PAR; points missed = his PAR minus the pick's PAR
+  (floored at 0). The best alternative at the same position is shown too.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+VERDICTS = ["Hit", "Fair", "Bust"]
+
+
+def season_points(player_points: pd.DataFrame, weeks: list[int]) -> pd.Series:
+    return player_points[player_points.week.isin(weeks)].groupby("player_id").points.sum()
+
+
+def finish_ranks(points: pd.Series, players: pd.DataFrame) -> pd.DataFrame:
+    pos = players.set_index("player_id").position
+    df = pd.DataFrame({"points": points}).join(pos.rename("position"))
+    df = df.dropna(subset=["position"])
+    df["finish_rank"] = df.groupby("position").points.rank(ascending=False, method="first").astype(int)
+    return df
+
+
+def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFrame, adp: pd.DataFrame,
+                starters_per_pos: dict[str, float], num_teams: int, started: pd.Series | None = None) -> pd.DataFrame:
+    """One row per pick with drafted-as / finished-as / par / VOP / verdict / best alternatives."""
+    d = draft_picks.dropna(subset=["player_id"]).copy().sort_values("pick_no")
+    info = players.set_index("player_id")[["full_name", "position"]]
+    d = d.join(info, on="player_id")
+    d["position"] = d.position.fillna("?")
+    d["points"] = d.player_id.map(points).fillna(0.0)
+    d["drafted_as"] = d.groupby("position").cumcount() + 1
+    fin = finish_ranks(points, players)
+    d["finished_as"] = d.player_id.map(fin.finish_rank)
+    # par = points of the k-th best finisher at the position
+    by_pos = {p: g.sort_values("points", ascending=False).points.tolist() for p, g in fin.groupby("position")}
+    d["par"] = [by_pos.get(p, [])[k - 1] if k - 1 < len(by_pos.get(p, [])) else 0.0
+                for p, k in zip(d.position, d.drafted_as)]
+    d["vop"] = d.points - d.par
+    worst = len(fin) + 1
+    fa = d.finished_as.fillna(worst)
+    starter_range = d.position.map(lambda p: starters_per_pos.get(p, num_teams))
+    d["verdict"] = np.where(fa <= d.drafted_as, "Hit",
+                            np.where((fa > 2 * d.drafted_as) & (fa > starter_range), "Bust", "Fair"))
+    if started is not None:
+        d["started_for_drafter"] = [started.get((t, p), 0.0) for t, p in zip(d.team_id, d.player_id)]
+    repl = replacement_points(fin, starters_per_pos, num_teams)
+    d["par_points"] = d.points - d.position.map(repl).fillna(0.0)
+    d = d.join(adp.set_index("player_id").adp, on="player_id")
+    return add_alternatives(d, points, players, adp, num_teams, repl)
+
+
+def replacement_points(fin: pd.DataFrame, starters_per_pos: dict[str, float], num_teams: int) -> dict[str, float]:
+    """Points of the first finisher outside the starter range at each position."""
+    out = {}
+    for p, g in fin.groupby("position"):
+        k = int(np.ceil(starters_per_pos.get(p, num_teams)))
+        pts = g.sort_values("points", ascending=False).points.tolist()
+        out[p] = pts[k] if k < len(pts) else (pts[-1] if pts else 0.0)
+    return out
+
+
+def add_alternatives(d: pd.DataFrame, points: pd.Series, players: pd.DataFrame, adp: pd.DataFrame,
+                     num_teams: int, repl: dict[str, float], top_k: int = 3) -> pd.DataFrame:
+    pos = players.set_index("player_id").position
+    a = adp.set_index("player_id").adp if len(adp) else pd.Series(dtype=float)
+    drafted_at = d.set_index("player_id").pick_no
+    # the pool: every player with points (drafted or not)
+    pool = pd.DataFrame({"points": points}).join(pos.rename("position")).join(a.rename("adp"))
+    pool["taken_at"] = pool.index.map(drafted_at)
+    pool = pool.dropna(subset=["position"])
+    pool["par_points"] = pool.points - pool.position.map(repl).fillna(0.0)
+    has_adp = len(a) > 0
+    best_any, best_same, missed, alts = [], [], [], []
+    for r in d.itertuples():
+        avail = pool[(pool.taken_at.isna()) | (pool.taken_at > r.pick_no)]
+        avail = avail[avail.index != r.player_id]
+        if has_adp:
+            reach = avail.adp <= r.pick_no + num_teams
+            if r.position in ("K", "DEF"):
+                reach |= avail.adp.isna() & avail.position.isin(["K", "DEF"])
+        else:   # no ADP at all: the league's own draft is the market (taken within the next round)
+            reach = avail.taken_at <= r.pick_no + num_teams
+        cand = avail[reach].sort_values("par_points", ascending=False)
+        same = cand[cand.position == r.position].sort_values("points", ascending=False)
+        b_any = cand.index[0] if len(cand) else None
+        b_same = same.index[0] if len(same) else None
+        best_any.append(b_any)
+        best_same.append(b_same)
+        missed.append(max(0.0, (cand.par_points.iloc[0] if len(cand) else 0.0) - r.par_points))
+        alts.append([(pid, float(cand.points[pid]), cand.adp.get(pid), cand.taken_at.get(pid))
+                     for pid in cand.index[:top_k]])
+    d["best_alt"] = best_any
+    d["best_alt_same_pos"] = best_same
+    d["best_alt_points"] = [float(points.get(x, 0.0)) if x else np.nan for x in best_any]
+    d["best_alt_same_pos_points"] = [float(points.get(x, 0.0)) if x else np.nan for x in best_same]
+    d["points_missed"] = missed
+    d["alternatives"] = alts
+    return d.reset_index(drop=True)
+
+
+def team_summary(g: pd.DataFrame) -> pd.DataFrame:
+    t = g.groupby("team_id")
+    out = pd.DataFrame({
+        "picks": t.size(), "points": t.points.sum(), "vop": t.vop.sum(),
+        "hits": t.verdict.apply(lambda v: int((v == "Hit").sum())),
+        "busts": t.verdict.apply(lambda v: int((v == "Bust").sum())),
+        "points_missed": t.points_missed.sum(),
+    })
+    if "started_for_drafter" in g:
+        out["started_for_drafter"] = t.started_for_drafter.sum()
+    out["hit_rate"] = out.hits / out.picks
+    out["bust_rate"] = out.busts / out.picks
+    out["vop_rank"] = out.vop.rank(ascending=False, method="min").astype(int)
+    best = g.loc[g.groupby("team_id").vop.idxmax()].set_index("team_id")
+    worst = g.loc[g.groupby("team_id").vop.idxmin()].set_index("team_id")
+    out["best_pick"] = best.player_id
+    out["worst_pick"] = worst.player_id
+    return out.sort_values("vop", ascending=False)
+
+
+def round_summary(g: pd.DataFrame) -> pd.DataFrame:
+    r = g.groupby("round")
+    out = pd.DataFrame({
+        "picks": r.size(), "avg_points": r.points.mean(), "avg_vop": r.vop.mean(),
+        "hit_rate": r.verdict.apply(lambda v: (v == "Hit").mean()),
+        "bust_rate": r.verdict.apply(lambda v: (v == "Bust").mean()),
+        "best_pick": g.loc[r.vop.idxmax()].set_index("round").player_id,
+        "worst_pick": g.loc[r.vop.idxmin()].set_index("round").player_id,
+    })
+    mix = g.pivot_table(index="round", columns="position", values="pick_no", aggfunc="count", fill_value=0)
+    out["mix"] = [", ".join(f"{p} {int(n)}" for p, n in row.sort_values(ascending=False).items() if n)
+                  for _, row in mix.iterrows()]
+    return out
+
+
+def rates_by(g: pd.DataFrame, key: str) -> pd.DataFrame:
+    """Hit / fair / bust shares by a column (position, round band, team)."""
+    t = pd.crosstab(g[key], g.verdict, normalize="index").reindex(columns=VERDICTS, fill_value=0.0)
+    t["picks"] = g.groupby(key).size()
+    return t

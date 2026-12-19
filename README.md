@@ -42,8 +42,9 @@ metrics/odds.py         Tier 4: playoff / championship odds (Monte Carlo), clinc
 metrics/history.py      Tier 4: multi-season records, finishes, head-to-head by manager
 core/nfl_schedule.py    NFL kickoff times (trade windows)
 fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
-ui/                     Streamlit pages (tier1.py … tier4.py) and shared chart styling
-app.py                  Streamlit entry point: league picker, settings, pages
+metrics/draft.py        Draft grading: drafted-as vs finished-as, par, hit/bust, ADP-bounded alternatives
+ui/                     Streamlit pages (tier1-4, draft), theme-aware palette, compact tables, site settings
+app.py                  Streamlit entry point: top navigation, per-visitor leagues, owner sign-in
 ```
 
 Every adapter produces the same canonical tables (`core/schema.py`), and they are

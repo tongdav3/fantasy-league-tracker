@@ -138,3 +138,27 @@ class EspnClient:
             if len(batch) < config.ESPN_PAGE_SIZE:
                 break
         return out
+
+    def draft_ranks(self, lid: str, season: str, rank_type: str = "PPR") -> list[dict]:
+        """ESPN's pre-season draft rankings (the default draft board) for the top players.
+
+        Used as the ADP stand-in: ESPN's ownership.averageDraftPosition is not
+        populated in this data. Fetched once (final).
+        """
+        out: list[dict] = []
+        for offset in range(0, config.ESPN_PLAYER_POOL_SIZE, config.ESPN_PAGE_SIZE):
+            flt = {"players": {"limit": config.ESPN_PAGE_SIZE, "offset": offset,
+                               "sortDraftRanks": {"sortPriority": 1, "sortAsc": True, "value": rank_type}}}
+            keep = lambda d: {"players": [{"id": w.get("id"), "player": {  # noqa: E731
+                "fullName": (w.get("player") or {}).get("fullName"),
+                "draftRanksByRankType": (w.get("player") or {}).get("draftRanksByRankType")}}
+                for w in (d or {}).get("players") or []]}
+            data = self._get(self._league_url(lid, season),
+                             f"league/{lid}/{season}/draft_ranks_{rank_type}_o{offset}", final=True,
+                             params={"view": "kona_player_info", "scoringPeriodId": 0},
+                             headers={"X-Fantasy-Filter": json.dumps(flt)}, transform=keep)
+            batch = (data or {}).get("players") or []
+            out.extend(batch)
+            if len(batch) < config.ESPN_PAGE_SIZE:
+                break
+        return out

@@ -7,9 +7,8 @@ import streamlit as st
 
 from metrics import lineups as lu
 from metrics import team_scores as ts
-from ui.common import INK_2, NEG, POS, chart, table_height, team_labels
+from ui.common import P, chart, table, table_height, team_labels
 
-SEQ = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]  # sequential blue, light -> dark
 
 METHOD = """
 **Window.** Completed regular-season weeks, the same as Tier 1.
@@ -118,7 +117,7 @@ def efficiency_tab(r: dict, labels: dict) -> None:
 
     st.subheader("Season efficiency: actual ÷ optimal starting points")
     lo = max(0.0, float(s.efficiency.min()) - 0.03)
-    dots = alt.Chart(s).mark_circle(size=110, color=POS, stroke="white", strokeWidth=2, opacity=1).encode(
+    dots = alt.Chart(s).mark_circle(size=110, color=P.pos, stroke=P.surface, strokeWidth=2, opacity=1).encode(
         x=alt.X("efficiency:Q", title="Efficiency (actual ÷ optimal)", axis=alt.Axis(format="%"),
                 scale=alt.Scale(domain=[lo, 1.0])),
         y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
@@ -126,7 +125,7 @@ def efficiency_tab(r: dict, labels: dict) -> None:
                  alt.Tooltip("bench_left:Q", format=".1f", title="Bench points left"),
                  alt.Tooltip("perfect_weeks:Q", title="Perfect weeks"),
                  alt.Tooltip("losses_optimal_would_win:Q", title="Losses optimal would win")])
-    stems = alt.Chart(s).mark_rule(color="#c2c2c2", strokeWidth=1).encode(
+    stems = alt.Chart(s).mark_rule(color=P.axis, strokeWidth=1).encode(
         x=alt.X("efficiency:Q", scale=alt.Scale(domain=[lo, 1.0])), x2=alt.datum(1.0),
         y=alt.Y("team:N", sort="-x"))
     st.altair_chart(chart((stems + dots).properties(height=alt.Step(30))), use_container_width=True)
@@ -146,11 +145,11 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     st.subheader("Bench points left, by week")
     e = r["eff"].assign(team=lambda x: x.team_id.map(labels))
     order = s.team.tolist()
-    heat = alt.Chart(e).mark_rect(stroke="white", strokeWidth=2).encode(
+    heat = alt.Chart(e).mark_rect(stroke=P.surface, strokeWidth=2).encode(
         x=alt.X("week:O", title="Week", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("bench_left:Q", title="Points left",
-                        scale=alt.Scale(range=SEQ, domainMin=0),
+                        scale=alt.Scale(range=P.sequential, domainMin=0),
                         legend=alt.Legend(orient="top", gradientLength=220)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("week:O", title="Week"),
                  alt.Tooltip("actual:Q", format=".2f", title="Actual"),
@@ -158,7 +157,7 @@ def efficiency_tab(r: dict, labels: dict) -> None:
                  alt.Tooltip("bench_left:Q", format=".2f", title="Left on bench"),
                  alt.Tooltip("result:N", title="Result"),
                  alt.Tooltip("optimal_would_win:N", title="Optimal would win")])
-    flips = alt.Chart(e[e.optimal_would_win]).mark_text(text="●", fontSize=9, color="#ffffff").encode(
+    flips = alt.Chart(e[e.optimal_would_win]).mark_text(text="●", fontSize=9, color=P.cell_text_strong).encode(
         x="week:O", y=alt.Y("team:N", sort=order))
     st.altair_chart(chart((heat + flips).properties(height=alt.Step(28))), use_container_width=True)
     st.caption("● = a loss the optimal lineup would have won.")
@@ -182,13 +181,11 @@ def regret_tab(r: dict, labels: dict, name) -> None:
     reg["Swap"] = reg.direct_swap.map({True: "direct", False: "indirect (via flex)"})
     st.caption(f"{len(reg)} decisions, {reg.points_lost.sum():.1f} points in total. Worst first. "
                "'Cost the game?' = yes when the optimal lineup would have won that loss.")
-    st.dataframe(reg[["week", "Team", "slot", "Started", "started_points", "Should have started", "benched_points",
-                      "points_lost", "result", "Cost the game?", "Swap"]]
-                 .rename(columns={"week": "Week", "slot": "Slot", "started_points": "Pts",
-                                  "benched_points": "Bench pts", "points_lost": "Points lost", "result": "Result"}),
-                 hide_index=True, use_container_width=True, height=min(table_height(len(reg)), 700),
-                 column_config={c: st.column_config.NumberColumn(format="%.2f")
-                                for c in ["Pts", "Bench pts", "Points lost"]})
+    table(reg.rename(columns={"week": "Wk", "slot": "Slot", "started_points": "Pts", "benched_points": "Bench pts",
+                              "points_lost": "Lost", "result": "Result"}), "regret", pin="Team",
+          core=["Wk", "Team", "Started", "Pts", "Should have started", "Bench pts", "Lost", "Cost the game?"],
+          extra=["Slot", "Result", "Swap"], max_height=700,
+          formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["Pts", "Bench pts", "Lost"]})
 
 
 def dead_tab(r: dict, labels: dict, name) -> None:
@@ -224,13 +221,13 @@ def projected_tab(r: dict, labels: dict) -> None:
     bars = alt.Chart(s).mark_bar(cornerRadiusEnd=4, height=14).encode(
         x=alt.X("diff:Q", title="Actual − projected starting points"),
         y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
-        color=alt.Color("sign:N", scale=alt.Scale(domain=["Beat projection", "Fell short"], range=[POS, NEG]),
+        color=alt.Color("sign:N", scale=alt.Scale(domain=["Beat projection", "Fell short"], range=[P.pos, P.neg]),
                         legend=alt.Legend(title=None, orient="top")),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("actual:Q", format=".1f", title="Actual"),
                  alt.Tooltip("projected:Q", format=".1f", title="Projected"),
                  alt.Tooltip("diff:Q", format="+.1f", title="Difference"),
                  alt.Tooltip("per_week:Q", format="+.2f", title="Per week")])
-    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#c2c2c2").encode(x="x:Q")
+    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=P.axis).encode(x="x:Q")
     st.altair_chart(chart((bars + rule).properties(height=alt.Step(30))), use_container_width=True)
     w = a.assign(team=a.team_id.map(labels)).pivot(index="team", columns="week", values="diff").round(1)
     with st.expander("By week (actual − projected)"):
@@ -245,19 +242,19 @@ def positional_tab(r: dict, labels: dict) -> None:
     total = p.groupby("team").points.sum().sort_values(ascending=False).index.tolist()
     n = p.team_id.nunique()
     st.subheader("Positional strength: rank by season starting points")
-    st.caption("1 = most starting points at that position. Darker = better. Hover for points.")
+    st.caption("1 = most starting points at that position. The strongest color marks rank 1. Hover for points.")
     base = alt.Chart(p).encode(
         x=alt.X("position:N", sort=order_pos, title=None, axis=alt.Axis(orient="top", labelAngle=0)),
         y=alt.Y("team:N", sort=total, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)))
-    cells = base.mark_rect(stroke="white", strokeWidth=2).encode(
-        color=alt.Color("rank:Q", scale=alt.Scale(domain=[1, n], range=[SEQ[-1], SEQ[0]]),
+    cells = base.mark_rect(stroke=P.surface, strokeWidth=2).encode(
+        color=alt.Color("rank:Q", scale=alt.Scale(domain=[1, n], range=[P.sequential[-1], P.sequential[0]]),
                         legend=alt.Legend(title="Rank", orient="top", gradientLength=220)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("position:N", title="Position"),
                  alt.Tooltip("points:Q", format=".1f", title="Starting points"),
                  alt.Tooltip("rank:Q", title="Rank")])
     text = base.mark_text(fontSize=11).encode(
-        text="rank:Q", color=alt.condition(f"datum.rank <= {max(1, n // 2)}", alt.value("#ffffff"),
-                                           alt.value("#191919")))
+        text="rank:Q", color=alt.condition(f"datum.rank <= {max(1, n // 2)}", alt.value(P.cell_text_strong),
+                                           alt.value(P.cell_text)))
     st.altair_chart(chart((cells + text).properties(height=alt.Step(30), width=alt.Step(70))),
                     use_container_width=False)
     with st.expander("Table view (starting points)"):
@@ -335,5 +332,5 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
                                           reg.benched_points, reg.points_lost)))
     else:
         st.markdown("**Regret swaps:** none. This was the optimal lineup.")
-    st.caption(f"<span style='color:{INK_2}'>Optimal lineup slots are filled independently, so a player may "
+    st.caption(f"<span style='color:{P.ink2}'>Optimal lineup slots are filled independently, so a player may "
                "appear in a different slot than the one he started in.</span>", unsafe_allow_html=True)

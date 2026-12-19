@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
-from ui.common import DIVERGING, GRID, INK_2, MUTED, NEG, POS, SERIES, chart, table_height, team_labels
+from ui.common import P, chart, table, table_height, team_labels
 
 METHOD = """
 **Window.** Completed regular-season weeks only (week 1 through the week before
@@ -104,13 +104,13 @@ def standings_tab(s: pd.DataFrame) -> None:
         x=alt.X("luck:Q", title="Wins above (+) or below (−) all-play expectation"),
         y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("sign:N", scale=alt.Scale(domain=["Luckier than all-play", "Unluckier than all-play"],
-                                                  range=[POS, NEG]), legend=alt.Legend(title=None, orient="top")),
+                                                  range=[P.pos, P.neg]), legend=alt.Legend(title=None, orient="top")),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("record:N", title="Record"),
                  alt.Tooltip("all_play:N", title="All-play"),
                  alt.Tooltip("expected_wins:Q", title="Expected wins", format=".2f"),
                  alt.Tooltip("actual:Q", title="Actual wins", format=".1f"),
                  alt.Tooltip("luck:Q", title="Luck (wins)", format="+.2f")])
-    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#c2c2c2").encode(x="x:Q")
+    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=P.axis).encode(x="x:Q")
     st.altair_chart(chart((bars + rule).properties(height=alt.Step(30))), use_container_width=True)
 
     st.subheader("Standings")
@@ -119,15 +119,16 @@ def standings_tab(s: pd.DataFrame) -> None:
             "expected_wins": "Exp. wins", "luck": "Luck", "opp_ppg": "Opp PPG",
             "schedule_luck_pts": "Sched. luck (pts)", "best_schedule_record": "Best sched.",
             "worst_schedule_record": "Worst sched."}
-    st.dataframe(s[list(cols)].rename(columns=cols), hide_index=True, use_container_width=True,
-                 height=table_height(len(s)),
-                 column_config={"PF": st.column_config.NumberColumn(format="%.2f"),
-                                "PA": st.column_config.NumberColumn(format="%.2f"),
-                                "All-play %": st.column_config.NumberColumn(format="%.3f"),
-                                "Exp. wins": st.column_config.NumberColumn(format="%.2f"),
-                                "Luck": st.column_config.NumberColumn(format="%+.2f"),
-                                "Opp PPG": st.column_config.NumberColumn(format="%.2f"),
-                                "Sched. luck (pts)": st.column_config.NumberColumn(format="%+.2f")})
+    table(s[list(cols)].rename(columns=cols), "standings", pin="Team",
+          core=["Team", "Record", "PF", "All-play %", "True rec.", "Exp. wins", "Luck", "Sched. luck (pts)"],
+          extra=["PA", "All-play", "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
+          formats={"PF": st.column_config.NumberColumn(format="%.1f"),
+                   "PA": st.column_config.NumberColumn(format="%.1f"),
+                   "All-play %": st.column_config.NumberColumn(format="%.3f"),
+                   "Exp. wins": st.column_config.NumberColumn(format="%.2f"),
+                   "Luck": st.column_config.NumberColumn(format="%+.2f"),
+                   "Opp PPG": st.column_config.NumberColumn(format="%.1f"),
+                   "Sched. luck (pts)": st.column_config.NumberColumn(format="%+.1f")})
 
 
 def swap_tab(g: pd.DataFrame, labels: dict) -> None:
@@ -147,16 +148,16 @@ def swap_tab(g: pd.DataFrame, labels: dict) -> None:
         x=alt.X("schedule:N", sort=order, title="Playing this team's schedule",
                 axis=alt.Axis(labelAngle=-40, orient="top", labelLimit=140, labelOverlap=False)),
         y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)))
-    cells = base.mark_rect(stroke="white", strokeWidth=2).encode(
-        color=alt.Color("delta:Q", scale=alt.Scale(domain=[-lim, 0, lim], range=[DIVERGING[4], DIVERGING[2],
-                                                                                   DIVERGING[0]]),
+    cells = base.mark_rect(stroke=P.surface, strokeWidth=2).encode(
+        color=alt.Color("delta:Q", scale=alt.Scale(domain=[-lim, 0, lim], range=[P.diverging[4], P.diverging[2],
+                                                                                   P.diverging[0]]),
                         legend=alt.Legend(title="Wins vs. real record", orient="top", gradientLength=220)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("schedule:N", title="Schedule of"),
                  alt.Tooltip("record:N", title="Record"), alt.Tooltip("delta:Q", title="Wins vs. real", format="+.1f")])
-    diag = base.transform_filter("datum.is_real").mark_rect(fill=None, stroke="#191919", strokeWidth=2)
+    diag = base.transform_filter("datum.is_real").mark_rect(fill=None, stroke=P.ink, strokeWidth=2)
     text = base.mark_text(fontSize=10).encode(
         text="record:N",
-        color=alt.condition(f"abs(datum.delta) >= {lim * 0.6}", alt.value("#ffffff"), alt.value("#191919")))
+        color=alt.condition(f"abs(datum.delta) >= {lim * 0.6}", alt.value(P.cell_text_strong), alt.value(P.cell_text)))
     st.altair_chart(chart((cells + diag + text).properties(height=alt.Step(32), width=alt.Step(46))),
                     use_container_width=False)
     with st.expander("Table view"):
@@ -183,12 +184,12 @@ def close_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, margin: float) -> 
                                             outcome=lambda x: x.result.map({"W": "Win", "L": "Loss", "T": "Tie"}))
     order = s.team.tolist()
     outcomes = ["Win", "Loss"] + (["Tie"] if (d.outcome == "Tie").any() else [])
-    band = alt.Chart(pd.DataFrame({"a": [-margin], "b": [margin]})).mark_rect(color=GRID, opacity=0.7).encode(
+    band = alt.Chart(pd.DataFrame({"a": [-margin], "b": [margin]})).mark_rect(color=P.grid, opacity=0.7).encode(
         x="a:Q", x2="b:Q")
-    dots = alt.Chart(d).mark_circle(size=70, opacity=0.9, stroke="white", strokeWidth=1).encode(
+    dots = alt.Chart(d).mark_circle(size=70, opacity=0.9, stroke=P.surface, strokeWidth=1).encode(
         x=alt.X("margin:Q", title="Margin (points)"),
         y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
-        color=alt.Color("outcome:N", scale=alt.Scale(domain=outcomes, range=[POS, NEG, MUTED][:len(outcomes)]),
+        color=alt.Color("outcome:N", scale=alt.Scale(domain=outcomes, range=[P.pos, P.neg, P.muted][:len(outcomes)]),
                         legend=alt.Legend(title=None, orient="top")),
         tooltip=[alt.Tooltip("week:O", title="Week"), alt.Tooltip("team:N", title="Team"),
                  alt.Tooltip("opp:N", title="Opponent"), alt.Tooltip("points:Q", format=".2f", title="Points"),
@@ -201,14 +202,14 @@ def consistency_tab(s: pd.DataFrame) -> None:
     st.subheader("Scoring level vs. volatility")
     st.caption("Right = scores more. Up = swings more from week to week. Hover for boom/bust rates.")
     d = s[["team", "PF", "sd", "cv", "boom_rate", "bust_rate"]].assign(ppg=s.PF / s.weeks)
-    pts = alt.Chart(d).mark_circle(size=90, color=POS, stroke="white", strokeWidth=2).encode(
+    pts = alt.Chart(d).mark_circle(size=90, color=P.pos, stroke=P.surface, strokeWidth=2).encode(
         x=alt.X("ppg:Q", title="Points per game", scale=alt.Scale(zero=False)),
         y=alt.Y("sd:Q", title="Weekly SD (points)", scale=alt.Scale(zero=False)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("ppg:Q", format=".2f", title="PPG"),
                  alt.Tooltip("sd:Q", format=".2f", title="SD"), alt.Tooltip("cv:Q", format=".3f", title="CV"),
                  alt.Tooltip("boom_rate:Q", format=".0%", title="Boom rate"),
                  alt.Tooltip("bust_rate:Q", format=".0%", title="Bust rate")])
-    lbl = alt.Chart(d).mark_text(align="left", dx=8, fontSize=11, color=INK_2).encode(
+    lbl = alt.Chart(d).mark_text(align="left", dx=8, fontSize=11, color=P.ink2).encode(
         x="ppg:Q", y="sd:Q", text="team:N")
     st.altair_chart(chart((pts + lbl).properties(height=420)), use_container_width=True)
     st.dataframe(d[["team", "ppg", "sd", "cv", "boom_rate", "bust_rate"]].sort_values("sd")
@@ -243,8 +244,8 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
     picks = st.multiselect("Highlight up to 3 teams", final.team.tolist(), default=default, max_selections=3)
     el["highlight"] = el.team.where(el.team.isin(picks), "Other teams")
     domain = picks + ["Other teams"]
-    rng = SERIES[:len(picks)] + [MUTED]
-    others = alt.Chart(el[~el.team.isin(picks)]).mark_line(strokeWidth=1, color=MUTED).encode(
+    rng = P.series[:len(picks)] + [P.muted]
+    others = alt.Chart(el[~el.team.isin(picks)]).mark_line(strokeWidth=1, color=P.muted).encode(
         x=alt.X("week:Q", title="Week", axis=alt.Axis(tickMinStep=1, format="d")),
         y=alt.Y("elo:Q", title="Elo", scale=alt.Scale(zero=False)), detail="team:N",
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("week:Q", title="Week"),
@@ -260,7 +261,7 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
         opacity=alt.condition(hover, alt.value(1), alt.value(0)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("week:Q", title="Week"),
                  alt.Tooltip("elo:Q", format=".1f", title="Elo")]).add_params(hover)
-    start = alt.Chart(pd.DataFrame({"y": [params["elo_start"]]})).mark_rule(color="#c2c2c2", strokeDash=[4, 4]) \
+    start = alt.Chart(pd.DataFrame({"y": [params["elo_start"]]})).mark_rule(color=P.axis, strokeDash=[4, 4]) \
         .encode(y="y:Q")
     st.altair_chart(chart((start + others + lines + pts).properties(height=420)), use_container_width=True)
     with st.expander("Table view"):
@@ -277,7 +278,7 @@ def awards_tab(g: pd.DataFrame, labels: dict) -> None:
     cur = aw[aw.week == wk]
     cols = st.columns(len(cur))
     for col, r in zip(cols, cur.itertuples()):
-        col.markdown(f"**{r.award}**  \n{r.Team}  \n<span style='color:{INK_2}'>{r.detail}"
+        col.markdown(f"**{r.award}**  \n{r.Team}  \n<span style='color:{P.ink2}'>{r.detail}"
                      + (f" vs {r.Opponent}" if r.Opponent else "") + "</span>", unsafe_allow_html=True)
     st.subheader("Season award counts")
     counts = aw.pivot_table(index="Team", columns="award", values="week", aggfunc="count", fill_value=0)

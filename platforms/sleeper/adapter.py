@@ -200,6 +200,17 @@ def score_players(stats: pd.DataFrame, proj: pd.DataFrame, scoring: dict, roster
     return points.reset_index(drop=True), projections.reset_index(drop=True), summary
 
 
+def build_adp(proj_weekly: dict[int, dict]) -> pd.DataFrame:
+    """Pre-season ADP: Sleeper's adp_dd_ppr on the first week's projections (999 = none)."""
+    cols = ["player_id", "adp", "source"]
+    if not proj_weekly:
+        return pd.DataFrame(columns=cols)
+    first = proj_weekly[min(proj_weekly)]
+    rows = [(str(pid), float(st["adp_dd_ppr"]), "sleeper_adp_ppr") for pid, st in first.items()
+            if isinstance(st, dict) and 0 < float(st.get("adp_dd_ppr") or 999) < 999]
+    return pd.DataFrame(rows, columns=cols)
+
+
 def build_schedule(weekly: dict[int, list[dict]], pws: int) -> pd.DataFrame:
     rows = [{"week": w, "matchup_period": w, "team_id": int(e["roster_id"]), "matchup_id": e.get("matchup_id"),
              "phase": "regular" if w < pws else "playoff"}
@@ -332,6 +343,7 @@ class SleeperAdapter(PlatformAdapter):
             "sleeper_traded_picks": pd.DataFrame(c.traded_picks(league_id) or []),
             "sleeper_brackets": pd.concat(brackets, ignore_index=True),
             "schedule": build_schedule({**matchups, **future}, pws),
+            "player_adp": build_adp(proj_w),
             "playoff_bracket": build_bracket(c.bracket(league_id, "winners") or []),
         }
         meta = {

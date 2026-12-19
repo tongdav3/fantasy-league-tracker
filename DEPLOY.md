@@ -19,47 +19,64 @@ GitHub Pages can't: it only serves static files, and this app needs a Python ser
 4. Click **Advanced settings** (below the form):
    - **Python version:** choose **3.13**. If 3.13 isn't listed, choose 3.12. Don't use
      anything below 3.11, because the pinned packages need it.
-   - **Secrets:** paste the block below exactly as it is (it's also in
-     `.streamlit/secrets.example.toml`). Click **Save**.
+   - **Secrets:** paste the block below, **change the password**, and click **Save**.
+     (The same block is in `.streamlit/secrets.example.toml`.)
 
      ```toml
      public_mode = true
      refresh_hours = 6
+     owner_password = "choose-a-long-password"
 
      [[leagues]]
      platform = "sleeper"
      league = "davidt0ng"
      season = "2026"
-     auto_pull = true
 
      [[leagues]]
      platform = "espn"
      league = "1109483735"
      season = "2026"
-     auto_pull = false
      ```
 5. Click **Deploy**. The first build installs the packages and takes about 3–5 minutes; a log
-   scrolls on the right. When it finishes, the app opens. The very first page load then pulls
-   your league from Sleeper, about 20 seconds with a "Pulling league data…" spinner.
+   scrolls on the right. When it finishes, the app opens on an empty Home page.
+
+## Privacy: who sees what
+
+- **A visitor sees only the leagues opened in their own browser.** The Home page starts empty;
+  nobody sees your league unless they open it themselves.
+- **Remember on this device:** after you open a league, the page address carries it
+  (`...?l=sleeper:1400...:2026`). Bookmark that address on your phone or laptop and it reopens
+  your leagues. Nothing about you is stored on the server. Anyone you send that link to can
+  open the same leagues.
+- **Owner sign-in:** in the sidebar, **Owner sign-in** → enter your `owner_password`. Your
+  `[[leagues]]` from the Secrets box then load automatically. **Sign out** removes them from
+  that browser.
+- League data is public on Sleeper and in public ESPN leagues. Anyone who knows your username
+  or league id could look it up, here or on Sleeper itself. This site just doesn't advertise it.
 
 ## What the settings mean
 
 | Setting | Effect |
 |---|---|
-| `public_mode = true` | Never uses ESPN login cookies, and hides the "ignore cache" option. Keep this on for a public site. |
-| `refresh_hours = 6` | Leagues marked `auto_pull` are re-pulled at most every 6 hours, when someone visits. |
-| `[[leagues]]` blocks | The only leagues the "Pull data" dropdown offers. `auto_pull = true` loads that league automatically. |
-| `allow_any_league = true` | (optional) Lets visitors type any league id. Leave it out to keep the site limited to your leagues. |
+| `owner_password` | Turns on **Owner sign-in**. Leave it out to have no sign-in at all. |
+| `[[leagues]]` blocks | Your saved leagues. Shown and pulled only after you sign in. |
+| `public_mode = true` | Never uses ESPN login cookies, and hides the "ignore cache" option. Keep this on. |
+| `refresh_hours = 6` | An open league is re-pulled when its data is older than this. |
 
 To change them later: on share.streamlit.io, click the **⋮** next to the app, then
 **Settings → Secrets**, edit, and **Save**. The app restarts with the new settings.
 
+## Dark mode
+
+Top-right **⋮ → Settings → Theme**: Light, Dark, or "Use system setting" (follows your device).
+Charts switch with it.
+
 ## Day to day
 
-- **Nothing to run weekly.** The site re-pulls your league when it's more than 6 hours old,
-  and only re-downloads weeks that aren't final yet.
-- **Sleeping:** an unvisited app goes to sleep. The next visitor sees a
-  "wake up" button. After it wakes, the first page load pulls the data again (about 20 s).
+- **Nothing to run weekly.** Open your bookmark (or sign in). The site re-pulls a league when its
+  data is more than 6 hours old, and only re-downloads weeks that aren't final yet.
+- **Sleeping:** an unvisited app goes to sleep. The next visitor sees a "wake up" button.
+  After it wakes, opening your bookmark pulls the data again (about 20 s for Sleeper).
 - **New code:** every push to `main` redeploys automatically.
 - **Problems:** on share.streamlit.io, click **⋮ → Manage app** to see logs, or
   **⋮ → Reboot app** to restart.

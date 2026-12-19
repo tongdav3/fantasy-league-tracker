@@ -9,22 +9,59 @@ import config
 from core import store
 from core.store import LeagueRef
 
-# Reference palette (dataviz skill, light mode). Roles, not raw colors, in charts.
-SERIES = ["#257de0", "#f47230", "#00b894"]          # categorical slots 1-3 (all-pairs safe)
-POS, NEG, MID = "#257de0", "#ec4647", "#efefef"     # diverging blue <-> red, gray midpoint
-DIVERGING = ["#0f4a96", "#519ced", "#efefef", "#f08a8a", "#b42d2e"]
-MUTED = "#c2c2c2"
-INK, INK_2, GRID = "#191919", "#666666", "#e7e7e7"
+# Reference palette (dataviz skill), light and dark steps selected separately and
+# validated for each surface. Charts use roles (P.pos, P.series[0], ...), never raw hex,
+# and read the visitor's current theme on every run.
+_PALETTES = {
+    "light": {
+        "surface": "#ffffff", "ink": "#191919", "ink2": "#666666", "grid": "#e7e7e7", "axis": "#c2c2c2",
+        "series": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+        "pos": "#257de0", "neg": "#ec4647", "muted": "#c2c2c2",
+        # diverging: strong positive -> weak positive -> neutral -> weak negative -> strong negative
+        "diverging": ["#0f4a96", "#519ced", "#efefef", "#f08a8a", "#b42d2e"],
+        "sequential": ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"],   # low -> high
+        "cell_text": "#191919", "cell_text_strong": "#ffffff",   # text on weak / strong cells
+    },
+    "dark": {
+        "surface": "#191919", "ink": "#efefef", "ink2": "#9c9c9c", "grid": "#303030", "axis": "#474747",
+        "series": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
+        "pos": "#338ced", "neg": "#eb6263", "muted": "#5e5e5e",
+        "diverging": ["#6aabf1", "#1b64be", "#383838", "#a93a3b", "#eb6263"],
+        "sequential": ["#0e3d7e", "#1757ac", "#257de0", "#519ced", "#9dc8f7"],   # low (near surface) -> high
+        "cell_text": "#efefef", "cell_text_strong": "#191919",
+    },
+}
+
+
+def theme_mode() -> str:
+    try:
+        return "dark" if (st.context.theme.type or "light") == "dark" else "light"
+    except Exception:  # noqa: BLE001 - outside a Streamlit run
+        return "light"
+
+
+class _Palette:
+    """P.pos, P.series, ... resolved against the visitor's theme at the moment of use."""
+
+    def __getattr__(self, name):
+        try:
+            return _PALETTES[theme_mode()][name]
+        except KeyError as e:
+            raise AttributeError(name) from e
+
+
+P = _Palette()
 
 
 def chart(c: alt.Chart) -> alt.Chart:
-    """Recessive axes/grid, system sans."""
-    return (c.configure_axis(gridColor=GRID, domainColor="#c2c2c2", tickColor="#c2c2c2",
-                             labelColor=INK_2, titleColor=INK_2, labelFontSize=12, titleFontSize=12,
+    """Recessive axes/grid in the current theme, transparent background, system sans."""
+    return (c.configure_axis(gridColor=P.grid, domainColor=P.axis, tickColor=P.axis,
+                             labelColor=P.ink2, titleColor=P.ink2, labelFontSize=12, titleFontSize=12,
                              titleFontWeight="normal")
             .configure_view(strokeWidth=0)
-            .configure_legend(labelColor=INK_2, titleColor=INK_2)
-            .configure(font="system-ui, -apple-system, 'Segoe UI', sans-serif"))
+            .configure_legend(labelColor=P.ink2, titleColor=P.ink2)
+            .configure_title(color=P.ink)
+            .configure(font="system-ui, -apple-system, 'Segoe UI', sans-serif", background="transparent"))
 
 
 @st.cache_data(show_spinner=False)
@@ -49,3 +86,22 @@ def table_height(n_rows: int) -> int:
 
 def fmt_signed(x: float, digits: int = 2) -> str:
     return f"{x:+.{digits}f}"
+
+
+def table(df: pd.DataFrame, key: str, core: list[str], extra: list[str] | None = None, pin: str | None = None,
+          formats: dict | None = None, height: int | None = None, max_height: int | None = None) -> None:
+    """A dataframe that fits the page: the core columns by default, the rest behind an
+    "All columns" toggle, and the identifying column pinned so it stays visible when scrolling.
+
+    formats: {column: Streamlit column_config} for any shown column.
+    """
+    extra = [c for c in (extra or []) if c in df.columns]
+    show_all = bool(extra) and st.toggle("All columns", key=f"{key}_all", value=False)
+    cols = [c for c in core if c in df.columns] + (extra if show_all else [])
+    cfg = dict(formats or {})
+    if pin and pin in cols:   # column configs are plain dicts
+        cfg[pin] = {**(cfg.get(pin) or st.column_config.TextColumn()), "pinned": True}
+    h = height if height is not None else table_height(len(df))
+    if max_height:
+        h = min(h, max_height)
+    st.dataframe(df[cols], hide_index=True, use_container_width=True, height=h, column_config=cfg)

@@ -1,8 +1,6 @@
 """Tier 3 page: how teams were built, draft, waivers/FAAB, trades, values, trade finder."""
 from __future__ import annotations
 
-import datetime as dt
-
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -14,11 +12,16 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
-from ui.common import INK_2, NEG, POS, chart, table_height, team_labels
+from ui.common import P, chart, table, table_height, team_labels
 
-# Reference palette categorical slots 1-5, fixed order (adjacent pairs validated).
-SOURCE_COLORS = {"draft": "#257de0", "trade": "#f47230", "waiver": "#00b894", "free_agent": "#f2a600",
-                 "commissioner": "#ee7fac", "other": "#c2c2c2"}
+SOURCES_ORDER = ["draft", "trade", "waiver", "free_agent", "commissioner", "other"]
+
+
+def source_colors() -> dict:
+    """Categorical slots 1-5 in fixed order (adjacent pairs validated), 'other' muted."""
+    return dict(zip(SOURCES_ORDER, P.series[:5] + [P.muted]))
+
+
 SOURCE_NAMES = {"draft": "Draft", "trade": "Trade", "waiver": "Waiver", "free_agent": "Free agent",
                 "commissioner": "Commissioner", "other": "Other / unknown"}
 
@@ -85,9 +88,6 @@ def compute(league_key: str, _tables: dict, meta: dict, weeks: tuple[int, ...]) 
     base = aq.waiver_baseline(t["player_projections"], t["roster_players"], t["players"], wk)
     att = aq.attribute_sources(t["roster_players"], t["transaction_moves"], t["draft_picks"], wk)
     out = {"baseline": base, "att": att, "building": aq.team_building(att)}
-    if len(t["draft_picks"]):
-        out["draft"], out["draft_fit"] = aq.draft_retrospective(t["draft_picks"], t["player_points"], att,
-                                                                t["players"], wk)
     out["pickups"] = aq.pickups(att, t["transaction_moves"], t["players"])
     sides, detail = tr.trade_impact(t["transactions"], t["transaction_moves"], t["transaction_picks"],
                                     t["transaction_faab"], t["player_points"], base, t["players"], wk,
@@ -127,23 +127,21 @@ def render(meta: dict, tables: dict, params: dict) -> None:
     st.caption(f"Regular-season weeks {weeks[0]}–{weeks[-1]} · " + fc.ATTRIBUTION)
     if "values_error" in r:
         st.warning(f"FantasyCalc values unavailable ({r['values_error']}). Value features are skipped.")
-    tabs = st.tabs(["Team building", "Draft", "Waivers & FAAB", "Trades", "Trade inspector", "Values",
-                    "Trade finder", "Method"])
+    tabs = st.tabs(["Trades", "Trade inspector", "Waivers & FAAB", "Team building", "Values", "Trade finder",
+                    "Method"])
     with tabs[0]:
-        building_tab(r, labels)
+        trades_tab(r, labels, name)
     with tabs[1]:
-        draft_tab(r, labels)
+        inspector_tab(r, labels, name, weeks)
     with tabs[2]:
         waivers_tab(r, labels, meta)
     with tabs[3]:
-        trades_tab(r, labels, name)
+        building_tab(r, labels)
     with tabs[4]:
-        inspector_tab(r, labels, name, weeks)
-    with tabs[5]:
         values_tab(r, tables, labels, name, meta)
-    with tabs[6]:
+    with tabs[5]:
         finder_tab(r, tables, labels, name, meta, weeks)
-    with tabs[7]:
+    with tabs[6]:
         st.markdown(METHOD)
 
 
@@ -156,11 +154,11 @@ def building_tab(r: dict, labels: dict) -> None:
     s["Source"] = s.source.map(SOURCE_NAMES)
     tot = s.groupby("team").points.transform("sum")
     s["share"] = s.points / tot
-    order_src = [SOURCE_NAMES[k] for k in SOURCE_COLORS if k in set(s.source)]
-    colors = [SOURCE_COLORS[k] for k in SOURCE_COLORS if k in set(s.source)]
+    order_src = [SOURCE_NAMES[k] for k in source_colors() if k in set(s.source)]
+    colors = [source_colors()[k] for k in source_colors() if k in set(s.source)]
     draft_share = s[s.source == "draft"].set_index("team").share
     order = draft_share.reindex(s.team.unique()).fillna(0).sort_values(ascending=False).index.tolist()
-    bars = alt.Chart(s).mark_bar(height=16, stroke="white", strokeWidth=2).encode(
+    bars = alt.Chart(s).mark_bar(height=16, stroke=P.surface, strokeWidth=2).encode(
         x=alt.X("share:Q", stack="normalize", title="Share of season starting points", axis=alt.Axis(format="%")),
         y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("Source:N", scale=alt.Scale(domain=order_src, range=colors),
@@ -175,51 +173,6 @@ def building_tab(r: dict, labels: dict) -> None:
     tv = s.pivot(index="team", columns="Source", values="points").reindex(index=order, columns=order_src).fillna(0)
     with st.expander("Table view (starting points)"):
         st.dataframe(tv.round(1), use_container_width=True, height=table_height(len(tv)))
-
-
-def draft_tab(r: dict, labels: dict) -> None:
-    if "draft" not in r:
-        st.info("No draft data for this league.")
-        return
-    d = r["draft"].copy()
-    d["team"] = d.team_id.map(labels)
-    fit = r["draft_fit"]
-    st.subheader("Draft retrospective: season points vs. pick")
-    st.caption(f"Expected points by pick: {fit['a']:.1f} {fit['b']:+.1f}·ln(pick) "
-               f"(R² {fit['r2']:.2f}). Above the line = beat the slot.")
-    pts = alt.Chart(d).mark_circle(size=60, color=POS, opacity=0.8, stroke="white", strokeWidth=1).encode(
-        x=alt.X("pick_no:Q", title="Overall pick"), y=alt.Y("season_points:Q", title="Regular-season points"),
-        tooltip=[alt.Tooltip("pick_no:Q", title="Pick"), alt.Tooltip("full_name:N", title="Player"),
-                 alt.Tooltip("position:N"), alt.Tooltip("team:N", title="Drafted by"),
-                 alt.Tooltip("season_points:Q", format=".1f", title="Points"),
-                 alt.Tooltip("expected:Q", format=".1f", title="Expected"),
-                 alt.Tooltip("voe:Q", format="+.1f", title="VOE")])
-    line = alt.Chart(d.sort_values("pick_no")).mark_line(color=INK_2, strokeWidth=2, strokeDash=[4, 3]).encode(
-        x="pick_no:Q", y="expected:Q")
-    st.altair_chart(chart((pts + line).properties(height=380)), use_container_width=True)
-    cols = ["pick_no", "round", "team", "full_name", "position", "season_points", "expected", "voe",
-            "started_for_drafter"]
-    ren = {"pick_no": "Pick", "round": "Rd", "team": "Drafted by", "full_name": "Player", "position": "Pos",
-           "season_points": "Points", "expected": "Expected", "voe": "VOE", "started_for_drafter": "Started for drafter"}
-    cfgc = {c: st.column_config.NumberColumn(format="%.1f") for c in ["Points", "Expected", "VOE",
-                                                                         "Started for drafter"]}
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("**Biggest steals**")
-        st.dataframe(d.nlargest(10, "voe")[cols].rename(columns=ren), hide_index=True, use_container_width=True,
-                     column_config=cfgc, height=table_height(10))
-    with c2:
-        st.markdown("**Biggest busts**")
-        st.dataframe(d.nsmallest(10, "voe")[cols].rename(columns=ren), hide_index=True, use_container_width=True,
-                     column_config=cfgc, height=table_height(10))
-    st.markdown("**Draft by team** (sum of VOE across a team's picks)")
-    bt = aq.draft_by_team(r["draft"])
-    bt.insert(0, "Team", bt.index.map(labels))
-    st.dataframe(bt.rename(columns={"picks": "Picks", "season_points": "Points", "expected": "Expected",
-                                    "voe": "VOE", "started_for_drafter": "Started for drafter"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(bt)),
-                 column_config={c: st.column_config.NumberColumn(format="%.1f")
-                                for c in ["Points", "Expected", "VOE", "Started for drafter"]})
 
 
 def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
@@ -249,8 +202,9 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
     nc = {c: st.column_config.NumberColumn(format="%.1f") for c in ["Starting pts", "Pts while rostered"]} \
         | {"Pts per $": st.column_config.NumberColumn(format="%.2f")}
     st.subheader("Best pickups")
-    st.dataframe(p.head(20)[pc].rename(columns=ren), hide_index=True, use_container_width=True,
-                 column_config=nc, height=table_height(20))
+    table(p.head(20).rename(columns=ren), "pickups", pin="Player",
+          core=["Week", "Team", "Player", "Pos", "Type", "Bid", "Starting pts"],
+          extra=["Wks started", "Pts while rostered", "Pts per $"], formats=nc, height=table_height(20))
     if meta.get("uses_faab"):
         paid = p[p.waiver_bid.fillna(0) >= 1]
         pc = ["week", "Team", "full_name", "waiver_bid", "started_points", "points_per_dollar"]  # half-width tables
@@ -309,12 +263,13 @@ def trades_tab(r: dict, labels: dict, name) -> None:
         agree = (scored["Agree?"] == "Yes").sum()
         st.caption(f"Paper vs. reality: FantasyCalc's value favorite also won on points in {agree} of "
                    f"{len(scored)} scored trades. Basis: {sides.value_basis.iloc[0]}.")
-    show = [c for c in ["Week", "Team A", "A received", "Team B", "B received", "A value", "B value", "Winner",
-                        "Margin", "A paper", "B paper", "Paper winner", "Agree?", "Picks/FAAB", "Note"] if c in t]
-    st.dataframe(t[show], hide_index=True, use_container_width=True, height=table_height(len(t)),
-                 column_config={c: st.column_config.NumberColumn(format="%.1f")
-                                for c in ["A value", "B value", "Margin"]}
-                 | {c: st.column_config.NumberColumn(format="%.0f") for c in ["A paper", "B paper"]})
+    table(t, "trades", core=["Week", "Team A", "A received", "Team B", "B received", "Winner", "Margin"],
+          extra=["A value", "B value", "A paper", "B paper", "Paper winner", "Agree?", "Picks/FAAB", "Note"],
+          formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["A value", "B value", "Margin"]}
+          | {c: st.column_config.NumberColumn(format="%.0f") for c in ["A paper", "B paper"]}
+          | {"Week": st.column_config.NumberColumn(width="small"),
+             "A received": st.column_config.TextColumn(width="medium"),
+             "B received": st.column_config.TextColumn(width="medium")})
     st.caption("Use the Trade inspector tab to see any trade week by week.")
 
 
@@ -434,12 +389,12 @@ def finder_tab(r: dict, tables: dict, labels: dict, name, meta: dict, weeks: lis
     f["B gives"] = f.b_gives.map(name)
     f["A rank at incoming pos"] = [ps.get((a, pos.get(p)), None) for a, p in zip(f.team_a, f.b_gives)]
     f["B rank at incoming pos"] = [ps.get((b, pos.get(p)), None) for b, p in zip(f.team_b, f.a_gives)]
-    st.dataframe(f[["Team A", "A gives", "Team B", "B gives", "a_gain", "b_gain", "a_gives_value", "b_gives_value",
-                    "A rank at incoming pos", "B rank at incoming pos"]].head(50)
-                 .rename(columns={"a_gain": "A gain/wk", "b_gain": "B gain/wk", "a_gives_value": "A gives value",
-                                  "b_gives_value": "B gives value"}),
-                 hide_index=True, use_container_width=True, height=table_height(min(len(f), 50)),
-                 column_config={"A gain/wk": st.column_config.NumberColumn(format="%+.2f"),
-                                "B gain/wk": st.column_config.NumberColumn(format="%+.2f")})
+    table(f.head(50).rename(columns={"a_gain": "A gain/wk", "b_gain": "B gain/wk", "a_gives_value": "A gives value",
+                                     "b_gives_value": "B gives value"}), "finder",
+          core=["Team A", "A gives", "Team B", "B gives", "A gain/wk", "B gain/wk"],
+          extra=["A gives value", "B gives value", "A rank at incoming pos", "B rank at incoming pos"],
+          height=table_height(min(len(f), 50)),
+          formats={"A gain/wk": st.column_config.NumberColumn(format="%+.2f"),
+                   "B gain/wk": st.column_config.NumberColumn(format="%+.2f")})
     st.caption("Rank at incoming position = that team's season positional-strength rank at the position it "
                "receives (Tier 2). A weak rank there is why the trade helps.")

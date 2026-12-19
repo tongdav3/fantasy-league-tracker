@@ -120,6 +120,16 @@ def build_teams(league: dict) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("team_id").reset_index(drop=True)
 
 
+def build_adp(ranked: list[dict], rank_type: str) -> pd.DataFrame:
+    """ESPN pre-season draft rank (the default draft board) as the ADP stand-in."""
+    rows = []
+    for wrap in ranked or []:
+        r = (((wrap.get("player") or {}).get("draftRanksByRankType") or {}).get(rank_type) or {}).get("rank")
+        if r and r > 0:
+            rows.append((str(wrap["id"]), float(r), f"espn_draft_rank_{rank_type.lower()}"))
+    return pd.DataFrame(rows, columns=["player_id", "adp", "source"]).drop_duplicates("player_id")
+
+
 def build_schedule(league: dict) -> pd.DataFrame:
     """Every scheduled pairing (past and future) from the league schedule."""
     sched = league["settings"]["scheduleSettings"]
@@ -369,6 +379,15 @@ class EspnAdapter(PlatformAdapter):
             universe = []
             warnings.append(f"ESPN player list unavailable ({e}); names come from rosters only.")
 
+        n_qb_slots = sum(1 for x in starter_slots if x in ("QB", "SUPER_FLEX"))
+        rank_type = "SUPERFLEX" if n_qb_slots >= 2 else ("PPR" if any(
+            i.get("statId") == STAT_RECEPTION and (i.get("points") or 0) >= 0.5
+            for i in s.get("scoringSettings", {}).get("scoringItems") or []) else "STANDARD")
+        try:
+            ranks = c.draft_ranks(league_id, season, rank_type)
+        except Exception as e:  # noqa: BLE001 - draft analysis falls back to the league's own draft order
+            ranks = []
+            warnings.append(f"ESPN draft rankings unavailable ({e}); draft alternatives use this league's draft order.")
         matchups = build_matchups(league, window)
         lineups, roster_players, seen = build_lineups(rosters, starter_slots)
         warnings += check_lineups_vs_scores(lineups, matchups)
@@ -387,6 +406,7 @@ class EspnAdapter(PlatformAdapter):
         tables = {
             "teams": (teams_df := build_teams(league)), "matchups": matchups, "lineups": lineups,
             "schedule": build_schedule(league),
+            "player_adp": build_adp(ranks, rank_type),
             "playoff_bracket": seeded_bracket(
                 {int(sd): int(tid) for sd, tid in zip(teams_df.playoff_seed, teams_df.team_id)
                  if pd.notna(sd) and 0 < sd <= int(s["scheduleSettings"].get("playoffTeamCount") or 0)}

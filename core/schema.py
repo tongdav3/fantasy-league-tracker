@@ -58,6 +58,8 @@ TABLES: dict[str, list[str]] = {
     # Full fantasy schedule incl. future weeks (pairings only, no points). Playoff
     # weeks appear once the platform has set their pairings.
     "schedule": ["week", "matchup_period", "team_id", "matchup_id", "phase"],
+    # Pre-season average draft position (lower = earlier), from the platform.
+    "player_adp": ["player_id", "adp", "source"],
     # Winners bracket. A slot is a known team, or the winner ("w") / loser ("l")
     # of an earlier game. place = the place the winner takes (1 = title game).
     "playoff_bracket": ["round", "game", "t1", "t2", "t1_from", "t1_from_game", "t2_from", "t2_from_game",
@@ -66,7 +68,7 @@ TABLES: dict[str, list[str]] = {
 
 # Tables a platform may legitimately leave empty this run (e.g. no stats yet).
 OPTIONAL_TABLES = {"player_points", "player_projections", "transaction_picks", "transaction_faab", "nfl_schedule",
-                   "playoff_bracket",
+                   "playoff_bracket", "player_adp",
                    "draft_picks"}
 
 META_KEYS = [

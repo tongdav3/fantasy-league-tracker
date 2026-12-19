@@ -1,7 +1,36 @@
 [browser]
 gatherUsageStats = false
 
+# Light and dark themes from the same reference palette as the charts.
+# Visitors switch with the menu (top right ⋮ → Settings → Theme); "Use system setting"
+# follows their device.
 [theme]
-base = "light"
-primaryColor = "#191919"
 font = "sans serif"
+baseRadius = "0.5rem"
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f5f5"
+textColor = "#191919"
+borderColor = "#e2e2e2"
+dataframeHeaderBackgroundColor = "#f5f5f5"
+linkColor = "#1b64be"
+
+[theme.light.sidebar]
+backgroundColor = "#f9f9f9"
+secondaryBackgroundColor = "#efefef"
+
+[theme.dark]
+primaryColor = "#338ced"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#232323"
+textColor = "#efefef"
+borderColor = "#333333"
+dataframeHeaderBackgroundColor = "#232323"
+linkColor = "#84b9f3"
+
+[theme.dark.sidebar]
+backgroundColor = "#111111"
+secondaryBackgroundColor = "#232323"
