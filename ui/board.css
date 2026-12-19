@@ -24,7 +24,7 @@
 .tiles { display: flex; gap: 5px; margin-top: 16px; }
 .d { font: 600 76px/1 "Barlow Semi Condensed", Barlow, sans-serif; width: 58px; height: 96px; display: grid;
   place-items: center; background: var(--tile); border-radius: 6px; position: relative;
-  transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+  transition: transform .25s cubic-bezier(.22,1,.36,1); }
 .d::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--seam); }
 .d.pt { width: 22px; background: none; }
 .d.pt::after { display: none; }
@@ -36,7 +36,7 @@
 .flap { display: inline-block; perspective: 500px; height: 34px; min-width: 170px; max-width: 100%;
   vertical-align: middle; border-radius: 5px; outline: none; }
 .flap .card { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-  transition: transform .45s cubic-bezier(.4,1.6,.5,1); }
+  transition: transform .45s cubic-bezier(.22,1,.36,1); }
 .flap .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 5px; display: flex;
   align-items: center; padding: 0 12px 0 16px; font-size: 14px; font-weight: 600; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; background: var(--board); color: var(--bink); }
