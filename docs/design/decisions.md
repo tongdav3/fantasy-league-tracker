@@ -153,3 +153,34 @@
 - Open: whether ESPN's and Sleeper's season records include playoff games. Re-run the records check after a week-16 ingest and note the answer. Leagues with a weekly median game are not compared (platform records include median results).
 - Not done: checks on a real ESPN league with trades, and on a real league with linked earlier seasons. Neither the owner's stored leagues nor their username's earlier seasons have them; platforms aren't probed for other people's league IDs.
 - Rests on: tests/test_reconciliation.py, tests/test_espn_adapter.py, tests/test_tier3.py, tests/test_tier4.py.
+
+## 2026-12-19 · Site-wide CSS allowed; "Streamlit components only" dropped
+- Decided by: Owner
+- Why: The look barely changed because five of six pages are Streamlit's stock components. A site-wide stylesheet (through st.html) and custom HTML for key views give room for a real redesign, with Impeccable as the design tool.
+- Kept: no custom JavaScript (Streamlit's st.html doesn't run it, and nothing needs it yet). Streamlit 1.68 stays pinned, because site-wide CSS targets its data-testid attributes, which can change between versions.
+- Rests on: owner's request, 2026-12-19; replaces the "Streamlit components only" constraint in the context file and DEPLOY.md.
+
+## 2026-12-19 · Home shows win probability: pre-game, then live
+- Decided by: Owner
+- Why: Before kickoff Home shows the scoring model's pre-game win probability; during games, a live estimate from points so far plus the remaining players' projections; after the game, the pre-game number as context.
+- Rests on: owner's answer (Q1); the scoring model on Odds & history.
+
+## 2026-12-19 · Draft "best available" needs ADP and the league to agree
+- Decided by: Owner
+- Why: A player is a reachable alternative only if his ADP is within half a round after the pick and, if this league drafted him, he went within one round after the pick. The old rule (ADP within a round) suggested Jordan Love (ADP 143) at pick 127 though the league took him at 201: hindsight, not a realistic option.
+- Rests on: owner's answer (Q2). Changes the draft method; Method tab updated with it.
+
+## 2026-12-19 · Biggest steals and busts weighted by round
+- Decided by: Owner
+- Why: Bust score = points below par × early-round weight (round 1 = 1, last round = 1/rounds); steal score = points above par × late-round weight (the reverse). "Biggest busts/steals" rank by these. Hit/Fair/Bust labels unchanged. A last-round flier (Tom Brady, pick 239) no longer ranks as a top bust.
+- Rests on: owner's answer (Q3).
+
+## 2026-12-19 · Trade impact: waiver floor for each traded player (locked definition changed)
+- Decided by: Owner
+- Why: A traded player who scores less, over his post-trade weeks, than 0.75 × the waiver baseline for his position over the same weeks is counted at that floor: the manager would have dropped him for a waiver pickup. Compared over the whole period, not week by week; same 0.75 factor as empty-slot fills.
+- Rests on: owner's answer (Q4). Updates the locked trade-impact spec (fills at 0.75×, post-trade games only stay as they were).
+
+## 2026-12-19 · "Power ratings" renamed "Power rankings"; trade analyzer picks by team
+- Decided by: Owner
+- Why: Tab label renamed. The trade analyzer gets a team picker per side that narrows the player list to that team, plus "Add another team" for multi-team trades.
+- Rests on: owner's request, 2026-12-19.

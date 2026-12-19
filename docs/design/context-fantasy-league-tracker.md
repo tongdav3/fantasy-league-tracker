@@ -22,7 +22,7 @@ The owner is the only real user for now: the site is a learning project. It is d
 
 ## Constraints
 
-- **Interface.** Streamlit's components only: no custom JavaScript. The theme switch sits in Streamlit's own menu, and there is no browser storage beyond the URL.
+- **Interface.** Streamlit with a site-wide stylesheet and custom HTML where needed (owner, 2026-12-19); no custom JavaScript. The theme switch sits in Streamlit's own menu, and there is no browser storage beyond the URL.
 - **Hosting.** Free tier: the app sleeps when idle, and memory and CPU are limited.
 - **Data terms.**
   - Sleeper's API is for non-commercial use.
