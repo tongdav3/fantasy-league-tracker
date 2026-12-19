@@ -74,3 +74,96 @@ def test_owner_sign_in_loads_owner_leagues_only_for_the_owner():
     assert any("Wrong password" in e.value for e in at.error)
     sign_in("s3cret")
     assert at.session_state["my_leagues"] == [espn.label]       # owner: saved league appears
+
+
+# ---------------------------------------------------------------- Home matchup
+SLEEPER = next((l["ref"] for l in LEAGUES if l["ref"].platform == "sleeper"), None)
+NOW_MS = 1_797_681_600_000      # 2026-12-19 12:00 UTC: week 15 is in progress in the stored Sleeper league
+
+
+def _home(params: dict | None = None, teams: dict | None = None):
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=180)
+    at.session_state["now_ms"] = NOW_MS
+    if params:
+        for k, v in params.items():
+            at.query_params[k] = v
+    else:
+        at.session_state["my_leagues"] = [SLEEPER.label]
+        at.session_state["selected"] = SLEEPER.label
+        at.session_state["url_loaded"] = True
+    if teams is not None:
+        at.session_state["teams"] = teams
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def _html(at) -> str:
+    return "".join(h.proto.body for h in at.get("html"))
+
+
+needs_sleeper = pytest.mark.skipif(SLEEPER is None, reason="needs the stored Sleeper league")
+
+
+@needs_sleeper
+def test_home_asks_which_team_when_none_chosen():
+    at = _home(teams={})
+    assert any("Which team is yours?" in m.value for m in [*at.markdown, *at.subheader])
+
+
+@needs_sleeper
+def test_home_shows_matchup_for_chosen_team():
+    at = _home(teams={SLEEPER.label: 3})
+    assert [t.value for t in at.title] == ["Week 15 · playoffs"]
+    assert "davidt0ng" in _html(at) and "<table" in _html(at)
+
+
+@needs_sleeper
+def test_team_param_in_url_restores_team():
+    at = _home(params={"l": SLEEPER.label, "t": f"{SLEEPER.league_id}:3"})
+    assert at.session_state["teams"] == {SLEEPER.label: 3}
+    assert "davidt0ng" in _html(at)
+
+
+@needs_sleeper
+@pytest.mark.parametrize("t", ["{lid}:99", "abc", "{lid}:x"])
+def test_stale_team_param_shows_picker_with_line(t):
+    at = _home(params={"l": SLEEPER.label, "t": t.format(lid=SLEEPER.league_id)})
+    text = " ".join(m.value for m in [*at.markdown, *at.subheader, *at.caption])
+    assert "Which team is yours?" in text
+    if t.startswith("{lid}:99"):
+        assert "The team in this link isn't in" in text
+
+
+@needs_sleeper
+def test_choosing_a_team_writes_it_to_the_url():
+    at = _home(teams={SLEEPER.label: 3})
+    assert at.query_params["t"] == [f"{SLEEPER.league_id}:3"] or at.query_params["t"] == f"{SLEEPER.league_id}:3"
+
+
+@needs_sleeper
+def test_week_picker_defaults_to_default_week():
+    at = _home(teams={SLEEPER.label: 3})
+    week = next(s for s in at.selectbox if s.label == "Week")
+    assert week.value == 15
+
+
+@needs_sleeper
+def test_week_14_is_the_unlucky_loss():
+    at = _home(teams={SLEEPER.label: 3})
+    next(s for s in at.selectbox if s.label == "Week").select(14).run()
+    body = _html(at)
+    assert "Lost by 15.0" in body and "Unlucky loss" in body and "more in Scores &amp; luck" in body
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+@pytest.mark.parametrize("label", [l["ref"].label for l in LEAGUES])
+def test_home_renders_for_every_league(label):
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=180)
+    at.session_state["my_leagues"] = [label]
+    at.session_state["selected"] = label
+    at.session_state["url_loaded"] = True
+    at.session_state["teams"] = {label: 1}
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert "<table" in _html(at) or "Scoreboard" in _html(at)

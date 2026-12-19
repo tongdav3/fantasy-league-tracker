@@ -6,12 +6,18 @@ browser (see ui/deploy.py for the privacy model).
 """
 from __future__ import annotations
 
+import time
+from datetime import datetime
+from urllib.parse import urlencode
+
 import streamlit as st
 
 import config
 from core import store
 from platforms import PLATFORMS
+from metrics.matchup import build_matchup, default_week
 from ui import deploy, draft, tier1, tier2, tier3, tier4
+from ui.home import render_matchup
 from ui.common import load_league
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
@@ -26,12 +32,42 @@ def my_leagues() -> list[str]:
     return ss.setdefault("my_leagues", [])
 
 
+def my_teams() -> dict[str, int]:
+    """League label -> the visitor's chosen team id. Travels in the URL as t=<league_id>:<team_id>,..."""
+    return ss.setdefault("teams", {})
+
+
 def sync_url() -> None:
-    """Keep the visitor's leagues in the URL, so a bookmark or reload restores them on this device."""
+    """Keep the visitor's leagues and teams in the URL, so a bookmark or reload restores them on this device."""
     if my_leagues():
         st.query_params["l"] = ",".join(my_leagues())
     elif "l" in st.query_params:
         del st.query_params["l"]
+    pairs = []
+    for label in my_leagues():
+        ref = deploy.ref_from_label(label)
+        if ref and label in my_teams():
+            pairs.append(f"{ref.league_id}:{my_teams()[label]}")
+    if pairs:
+        st.query_params["t"] = ",".join(pairs)
+    elif "t" in st.query_params:
+        del st.query_params["t"]
+
+
+def read_team_params(raw: str) -> None:
+    """t=<league_id>:<team_id> pairs from the URL. Malformed pairs are dropped; unknown teams are checked on Home."""
+    for pair in [x for x in raw.split(",") if x]:
+        lid, _, tid = pair.partition(":")
+        if not tid.isdigit():
+            continue
+        for label in my_leagues():
+            ref = deploy.ref_from_label(label)
+            if ref and str(ref.league_id) == lid:
+                my_teams()[label] = int(tid)
+
+
+def now_ms() -> int:
+    return int(ss.get("now_ms") or time.time() * 1000)
 
 
 def add_league(label: str) -> None:
@@ -65,6 +101,7 @@ def restore_session() -> None:
     """First run of a session: leagues from the URL, plus the owner's leagues once signed in."""
     if not ss.get("url_loaded"):
         ss["url_loaded"] = True
+        team_param = st.query_params.get("t", "")    # read before add_league() rewrites the URL
         for label in [x for x in st.query_params.get("l", "").split(",") if x]:
             ref = deploy.ref_from_label(label)
             if ref:
@@ -73,6 +110,7 @@ def restore_session() -> None:
                     add_league(ref.label)
                 except Exception as e:  # noqa: BLE001
                     st.warning(f"Couldn't open {label}: {e}")
+        read_team_params(team_param)
     if ss.get("is_owner") and not ss.get("owner_loaded"):
         ss["owner_loaded"] = True
         for spec in site.owner_leagues:
@@ -121,6 +159,38 @@ def open_form(key: str) -> None:
             open_spec(deploy.LeagueSpec(platform, league.strip(), season.strip()), refresh=refresh)
 
 
+def team_names(label: str) -> dict[int, str]:
+    _, tables = current_data(label)
+    t = tables["teams"].sort_values("team_name", key=lambda x: x.str.lower())
+    return {int(i): str(n) for i, n in zip(t.team_id, t.team_name)}
+
+
+def team_picker(label: str, key: str) -> None:
+    """'Your team' selectbox bound to my_teams()[label]; the sidebar and Home show the same setting."""
+    names = team_names(label)
+    if label in my_teams() and my_teams()[label] not in names:
+        my_teams().pop(label)
+        ss.setdefault("stale_teams", set()).add(label)    # Home says the link's team isn't in this league
+    widget = f"{key}_{label}"
+    ss[widget] = my_teams().get(label)
+
+    def changed():
+        if ss[widget] is None:
+            my_teams().pop(label, None)
+        else:
+            my_teams()[label] = ss[widget]
+        sync_url()
+
+    st.selectbox("Your team", [None, *names], key=widget, on_change=changed,
+                 format_func=lambda t: "Choose your team" if t is None else names[t])
+
+
+def data_time(iso: str) -> str:
+    when = datetime.fromisoformat(iso)
+    day = "today" if when.date() == datetime.now(when.tzinfo).date() else when.strftime("%b %-d")
+    return f"{day} at {when.strftime('%-I:%M %p')}"
+
+
 restore_session()
 
 # ---------------------------------------------------------------- sidebar
@@ -135,8 +205,10 @@ with st.sidebar:
             st.rerun()
     else:
         st.caption("No leagues open in this browser yet.")
-    with st.expander("Open a league", expanded=not my_leagues()):
-        open_form("open_side")
+    if my_leagues():
+        team_picker(ss["selected"], "side_team")
+        with st.expander("Open another league"):
+            open_form("open_side")
     if site.owner_password:
         if ss.get("is_owner"):
             st.caption("Signed in as owner.")
@@ -168,29 +240,87 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------------- pages
-def home() -> None:
+def welcome() -> None:
     st.title("Fantasy League Tracker")
-    st.markdown("Season analytics for any **Sleeper** or public **ESPN** league: luck, lineups, draft, "
-                "trades, playoff odds and more.")
+    st.markdown("See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, "
+                "for any Sleeper league or public ESPN league.")
     open_form("open_main")
-    if my_leagues():
-        st.subheader("Your leagues on this device")
-        for label in my_leagues():
-            c = st.columns([4, 1])
-            c[0].markdown(f"**{league_label(label)}**")
-            if c[1].button("Open", key=f"go_{label}", use_container_width=True):
-                ss["selected"] = label
-                st.switch_page(PAGES["scores"])
+    privacy()
+
+
+def privacy() -> None:
     st.subheader("Privacy")
     st.markdown(
-        "- Only leagues **you open in this browser** are listed. Other visitors never see your list.\n"
-        "- To keep your leagues on this device, **bookmark this page**: your leagues are saved in its address "
-        "(nothing about you is stored on the server). Anyone you give that link to can open the same leagues.\n"
-        "- League data is public on Sleeper (and in public ESPN leagues), so anyone who knows a username or "
-        "league id can look it up, here or on the platform itself.")
+        "- Only leagues you open in this browser are listed. Other visitors never see your list.\n"
+        "- Your leagues are saved in this page's address. Bookmark it to come back; nothing about you is stored "
+        "on the server.\n"
+        "- League data is public on Sleeper and in public ESPN leagues.")
     if my_leagues():
-        with st.expander("Your private link (bookmark or copy it)"):
-            st.code(str(st.context.url), language=None)
+        st.code(str(st.context.url), language=None)
+
+
+def choose_team(label: str, meta: dict, stale: bool) -> None:
+    st.title(meta["name"])
+    st.caption(f"{PLATFORM_NAMES[meta['platform']]}, {meta['season']}, {meta['num_teams']} teams, "
+               f"data from {data_time(meta['ingested_at'])}")
+    with st.container(border=True):
+        st.subheader("Which team is yours?")
+        st.markdown("Home shows your team's matchup each week. Pick yours; you can change it any time in the sidebar.")
+        if stale:
+            st.caption(f"The team in this link isn't in {meta['name']} {meta['season']}.")
+        names = team_names(label)
+        choice = st.selectbox("Your team", [None, *names], key=f"pick_{label}",
+                              format_func=lambda t: "Choose your team" if t is None else names[t])
+        if st.button("Show my team", type="primary", disabled=choice is None):
+            my_teams()[label] = choice
+            sync_url()
+            st.rerun()
+    st.markdown(f"To compare all {meta['num_teams']} teams, open Scores & luck.")
+
+
+STATUS_CAPTION = {"final": "final scores", "stats_pending": "final scores", "in_progress": "games still being played",
+                  "not_started": "games not started yet"}
+
+
+def matchup_home(label: str, meta: dict, tables: dict) -> None:
+    weeks = [int(w) for w in meta.get("weeks_with_matchups") or []]
+    latest = default_week(meta)
+    head, team_col, week_col = st.columns([3, 1.3, 1.1], vertical_alignment="bottom")
+    with team_col:
+        team_picker(label, "home_team")
+    team_id = my_teams()[label]
+    with week_col:
+        week = st.selectbox("Week", weeks, index=weeks.index(latest) if latest in weeks else len(weeks) - 1,
+                            key=f"week_{label}",
+                            format_func=lambda w: f"Week {w} (latest)" if w == latest else f"Week {w}")
+    m = build_matchup(tables, meta, team_id, week, now_ms())
+    with head:
+        st.title(f"Week {week} · playoffs" if m.phase == "playoff" else f"Week {week} matchup")
+        st.caption(f"{meta['name']}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
+    sched = tables.get("nfl_schedule")
+    first = None
+    if sched is not None and len(sched[sched.week == week]):
+        first = datetime.fromtimestamp(int(sched[sched.week == week].kickoff_ms.min()) / 1000).strftime("%A")
+    render_matchup(m, "?" + urlencode({k: st.query_params[k] for k in st.query_params}), first)
+    with st.expander("Privacy and your saved link"):
+        privacy()
+
+
+def home() -> None:
+    label = ss.get("selected")
+    if not label or label not in my_leagues():
+        welcome()
+        return
+    meta, tables = current_data(label)
+    team = my_teams().get(label)
+    if team is None or team not in set(tables["teams"].team_id.astype(int)):
+        stale = team is not None or label in ss.get("stale_teams", set())
+        my_teams().pop(label, None)
+        sync_url()
+        choose_team(label, meta, stale)
+        return
+    ss.get("stale_teams", set()).discard(label)
+    matchup_home(label, meta, tables)
 
 
 def league_page(module):
