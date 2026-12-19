@@ -77,9 +77,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
         f"{pl.full_name.get(pid, pid)} ({pl.position.get(pid) or '?'})")
 
     chk = r["chk"]
-    st.caption(f"Weeks {weeks[0]}–{weeks[-1]} · optimal lineups solved for {len(chk)} team-weeks · "
-               f"spec greedy matched the exact optimum in {int((~chk.used_exact).sum())} of {len(chk)}"
-               + (f" (exact lineup used in {int(chk.used_exact.sum())})" if chk.used_exact.any() else ""))
+    st.caption(f"Weeks {weeks[0]}–{weeks[-1]}, best possible lineups for {len(chk)} team-weeks")
     if tables["player_projections"].empty:
         st.warning("No projections in the data: the Projected vs. actual tab is empty.")
 

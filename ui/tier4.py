@@ -108,8 +108,8 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
                                                       "alive": "Alive"})
     sc = r["scenarios"].reindex(tb.index)
     tb = tb.join(sc)
-    cols = {"Team": "Team", "wins_now": "Wins", "games_left": "Left", "mean": "Avg score", "sd": "SD",
-            "exp_wins": "Proj. wins", "p_playoffs": "Playoffs", "p_top_seed": "1 seed"}
+    cols = {"Team": "Team", "wins_now": "Wins", "games_left": "Games left", "mean": "Avg score", "sd": "Spread (pts)",
+            "exp_wins": "Projected wins", "p_playoffs": "Playoffs", "p_top_seed": "1 seed"}
     if "p_bye" in tb:
         cols["p_bye"] = f"Bye (top {sim['byes']})"
     cols |= {"Status": "Status"}
@@ -118,10 +118,10 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     show = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)[list(cols)].rename(columns=cols)
     pct = {c: st.column_config.NumberColumn(format="percent") for c in
            ["Playoffs", "1 seed", cols.get("p_bye", "_"), "If win next", "If lose next"]}
-    core = ["Team", "Wins", "Proj. wins", "Playoffs", cols.get("p_bye", "1 seed"), "Status"] + \
+    core = ["Team", "Wins", "Projected wins", "Playoffs", cols.get("p_bye", "1 seed"), "Status"] + \
         (["If win next", "If lose next"] if left > 0 else [])
     table(show, "odds", pin="Team", core=core, extra=[c for c in show.columns if c not in core],
-          formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "SD", "Proj. wins"]})
+          formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "Spread (pts)", "Projected wins"]})
 
     bw = r["by_week"]
     if len(bw) and bw.week.nunique() > 1:
@@ -160,7 +160,7 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
         return
     st.subheader("Championship odds")
     st.caption(f"{N_SIMS:,} simulations of the winners bracket from its current state "
-               f"(playoffs start week {meta['playoff_week_start']}).")
+               f"(playoffs start in week {meta['playoff_week_start']}).")
     d = ch.reset_index().rename(columns={"index": "team_id"})
     d["team"] = d.team_id.map(labels)
     bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=P.series[0]).encode(
@@ -187,13 +187,13 @@ def winprob_tab(r: dict, labels: dict) -> None:
     d = wp.assign(**{"Team A": wp.team_a.map(labels), "Team B": wp.team_b.map(labels)})
     d = d.assign(**{"Game": d.phase.map({"playoff": "Playoff / consolation", "regular": "Regular season"})})
     st.dataframe(d[["Game", "Team A", "elo_a", "p_a_elo", "p_a_score", "Team B", "elo_b"]]
-                 .rename(columns={"elo_a": "Elo A", "p_a_elo": "A wins (Elo)", "p_a_score": "A wins (scores)",
-                                  "elo_b": "Elo B"}),
+                 .rename(columns={"elo_a": "Elo rating A", "p_a_elo": "A wins (by Elo)", "p_a_score": "A wins (by scores)",
+                                  "elo_b": "Elo rating B"}),
                  hide_index=True, use_container_width=True, height=table_height(len(d)),
-                 column_config={"Elo A": st.column_config.NumberColumn(format="%.0f"),
-                                "Elo B": st.column_config.NumberColumn(format="%.0f"),
-                                "A wins (Elo)": st.column_config.NumberColumn(format="percent"),
-                                "A wins (scores)": st.column_config.NumberColumn(format="percent")})
+                 column_config={"Elo rating A": st.column_config.NumberColumn(format="%.0f"),
+                                "Elo rating B": st.column_config.NumberColumn(format="%.0f"),
+                                "A wins (by Elo)": st.column_config.NumberColumn(format="percent"),
+                                "A wins (by scores)": st.column_config.NumberColumn(format="percent")})
 
 
 def history_tab(meta: dict) -> None:

@@ -9,8 +9,8 @@ from metrics import team_scores as ts
 from ui.common import P, chart, table, table_height, team_labels
 
 METHOD = """
-**Window.** Completed regular-season weeks only (week 1 through the week before
-`playoff_week_start`, excluding a week still being played). Playoffs are excluded
+**Window.** Completed regular-season weeks only (week 1 through the last regular-season week,
+excluding a week still being played). Playoffs are excluded
 unless you tick *Include playoff weeks*.
 
 **Ties.** An exactly equal score counts as half a win in every record on this page.
@@ -34,9 +34,10 @@ team j instead. The diagonal is the real record.
 
 **Close games.** Decided by the margin set in the sidebar or less (the boundary counts as close).
 
-**Consistency.** SD and coefficient of variation (SD / mean) of weekly scores. Each week, a
-team's all-play share = the fraction of the other teams it outscored. **Boom** = share ≥ 0.75
-(top quartile that week), **bust** = share ≤ 0.25.
+**Consistency.** Spread = the standard deviation of weekly scores, in points; spread ÷ average
+compares teams that score at different levels. Each week, a team's all-play share = the fraction
+of the other teams it outscored. A **top-quarter week** = share ≥ 0.75, a **bottom-quarter week**
+= share ≤ 0.25.
 
 **Elo.** Every team starts at 1500 and resets each season. K is set in the sidebar.
 Updates use win/loss/tie only, with no margin-of-victory adjustment. Expected score =
@@ -122,8 +123,8 @@ def standings_tab(s: pd.DataFrame) -> None:
     table(s[list(cols)].rename(columns=cols), "standings", pin="Team",
           core=["Team", "Record", "PF", "All-play %", "True rec.", "Exp. wins", "Luck", "Sched. luck (pts)"],
           extra=["PA", "All-play", "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
-          formats={"PF": st.column_config.NumberColumn(format="%.1f"),
-                   "PA": st.column_config.NumberColumn(format="%.1f"),
+          formats={"PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
+                   "PA": st.column_config.NumberColumn(format="%.1f", help="Points against"),
                    "All-play %": st.column_config.NumberColumn(format="%.3f"),
                    "Exp. wins": st.column_config.NumberColumn(format="%.2f"),
                    "Luck": st.column_config.NumberColumn(format="%+.2f"),
@@ -200,27 +201,28 @@ def close_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, margin: float) -> 
 
 def consistency_tab(s: pd.DataFrame) -> None:
     st.subheader("Scoring level vs. volatility")
-    st.caption("Right = scores more. Up = swings more from week to week. Hover for boom/bust rates.")
+    st.caption("Right = scores more. Up = swings more from week to week. Hover for top- and bottom-quarter weeks.")
     d = s[["team", "PF", "sd", "cv", "boom_rate", "bust_rate"]].assign(ppg=s.PF / s.weeks)
     pts = alt.Chart(d).mark_circle(size=90, color=P.pos, stroke=P.surface, strokeWidth=2).encode(
         x=alt.X("ppg:Q", title="Points per game", scale=alt.Scale(zero=False)),
-        y=alt.Y("sd:Q", title="Weekly SD (points)", scale=alt.Scale(zero=False)),
-        tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("ppg:Q", format=".2f", title="PPG"),
-                 alt.Tooltip("sd:Q", format=".2f", title="SD"), alt.Tooltip("cv:Q", format=".3f", title="CV"),
-                 alt.Tooltip("boom_rate:Q", format=".0%", title="Boom rate"),
-                 alt.Tooltip("bust_rate:Q", format=".0%", title="Bust rate")])
+        y=alt.Y("sd:Q", title="Week-to-week spread (points)", scale=alt.Scale(zero=False)),
+        tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("ppg:Q", format=".2f", title="Points per game"),
+                 alt.Tooltip("sd:Q", format=".2f", title="Spread (pts)"), alt.Tooltip("cv:Q", format=".3f", title="Spread ÷ average"),
+                 alt.Tooltip("boom_rate:Q", format=".0%", title="Top-quarter weeks"),
+                 alt.Tooltip("bust_rate:Q", format=".0%", title="Bottom-quarter weeks")])
     lbl = alt.Chart(d).mark_text(align="left", dx=8, fontSize=11, color=P.ink2).encode(
         x="ppg:Q", y="sd:Q", text="team:N")
     st.altair_chart(chart((pts + lbl).properties(height=420)), use_container_width=True)
     st.dataframe(d[["team", "ppg", "sd", "cv", "boom_rate", "bust_rate"]].sort_values("sd")
-                 .rename(columns={"team": "Team", "ppg": "PPG", "sd": "SD", "cv": "CV",
-                                  "boom_rate": "Boom rate", "bust_rate": "Bust rate"}),
+                 .rename(columns={"team": "Team", "ppg": "Points per game", "sd": "Spread (pts)",
+                                  "cv": "Spread ÷ average", "boom_rate": "Top-quarter weeks",
+                                  "bust_rate": "Bottom-quarter weeks"}),
                  hide_index=True, use_container_width=True, height=table_height(len(d)),
-                 column_config={"PPG": st.column_config.NumberColumn(format="%.2f"),
-                                "SD": st.column_config.NumberColumn(format="%.2f"),
-                                "CV": st.column_config.NumberColumn(format="%.3f"),
-                                "Boom rate": st.column_config.NumberColumn(format="percent"),
-                                "Bust rate": st.column_config.NumberColumn(format="percent")})
+                 column_config={"Points per game": st.column_config.NumberColumn(format="%.2f"),
+                                "Spread (pts)": st.column_config.NumberColumn(format="%.2f"),
+                                "Spread ÷ average": st.column_config.NumberColumn(format="%.3f"),
+                                "Top-quarter weeks": st.column_config.NumberColumn(format="percent"),
+                                "Bottom-quarter weeks": st.column_config.NumberColumn(format="percent")})
 
 
 def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> None:
@@ -230,10 +232,11 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
     t["elo_rank"] = t.elo.rank(ascending=False, method="min").astype(int)
     t["pr_rank"] = t.points_rating.rank(ascending=False, method="min").astype(int)
     st.dataframe(t.sort_values("elo", ascending=False)
-                 .rename(columns={"team": "Team", "record": "Record", "elo": "Elo", "elo_rank": "Elo rank",
+                 .rename(columns={"team": "Team", "record": "Record", "elo": "Elo rating", "elo_rank": "Elo rank",
                                   "points_rating": "Points rating", "pr_rank": "Points rank"}),
                  hide_index=True, use_container_width=True, height=table_height(len(t)),
-                 column_config={"Elo": st.column_config.NumberColumn(format="%.1f"),
+                 column_config={"Elo rating": st.column_config.NumberColumn(
+                                    format="%.1f", help="Chess-style rating from wins and losses. 1500 is average."),
                                 "Points rating": st.column_config.NumberColumn(format="%.1f")})
 
     st.subheader("Elo by week")

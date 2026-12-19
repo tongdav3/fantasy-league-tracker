@@ -16,7 +16,7 @@ from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import DEFAULT_SETTINGS, load_league, settings_note
+from ui.common import DEFAULT_SETTINGS, league_caption, load_league, settings_note
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -435,8 +435,7 @@ def league_page(module):
             st.error(f"Couldn't load this league ({e}). Try opening it again.")
             return
         st.title(meta["name"])
-        st.caption(f"{PLATFORM_NAMES[meta['platform']]} · season {meta['season']} · {meta['num_teams']} teams · "
-                   f"lineup {' / '.join(meta['starter_slots'])} · data pulled {meta['ingested_at'].replace('T', ' ')}")
+        st.caption(league_caption(meta))
         for w in meta.get("warnings", []):
             st.warning(w)
         show_settings_note(params)

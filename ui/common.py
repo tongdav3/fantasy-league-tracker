@@ -123,3 +123,11 @@ def settings_note(params: dict) -> str | None:
     if params.get("include_playoffs", False) != DEFAULT_SETTINGS["include_playoffs"]:
         parts.append("playoffs included")
     return "Your settings: " + ", ".join(parts) if parts else None
+
+
+def league_caption(meta: dict) -> str:
+    """Data caption under every league page's title."""
+    from ui.home import data_time     # ui.home imports this module
+    platform = {"sleeper": "Sleeper", "espn": "ESPN"}.get(meta["platform"], meta["platform"])
+    return (f"{platform}, season {meta['season']}, {meta['num_teams']} teams, "
+            f"lineup {' / '.join(meta['starter_slots'])}, data from {data_time(meta['ingested_at'])}")

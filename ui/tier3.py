@@ -71,7 +71,7 @@ values snapshot, so future trades will be graded on the value from on or before 
 **Replacement-level values.** FantasyCalc returns the same values for 12 and 16 teams, so the
 tool sets its own replacement level. Starters per position = teams × (dedicated slots + flex
 slots × the share of this league's flex starts that went to that position). The replacement
-value is the value of the next player after those starters. VOR = value − replacement, floored at 0.
+value is the value of the next player after those starters. Value over replacement = value − replacement, floored at 0.
 
 **Trade finder** (a suggestion engine based on hindsight). Each player's weekly strength is his
 points per game played this regular season (at least 4 games). A team's strength is its
@@ -335,13 +335,14 @@ def values_tab(r: dict, tables: dict, labels: dict, name, meta: dict) -> None:
     rv.insert(0, "Team", rv.index.map(labels))
     st.dataframe(rv.rename(columns={"players": "Players", "valued_players": "Valued", "total_value": "Total value",
                                     "total_vor": "Value over replacement", "starter_value": "Best-lineup value",
-                                    "rank_total": "Rank (value)", "rank_vor": "Rank (VOR)"}),
+                                    "rank_total": "Rank (value)", "rank_vor": "Rank (over replacement)"}),
                  hide_index=True, use_container_width=True, height=table_height(len(rv)),
                  column_config={c: st.column_config.NumberColumn(format="%.0f")
                                 for c in ["Total value", "Value over replacement", "Best-lineup value"]})
 
     st.subheader("Trade analyzer")
-    st.caption("Pick any players. Totals use FantasyCalc value; VOR subtracts this league's replacement level.")
+    st.caption("Pick any players. Totals use FantasyCalc value; value over replacement subtracts what a "
+               "free-agent player at that position is worth in this league.")
     owner = ros.set_index("player_id").team_id
     pool = sorted(set(vals.player_id) | set(ros.player_id), key=lambda p: -float(
         vals.set_index("player_id").value.get(p, 0)))
@@ -352,8 +353,8 @@ def values_tab(r: dict, tables: dict, labels: dict, name, meta: dict) -> None:
     if a or b:
         res = vl.compare_sides(vals, a, b)
         m = st.columns(3)
-        m[0].metric("Side A gives", f"{res['a_value']:.0f}", f"VOR {res['a_vor']:.0f}", delta_color="off")
-        m[1].metric("Side B gives", f"{res['b_value']:.0f}", f"VOR {res['b_vor']:.0f}", delta_color="off")
+        m[0].metric("Side A gives", f"{res['a_value']:.0f}", f"{res['a_vor']:.0f} over replacement", delta_color="off")
+        m[1].metric("Side B gives", f"{res['b_value']:.0f}", f"{res['b_vor']:.0f} over replacement", delta_color="off")
         m[2].metric("Difference (A − B)", f"{res['diff']:+.0f}",
                     "even" if abs(res["diff"]) <= 0.1 * max(res["a_value"], res["b_value"], 1) else
                     ("A gives more" if res["diff"] > 0 else "B gives more"), delta_color="off")

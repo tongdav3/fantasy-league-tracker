@@ -102,11 +102,11 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     ts_ = r["teams"].copy()
     best = ts_.iloc[0]
     c = st.columns(4)
-    c[0].metric("Best draft (+/- par)", labels.get(best.name), f"{best.vop:+.0f} pts", delta_color="off")
+    c[0].metric("Best draft (points over par)", labels.get(best.name), f"{best.vop:+.0f} pts", delta_color="off")
     c[1].metric("League hit rate", f"{(g.verdict == 'Hit').mean():.0%}")
     c[2].metric("League bust rate", f"{(g.verdict == 'Bust').mean():.0%}")
     steal = g.loc[g.vop.idxmax()]
-    c[3].metric("Biggest steal", steal.player, f"R{steal['round']} · {steal.vop:+.0f} vs par", delta_color="off")
+    c[3].metric("Biggest steal", steal.player, f"Round {steal['round']} · {steal.vop:.0f} points over par", delta_color="off")
 
     st.subheader("Every pick: season points vs. draft slot")
     pts = alt.Chart(g).mark_circle(size=70, opacity=0.9, stroke=P.surface, strokeWidth=1).encode(
@@ -187,7 +187,8 @@ def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
                              "Pts": pts_, "ADP": adp, "Went at": "undrafted" if pd.isna(taken) else int(taken)})
         st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True,
                      column_config={"Pts": st.column_config.NumberColumn(format="%.0f"),
-                                    "ADP": st.column_config.NumberColumn(format="%.0f")})
+                                    "ADP": st.column_config.NumberColumn(
+                                        format="%.0f", help="Average draft position before the season")})
 
 
 def rounds(g: pd.DataFrame, r: dict, name) -> None:
