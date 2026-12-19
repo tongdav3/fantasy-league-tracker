@@ -2,9 +2,11 @@
 
 ## Users
 
+The owner is the only real user for now: the site is a learning project. It is designed as if it were public, so every group below is a design target.
+
 - **The league owner.** A data analyst fluent in pandas and Power BI who checks the site weekly during the season and runs a full season review at the end. Reads method notes and expects every number to reconcile with Sleeper. Needs correctness first, then speed: a weekly check should take under a minute.
 - **Leaguemates opening a shared link.** Managers in the same league who did not build the tool and know fantasy football, not statistics. They arrive on a link to one league, look up their own team, and leave. Terms such as all-play, par and points above replacement are new to them.
-- **Managers of other leagues.** Anyone who enters their own Sleeper username or ESPN league id. No prior context, often on a phone.
+- **Managers of other leagues.** Anyone who enters their own Sleeper username or ESPN league id. No prior context, sometimes on a phone.
 - Conditions that change a design decision:
   - **Device.** Phone visits, where a 16-team table with eight columns does not fit.
   - **Cold start.** The first visit after the server sleeps waits 20–60 seconds for a data pull.
@@ -44,8 +46,16 @@
 - **A leaguemate on a shared link** finds their own team's story without asking the owner what a term means.
 - **Any manager** can open their own league from the Home page and understand the wait while the data loads.
 
+## Settled answers (grill-me, 2026-12-19)
+
+- **Audience.** The owner is the real user; the site is designed for all three groups above, newcomers included.
+- **Device.** Laptop-first. On a phone, default table columns fit without sideways scrolling; there are no phone-specific layouts.
+- **Season phase.** Both views stay; the live weekly view has priority on Home and in the order of design work.
+- **Wording.** All-play, par and points above replacement keep their names. Obscure, advanced-sounding or lesser-known terms and acronyms get plain-language names or explanations.
+- **FAAB inside trades.** Listed, not valued.
+- **Draft verdicts.** Hit/Fair/Bust thresholds stay as defined in `metrics/draft.py`.
+- **Learning focus.** Both UI/UX and data and metrics. Metrics work hardens what exists first (ESPN trades and FAAB on a real league, multi-season history on real data, reconciliation with Sleeper); new metrics are added only when clearly pertinent, each proposed to the owner first.
+
 ## Open questions
 
-- Will leaguemates use the site, or is it for the owner alone?
-- Do visits happen mostly on a phone or on a laptop?
-- Which season-phase view matters more next season: the live weekly view or the end-of-season review?
+None.

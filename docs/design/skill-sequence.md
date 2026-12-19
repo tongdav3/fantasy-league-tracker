@@ -28,9 +28,14 @@ what it produces and the condition for moving on.
   empty, loading and error text.
 - `intent:fortify`: cold-start wait, failed pulls, ESPN API changes, empty and partial leagues.
 - `intent:include`: contrast in both themes, keyboard order, table views for every chart.
-- `intent:transpose`: phone layouts. Only if step 2 says visits are mostly on a phone.
+- `intent:transpose`: skipped. Step 2 settled on laptop-first.
 - `frontend-design:frontend-design` with `dataviz`: visual direction within Streamlit's limits
   (type scale, spacing, chart styling). Impeccable is not in the plugin catalog; this replaces it.
+
+## 4b. Harden metrics
+- `superpowers:test-driven-development`: tests for ESPN trades and FAAB on a real league, multi-season
+  history on real seasons, and reconciliation with Sleeper. New metrics only when pertinent, proposed
+  to the owner first.
 
 ## 5. Plan
 - `superpowers:brainstorming`: confirm the approved design is buildable in Streamlit.

@@ -31,3 +31,21 @@
   - /fortify: cold-start, failed-pull and empty-league states. Called for by the server sleeping and the undocumented ESPN API.
 - Rejected: /strategize and /investigate, because the problem and the users are already framed by the build prompt and the owner's own use.
 - Rests on: context-fantasy-league-tracker.md.
+
+## 2026-12-19 · Designed as public, used by the owner alone
+- Decided by: Owner (grill-me)
+- Why: The site is a learning project the owner uses alone, but it is built as if it were a public deployment, so newcomers are a design target.
+- Rejected: Owner-only design (analyst copy, no onboarding), because practicing public-facing design is part of the learning goal.
+- Rests on: Grill-me session, 2026-12-19 (Q1, Q5 clarification). Widens the earlier "Audience includes leaguemates" entry to managers of other leagues.
+
+## 2026-12-19 · Laptop-first; no phone layouts
+- Decided by: Owner (grill-me)
+- Why: Visits are mostly on a laptop. Phone use only needs default columns that fit without sideways scrolling.
+- Rejected: Phone-first layouts (intent:transpose), because the extra work serves a minority of visits.
+- Rests on: Grill-me session, 2026-12-19 (Q2, Q9).
+
+## 2026-12-19 · Harden existing metrics before adding new ones
+- Decided by: Owner (grill-me)
+- Why: Data and metrics are a learning focus alongside UI/UX; known gaps (ESPN trades and FAAB, multi-season history on real data, Sleeper reconciliation) come first.
+- Rejected: Valuing FAAB in trades, and changing the Hit/Bust thresholds: both stay as defined.
+- Rests on: Grill-me session, 2026-12-19 (Q4, Q5, Q7, Q8).
