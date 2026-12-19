@@ -98,13 +98,13 @@ def test_no_adp_branch_unchanged():
 
 
 def test_round_weights(g):
-    # 2 rounds. rbA: round 1, vop -200 -> bust_score -200 (weight 2/2), steal_score 0.
+    # Owner, 2026-12-19: half as aggressive -> weight = 0.5 + 0.5 x the round weight.
+    # 2 rounds. rbA: round 1, vop -200 -> bust weight 1 -> -200.
     assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-200.0, 0.0)
-    # wrB: round 2, vop 30 - 90 = -60 -> bust_score -60 x 1/2 = -30.
-    assert g.loc["wrB", "bust_score"] == -30.0
-    # wrA: round 2, vop 120 - 120 = 0; rbB: round 1, vop 0.
+    # wrB: round 2, vop -60 -> bust weight 0.5 + 0.5 x 1/2 = 0.75 -> -45.
+    assert g.loc["wrB", "bust_score"] == -45.0
     rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
-    assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [50.0, 100.0]
+    assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [75.0, 100.0]
 
 
 def test_undrafted_counts_as_taken_after_the_last_pick():
@@ -121,8 +121,8 @@ def test_undrafted_counts_as_taken_after_the_last_pick():
 def test_team_summary_uses_weighted_best_and_worst():
     # One team, 15 rounds: an early pick 60 under par vs a last-round flier 110 under par.
     rows = pd.DataFrame({"team_id": [1, 1, 1], "player_id": ["early", "flier", "late_boom"], "round": [2, 15, 14],
-                         "points": [100.0, 0.0, 200.0], "vop": [-60.0, -110.0, 90.0], "verdict": ["Bust"] * 3,
+                         "points": [100.0, 0.0, 200.0], "vop": [-60.0, -100.0, 90.0], "verdict": ["Bust"] * 3,
                          "points_missed": [0.0, 0.0, 0.0]})
     t = dr.team_summary(dr.capital_scores(rows, rounds=15))
-    assert t.loc[1, "worst_pick"] == "early"      # -60 x 14/15 = -56 beats -110 x 1/15 = -7.3
+    assert t.loc[1, "worst_pick"] == "early"      # -60 x 0.967 = -58 beats -100 x 0.533 = -53.3
     assert t.loc[1, "best_pick"] == "late_boom"

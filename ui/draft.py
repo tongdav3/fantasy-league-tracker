@@ -44,8 +44,8 @@ reachable only for K/DEF picks. The best alternative is the reachable player wit
 misses plenty.
 
 **Biggest steals and busts.** Ranked by points over or under par, weighted by draft capital: a
-bust counts fully in round 1 and 1/(rounds) in the last round; a steal the reverse. A last-round
-flier who scores nothing barely registers; a late pick who booms ranks high.
+bust counts fully in round 1 and about half in the last round; a steal the reverse. (Weight =
+0.5 + 0.5 × the round's share, so early busts and late steals count more without erasing the rest.)
 """
 
 VERDICT_ORDER = ["Hit", "Fair", "Bust"]

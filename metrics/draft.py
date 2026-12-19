@@ -79,11 +79,13 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
 
 def capital_scores(d: pd.DataFrame, rounds: int) -> pd.DataFrame:
     """Steal and bust scores weighted by draft capital: an early bust and a late steal count most.
-    bust_score = min(vop, 0) x (rounds - round + 1) / rounds; steal_score = max(vop, 0) x round / rounds."""
+    bust weight = 0.5 + 0.5 x (rounds - round + 1) / rounds; steal weight = 0.5 + 0.5 x round / rounds
+    (half as aggressive as the plain round weight, owner 2026-12-19)."""
     rounds = max(int(rounds), 1)
     d = d.copy()
-    d["bust_score"] = d.vop.clip(upper=0) * (rounds - d["round"] + 1) / rounds
-    d["steal_score"] = d.vop.clip(lower=0) * d["round"] / rounds
+    # owner, 2026-12-19: half as aggressive as the plain round weight -> 0.5 + 0.5 x weight
+    d["bust_score"] = d.vop.clip(upper=0) * (0.5 + 0.5 * (rounds - d["round"] + 1) / rounds)
+    d["steal_score"] = d.vop.clip(lower=0) * (0.5 + 0.5 * d["round"] / rounds)
     return d
 
 

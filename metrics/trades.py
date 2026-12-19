@@ -147,20 +147,17 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
         floor = {p: fill_factor * sum(float(base.get((w, pos.get(p)), 0.0)) for w in window if counts(w, p))
                  for p in raw_wp}
         wp = {p: max(raw_wp[p], floor[p]) for p in raw_wp}       # each player counts at least his floor
-        for tm, ps in received.items():
-            for p in ps:
-                if wp[p] > raw_wp[p]:
-                    detail.append({"transaction_id": t.transaction_id, "team_id": tm, "week": window[-1],
-                                   "kind": "floor", "player_id": p, "position": pos.get(p),
-                                   "points": wp[p] - raw_wp[p], "before_trade_points": 0.0,
-                                   "baseline_raw": floor[p] / fill_factor if fill_factor else 0.0})
         for w in window:
             for tm, ps in received.items():
                 for p in ps:
                     raw = float(pts.get((w, p), 0.0))
                     ok = counts(w, p)
+                    floored = wp[p] > raw_wp[p]
+                    # one row per player per week: his own points, or the waiver pickup's points for that week
+                    shown = (fill_factor * float(base.get((w, pos.get(p)), 0.0)) if floored else raw) if ok else 0.0
                     detail.append({"transaction_id": t.transaction_id, "team_id": tm, "week": w, "kind": "player",
-                                   "player_id": p, "position": pos.get(p), "points": raw if ok else 0.0,
+                                   "player_id": p, "position": pos.get(p), "points": shown,
+                                   "raw_points": raw if ok else 0.0, "floored": floored,
                                    "before_trade_points": 0.0 if ok else raw})
         n_max = max(len(ps) for ps in received.values())
         for tm in teams:

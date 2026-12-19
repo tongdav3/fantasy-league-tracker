@@ -229,7 +229,17 @@ def test_detail_sums_to_value():
     got = detail.groupby(["transaction_id", "team_id"]).points.sum()
     for r in sides[sides.note == ""].itertuples():
         assert got[(r.transaction_id, r.team_id)] == pytest.approx(r.value)
-    assert (detail.kind == "floor").sum() == 1
+    assert "floor" not in set(detail.kind)                     # one row per player, no separate top-up
+
+
+def test_floored_player_rows_are_the_weekly_waiver_points():
+    _, detail = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
+    wr = detail[(detail.player_id == "wr1") & (detail.transaction_id == "t1")].sort_values("week")
+    # wr1 scored 4 + 0, below 0.75 x (6 + 5) = 8.25: his row is the waiver pickup's weeks, 4.5 and 3.75
+    assert wr.points.tolist() == [4.5, 3.75] and wr.floored.all()
+    assert wr.raw_points.tolist() == [4.0, 0.0]
+    rb = detail[(detail.player_id == "rb1") & (detail.transaction_id == "t1")].sort_values("week")
+    assert rb.points.tolist() == [15.0, 10.0] and not rb.floored.any()
 
 
 # ---------------------------------------------------------------- trade analyzer by team

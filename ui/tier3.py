@@ -53,10 +53,11 @@ for bids of $1 or more.
   if the trade came before that week's first game.
 - **Player value:** each player's total points over the window, started or not, even if later
   dropped or traded again. Weeks with no game count as 0.
-  *Revised 2026-12-19:* **waiver floor.** If a player scores less over his weeks than 75% of the
-  waiver baseline for his position over the same weeks, he counts at that floor, because his
-  manager would have dropped him for a waiver pickup (an injured or benched throw-in no longer
-  counts as a zero). Compared over the whole window, not week by week.
+  *Revised 2026-12-19:* **waiver floor.** Each player's points since the trade are compared with
+  what a waiver pickup at his position would have scored over the same weeks (75% of the
+  baseline), and the higher total counts: his manager would have dropped an injured or benched
+  throw-in for a waiver player. When the waiver total is higher, his row shows the waiver
+  pickup's points week by week. The comparison is over the whole window, not week by week.
 - **Uneven trades:** the side receiving fewer players gets the waiver baseline each week for
   each missing player, at the position of an "extra" player on the larger side.
   *Revised 2026-12-19:* RB, WR and TE count as one interchangeable flex group, and every other
@@ -299,10 +300,12 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     d = det[det.transaction_id == tid].copy()
     d["Team"] = d.team_id.map(labels)
     factor = config.Config().metrics.trade_fill_factor
-    d["Line"] = [name(p) if k == "player" else
-                 f"{name(p)}: waiver floor ({pos} baseline × {factor:g}, over his weeks)" if k == "floor" else
-                 f"Waiver baseline {pos} × {factor:g} (empty slot for {name(f)})"
-                 for k, p, pos, f in zip(d.kind, d.player_id, d.position, d.get("fill_for", [None] * len(d)))]
+    scored = d[d.kind == "player"].groupby("player_id").raw_points.sum() if "raw_points" in d else {}
+    floored = d.get("floored", pd.Series(False, index=d.index)).fillna(False).astype(bool)
+    d["Line"] = [(f"{name(p)} → waiver {pos} × {factor:g} (he scored {scored.get(p, 0):.1f})" if fl else name(p))
+                 if k == "player" else f"Waiver baseline {pos} × {factor:g} (empty slot for {name(f)})"
+                 for k, p, pos, f, fl in zip(d.kind, d.player_id, d.position,
+                                             d.get("fill_for", [None] * len(d)), floored)]
     s = sides[sides.transaction_id == tid]
     cols = st.columns(len(s))
     for col, row in zip(cols, s.itertuples()):
@@ -323,7 +326,7 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
         st.caption("Not counted (game kicked off before the trade): " + "; ".join(
             f"{name(p)} week {w}: {v:.2f}" for p, w, v in zip(pre.player_id, pre.week, pre.before_trade_points)))
     b = r["baseline"]
-    used = sorted({p for fs in s.fills for p in fs} | set(d[d.kind == "floor"].position.dropna()))
+    used = sorted({p for fs in s.fills for p in fs} | set(d[floored].position.dropna()))
     if used:
         with st.expander("Waiver baseline used (top-5 unrostered projections)"):
             bb = b[b.position.isin(used) & b.week.isin(weeks)][["week", "position", "baseline", "players"]].copy()

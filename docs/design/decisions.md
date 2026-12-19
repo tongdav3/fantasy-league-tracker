@@ -189,3 +189,8 @@
 - Decided by: Claude (review finding; owner can overrule)
 - Why: The owner's rule says "if this league drafted him"; an undrafted player slipped through it. Bryce Young, undrafted in a 240-pick draft, was the suggested alternative at 67 picks (5 of the owner's). The league passed on him all draft, which is the hindsight the owner wanted out.
 - Rests on: owner's Q2 answer and its stated intent; tests/test_draft.py::test_undrafted_counts_as_taken_after_the_last_pick.
+
+## 2026-12-19 · Trade floor shown as one row per player; draft weights halved
+- Decided by: Owner
+- Why: A floored player is one row: the higher of his points or the waiver pickup's points over the same weeks, shown week by week (the pickup's weekly 0.75 × baseline), not his points plus a lump-sum top-up in the last week. Draft weights were too aggressive: weight = 0.5 + 0.5 × the plain round weight, so a last-round bust or a first-round steal counts about half rather than about 1/15.
+- Rests on: owner's feedback with a screenshot of the Lloyd/Ferguson trade, 2026-12-19.
