@@ -1,0 +1,191 @@
+"""Home matchup model: one team's week, built from the canonical tables."""
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from metrics.matchup import Verdict, build_matchup, default_week, week_status
+
+DAY = 86_400_000
+HOUR = 3_600_000
+KICK = 1_800_000_000_000          # week 3's first kickoff
+LATE = KICK + 30 * DAY            # every game in the fixture is over
+
+
+def week_kick(w: int) -> int:
+    return KICK + (w - 3) * 7 * DAY
+
+
+@pytest.fixture
+def league():
+    names = {1: "Alpha", 2: "Bravo", 3: "Charlie", 4: "Delta"}
+    players = []
+    for t, n in names.items():
+        players += [
+            {"player_id": f"{t}1", "full_name": f"{n} One", "position": "QB", "nfl_team": "AAA"},
+            {"player_id": f"{t}2", "full_name": f"{n} Two", "position": "RB", "nfl_team": "CCC" if t == 3 else "BBB"},
+            {"player_id": f"{t}3", "full_name": f"{n} Three", "position": "WR", "nfl_team": "BBB"},
+        ]
+    players = pd.DataFrame(players)
+    # week -> {team: (matchup_id, [qb, flex, bench] points)}
+    weeks = {
+        1: {1: (1, [50, 30, 5]), 2: (1, [40, 30, 5]), 3: (np.nan, [0, 0, 0]), 4: (np.nan, [0, 0, 0])},
+        2: {1: (1, [60, 40, 30]), 2: (1, [100, 15, 9]), 3: (2, [50, 40, 1]), 4: (2, [50, 30, 41])},
+        3: {1: (1, [0, 12, 0]), 2: (1, [0, 8, 0]), 3: (2, [0, 0, 0]), 4: (2, [0, 9, 0])},
+        4: {1: (1, [70, 20, 0]), 2: (1, [65, None, 0]), 4: (2, [0, 0, 0])},
+        5: {1: (1, [80, 20, 0]), 4: (1, [60, 20, 0])},
+    }
+    m, lu, ro = [], [], []
+    for w, teams in weeks.items():
+        phase = "playoff" if w >= 4 else "regular"
+        for t, (mid, pts) in teams.items():
+            starters = [p for p in pts[:2] if p is not None]
+            m.append({"week": w, "team_id": t, "matchup_id": mid, "points": float(sum(starters)),
+                      "is_final": w <= 2, "phase": phase})
+            for i, (slot, p) in enumerate(zip(["QB", "FLEX"], pts[:2])):
+                if p is not None:
+                    lu.append({"week": w, "team_id": t, "slot_index": i, "slot": slot, "player_id": f"{t}{i + 1}",
+                               "points": float(p)})
+            for i, p in enumerate(pts):
+                ro.append({"week": w, "team_id": t, "player_id": f"{t}{i + 1}", "points": float(p or 0),
+                           "is_starter": i < 2 and p is not None, "slot": ["QB", "FLEX", "BN"][i]})
+    sched = []
+    for w in range(1, 6):
+        sched.append({"week": w, "team": "BBB", "kickoff_ms": week_kick(w)})
+        sched.append({"week": w, "team": "AAA", "kickoff_ms": week_kick(w) + 10 * HOUR})
+        if w != 3:
+            sched.append({"week": w, "team": "CCC", "kickoff_ms": week_kick(w)})
+    teams = pd.DataFrame({"team_id": [1, 2, 3, 4], "team_name": list(names.values()),
+                          "wins": [1, 2, 1, 0], "losses": [1, 0, 0, 1], "ties": [0, 0, 0, 0]})
+    proj = pd.DataFrame([{"week": 3, "player_id": "11", "projected_points": 14.2},
+                         {"week": 3, "player_id": "12", "projected_points": 9.0}])
+    meta = {"current_week": 3, "weeks_with_matchups": [1, 2, 3, 4, 5], "final_through_week": 2,
+            "regular_season_weeks": [1, 3], "playoff_week_start": 4, "starter_slots": ["QB", "FLEX"],
+            "slot_eligibility": {"QB": ["QB"], "FLEX": ["RB", "WR"]}}
+    tables = {"matchups": pd.DataFrame(m), "lineups": pd.DataFrame(lu), "roster_players": pd.DataFrame(ro),
+              "players": players, "teams": teams, "nfl_schedule": pd.DataFrame(sched), "player_projections": proj}
+    return SimpleNamespace(tables=tables, meta=meta, sched=tables["nfl_schedule"])
+
+
+def test_default_week_prefers_current_week():
+    assert default_week({"current_week": 15, "weeks_with_matchups": [1, 15]}) == 15
+
+
+def test_default_week_falls_back_to_last_week():
+    assert default_week({"current_week": 16, "weeks_with_matchups": [1, 15]}) == 15
+
+
+def test_status_not_started_before_first_kickoff(league):
+    assert week_status(3, league.meta, league.sched, now_ms=KICK - 1) == "not_started"
+
+
+def test_status_in_progress_between_kickoffs(league):
+    assert week_status(3, league.meta, league.sched, now_ms=KICK + 1) == "in_progress"
+
+
+def test_status_stats_pending_after_week_until_final(league):
+    assert week_status(3, league.meta, league.sched, now_ms=LATE) == "stats_pending"
+
+
+def test_status_final(league):
+    assert week_status(2, league.meta, league.sched, now_ms=LATE) == "final"
+
+
+def test_unlucky_loss(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
+    assert (m.kind, m.result, m.luck.tag) == ("game", "Lost by 15.0", "Unlucky loss")
+    assert m.luck.line == "100.0 was the 2nd-best score of week 2: against every team you'd have gone 2–1."
+    assert (m.team, m.opp, m.team_record, m.score, m.opp_score) == ("Alpha", "Bravo", "1–1", 100.0, 115.0)
+
+
+def test_lucky_win(league):
+    m = build_matchup(league.tables, league.meta, team_id=3, week=2, now_ms=LATE)
+    assert (m.result, m.luck.tag, m.luck.quiet) == ("Won by 10.0", "Lucky win", False)
+
+
+def test_expected_win_and_loss(league):
+    assert build_matchup(league.tables, league.meta, 2, 2, LATE).luck.tag == "Expected win"
+    assert build_matchup(league.tables, league.meta, 4, 2, LATE).luck.tag == "Expected loss"
+
+
+def test_perfect_lineup(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
+    assert m.lineup == Verdict("Perfect", "You started your best possible lineup.", quiet=True)
+
+
+def test_lineup_cost_the_win(league):
+    v = build_matchup(league.tables, league.meta, team_id=4, week=2, now_ms=LATE).lineup
+    assert v == Verdict("Cost you the win",
+                        "Your best possible lineup would have scored 91.0, enough to beat Charlie's 90.0.", False)
+
+
+def test_bench_mark_names_the_starter(league):
+    m = build_matchup(league.tables, league.meta, team_id=4, week=2, now_ms=LATE)
+    assert [b.note for b in m.bench] == ["Scored 11.0 more than Delta Two"]
+
+
+def test_lineups_pair_by_slot(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
+    assert [(a.name, a.slot, a.points, b.name, b.points) for a, b in m.starters] == [
+        ("Alpha One", "QB", 60.0, "Bravo One", 100.0), ("Alpha Two", "FLEX", 40.0, "Bravo Two", 15.0)]
+
+
+def test_in_progress_verdicts_and_yet_to_play(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=KICK + 1)
+    assert (m.status, m.luck.tag, m.lineup.tag, m.result) == ("in_progress", "Not final", "Not final", "Leading by 4.0")
+    qb = m.starters[0][0]
+    assert (qb.note, qb.points) == ("Yet to play", None)
+
+
+def test_not_started_uses_projections(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=KICK - 1)
+    assert (m.status, m.luck.tag, m.score) == ("not_started", "Not started", None)
+    assert m.luck.line == "Last week: Unlucky loss."
+    assert m.starters[0][0].projected == 14.2
+
+
+def test_playoff_week_luck_is_regular_season_only(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=4, now_ms=LATE)
+    assert (m.phase, m.kind) == ("playoff", "game")
+    assert m.luck == Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.",
+                             quiet=True)
+
+
+def test_playoff_bye(league):
+    assert build_matchup(league.tables, league.meta, team_id=4, week=4, now_ms=LATE).kind == "playoff_bye"
+
+
+def test_season_over(league):
+    m = build_matchup(league.tables, league.meta, team_id=3, week=5, now_ms=LATE)
+    assert (m.kind, m.luck, m.lineup) == ("season_over", None, None)
+
+
+def test_regular_season_bye(league):
+    assert build_matchup(league.tables, league.meta, team_id=4, week=1, now_ms=LATE).kind == "bye"
+
+
+def test_before_week_1(league):
+    assert build_matchup(league.tables, league.meta, team_id=1, week=1, now_ms=0).kind == "before_week_1"
+
+
+def test_uneven_starters_pad_with_empty_slot(league):
+    m = build_matchup(league.tables, league.meta, team_id=1, week=4, now_ms=LATE)
+    mine, theirs = m.starters[1]
+    assert (mine.name, theirs.note, theirs.slot) == ("Alpha Two", "Empty slot", "FLEX")
+
+
+def test_nfl_bye_player_note(league):
+    m = build_matchup(league.tables, league.meta, team_id=3, week=3, now_ms=LATE)
+    assert m.starters[1][0].note == "Bye"
+
+
+def test_top_score_reads_best(league):
+    assert build_matchup(league.tables, league.meta, 2, 2, LATE).luck.line.startswith("115.0 was the best score of week 2:")
+
+
+def test_espn_team_alias_is_not_a_bye(league):
+    league.tables["players"].loc[league.tables["players"].player_id == "12", "nfl_team"] = "WSH"
+    league.tables["nfl_schedule"].loc[league.tables["nfl_schedule"].team == "BBB", "team"] = "WAS"
+    m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
+    assert m.starters[1][0].note is None
