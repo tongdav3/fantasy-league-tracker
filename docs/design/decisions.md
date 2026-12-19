@@ -80,3 +80,9 @@
 - Rejected (on docs/design/wireframes-weekly-summary-thumbnails.html): four number cards, because a number alone doesn't say good or bad; story of the week, because it's slower to scan; headline first, which the owner tried in full-page wireframes and dropped.
 - Team and week: two plain pickers beside the heading (owner's choice).
 - Rests on: docs/design/wireframes-weekly-summary.html.
+
+## 2026-12-19 · Home is your weekly matchup, not a summary of every page
+- Decided by: Owner (wireframe review)
+- Why: The owner wants Home to open on the week's head-to-head: scoreboard, both starting lineups with player points, and the bench, as fantasy platforms' matchup screens do. Luck and lineup verdicts stay because the matchup answers them.
+- Rejected: The verdict checklist with trades, playoffs and draft rows, because those questions belong to their own pages.
+- Rests on: docs/design/wireframes-weekly-summary.html. Replaces the checklist entry above.

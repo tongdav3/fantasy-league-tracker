@@ -1088,6 +1088,18 @@ body[data-notes="hidden"] .note-marker { display: none; }
 .wf .pick-row { display: grid; grid-template-columns: calc(var(--sp-23) * 3) auto; gap: var(--sp-4); align-items: end; justify-content: start; }
 .wf .head-row { display: grid; grid-template-columns: 1fr calc(var(--sp-23) * 2) calc(var(--sp-23) * 2); gap: var(--sp-4); align-items: end; }
 .wf ul { margin: 0; padding-left: var(--sp-5); }
+.wf table.mt { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.wf table.mt th { text-align: left; font-size: var(--t-sm); line-height: var(--t-sm-lh); color: var(--w-ink2); font-weight: 600; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--w-border); }
+.wf table.mt td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--w-border); vertical-align: middle; }
+.wf table.mt .num { text-align: right; width: var(--sp-18); }
+.wf table.mt .slot { text-align: center; width: var(--sp-16); background: var(--w-surface); }
+.wf table.mt .r, .wf .r { text-align: right; }
+.wf table.mt tr.tot td { border-bottom: none; }
+.wf table.mt.ph td, .wf table.mt.ph th { padding: var(--sp-2) var(--sp-1); }
+.wf table.mt.ph .num { width: var(--sp-12); }
+.wf .score-row { display: grid; grid-template-columns: 1fr auto auto auto 1fr; gap: var(--sp-8); align-items: center; }
+.wf .ph-score { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--sp-3); align-items: center; }
+.wf .mid { text-align: center; }
 .wf .list a.list-row, .wf .list a.list-row * { color: var(--w-ink1); text-decoration: none; }
 .wf .list a.list-row .t-small { color: var(--w-ink2); }
 .wf .list .list-row { gap: var(--sp-4); padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
@@ -1180,7 +1192,7 @@ body[data-notes="hidden"] .note-marker { display: none; }
             <div class="text-stack"><p class="t-display">Yards of Fun</p><p class="t-small">Sleeper · 2026 · 16 teams · data from today, 3:13 AM</p></div>
             <div class="card" style="position: relative;"><div class="card-body stack">
               <p class="t-title">Which team is yours?</p>
-              <p class="t-body">Home shows how one team's week went. Pick yours; you can change it any time in the sidebar.</p>
+              <p class="t-body">Home shows your team's matchup each week. Pick yours; you can change it any time in the sidebar.</p>
               <div class="pick-row">
                 <div><label class="field-label" for="p-t2">Your team</label><select class="select" id="p-t2"><option>Choose your team</option><option>davidt0ng</option><option>ayuayu</option><option>chenleon</option></select></div>
                 <button class="btn btn-primary">Show my team</button>
@@ -1195,7 +1207,7 @@ body[data-notes="hidden"] .note-marker { display: none; }
 
     <!-- 3 summary -->
     <article class="frame" id="scr-week" style="width: 1440px">
-      <h3 class="frame-plate"><span>Home, week 14 for your team</span></h3>
+      <h3 class="frame-plate"><span>Home, your week-14 matchup</span></h3>
       <div class="wf app">
         <aside class="side stack">
           <p class="t-heading">Your leagues</p>
@@ -1214,20 +1226,56 @@ body[data-notes="hidden"] .note-marker { display: none; }
           </div>
           <div class="content stack">
             <div class="head-row" style="position: relative;">
-              <div class="text-stack grow"><p class="t-display">davidt0ng · Yards of Fun</p><p class="t-small">11–3 · regular season over · data from today, 3:13 AM</p></div>
+              <div class="text-stack grow"><p class="t-display">Week 14 matchup</p><p class="t-small">Yards of Fun · final scores · data from today, 3:13 AM</p></div>
               <div><label class="field-label" for="w-t">Your team</label><select class="select" id="w-t"><option>davidt0ng</option></select></div>
               <div><label class="field-label" for="w-w">Week</label><select class="select" id="w-w"><option>Week 14</option><option>Week 13</option><option>Week 12</option></select></div>
               <div class="note-marker" style="top: calc(-1 * var(--sp-2)); right: calc(-1 * var(--sp-2));">1</div>
             </div>
+            <div class="card" style="position: relative;"><div class="card-body score-row">
+              <div class="text-stack"><p class="t-heading">davidt0ng</p><p class="t-small">11–3 · you</p></div>
+              <p class="t-display">152.7</p>
+              <div class="text-stack mid"><p class="t-small">Final</p><p class="t-body-strong">Lost by 15.0</p></div>
+              <p class="t-display">167.7</p>
+              <div class="text-stack r"><p class="t-heading">zoooowie</p><p class="t-small">7–7</p></div>
+            </div><div class="note-marker" style="top: var(--sp-2); right: calc(-1 * var(--sp-8));">2</div></div>
             <div class="list" style="position: relative;">
-              <a class="list-row" href="#"><span class="q-col t-body-strong">Luck</span><span class="v-col"><span class="stamp">Unlucky loss</span></span><span class="grow t-body">You scored 152.7, the 3rd-best score of the week, and lost to zoooowie's 167.7. Against every team you'd have gone 13–2.</span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-              <a class="list-row" href="#"><span class="q-col t-body-strong">Lineup</span><span class="v-col"><span class="stamp stamp-muted">Perfect</span></span><span class="grow t-body">0.0 points left on the bench. Season: 93.9% of the best possible, 2nd of 16.</span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-              <a class="list-row" href="#"><span class="q-col t-body-strong">Trades (hindsight)</span><span class="v-col"><span class="stamp">Behind</span></span><span class="grow t-body">Week-2 trade with bmack1881 is down 22.6 points: you gave Tre' Harris and Tyler Warren for Luther Burden III and Kenyon Sadiq.</span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-              <a class="list-row" href="#"><span class="q-col t-body-strong">Playoffs</span><span class="v-col"><span class="stamp">Clinched</span></span><span class="grow t-body">11–3, one of the 8 playoff teams.</span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-              <a class="list-row" href="#"><span class="q-col t-body-strong">Draft (hindsight)</span><span class="v-col"><span class="stamp stamp-muted">6th of 16</span></span><span class="grow t-body">By points over par · 6 hits, 4 busts in 15 picks.</span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-              <div class="note-marker" style="top: calc(-1 * var(--sp-3)); right: calc(-1 * var(--sp-3));">2</div>
+              <a class="list-row" href="#"><span class="q-col t-body-strong">Luck</span><span class="v-col"><span class="stamp">Unlucky loss</span></span><span class="grow t-body">152.7 was the 3rd-best score of the week: against every other team you'd have gone 13–2. <span class="t-small">More in Scores &amp; luck</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
+              <a class="list-row" href="#"><span class="q-col t-body-strong">Lineup</span><span class="v-col"><span class="stamp stamp-muted">Perfect</span></span><span class="grow t-body">You started your best possible lineup: 0.0 points left on the bench. <span class="t-small">More in Lineups</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
+              <div class="note-marker" style="top: var(--sp-2); right: calc(-1 * var(--sp-8));">3</div>
             </div>
-            <p class="t-small" style="position: relative;">Each row opens its page. Verdicts describe this week's result, not the manager.</p>
+            <div style="position: relative;">
+            <table class="mt">
+              <thead><tr><th>davidt0ng</th><th class="num">Pts</th><th class="slot">Slot</th><th class="num">Pts</th><th class="r">zoooowie</th></tr></thead>
+              <tbody>
+<tr><td><span class="text-stack"><span class="t-body-strong">Anthony Richardson Sr.</span><span class="t-caption">QB</span></span></td><td class="num t-body-strong">26.5</td><td class="slot t-caption">QB</td><td class="num t-body-strong">28.2</td><td class="r"><span class="text-stack"><span class="t-body-strong">Bryce Young</span><span class="t-caption">QB</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Jonathan Taylor</span><span class="t-caption">RB</span></span></td><td class="num t-body-strong">23.5</td><td class="slot t-caption">RB</td><td class="num t-body-strong">26.7</td><td class="r"><span class="text-stack"><span class="t-body-strong">James Cook III</span><span class="t-caption">RB</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Saquon Barkley</span><span class="t-caption">RB</span></span></td><td class="num t-body-strong">6.1</td><td class="slot t-caption">RB</td><td class="num t-body-strong">11.0</td><td class="r"><span class="text-stack"><span class="t-body-strong">Jordan Mason</span><span class="t-caption">RB</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Chris Olave</span><span class="t-caption">WR</span></span></td><td class="num t-body-strong">27.6</td><td class="slot t-caption">WR</td><td class="num t-body-strong">31.5</td><td class="r"><span class="text-stack"><span class="t-body-strong">Jameson Williams</span><span class="t-caption">WR</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Luther Burden III</span><span class="t-caption">WR</span></span></td><td class="num t-body-strong">14.1</td><td class="slot t-caption">WR</td><td class="num t-body-strong">17.0</td><td class="r"><span class="text-stack"><span class="t-body-strong">Jalen Coker</span><span class="t-caption">WR</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Chig Okonkwo</span><span class="t-caption">TE</span></span></td><td class="num t-body-strong">4.2</td><td class="slot t-caption">TE</td><td class="num t-body-strong">8.5</td><td class="r"><span class="text-stack"><span class="t-body-strong">Brock Bowers</span><span class="t-caption">TE</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Zay Flowers</span><span class="t-caption">WR</span></span></td><td class="num t-body-strong">18.8</td><td class="slot t-caption">FLEX</td><td class="num t-body-strong">25.4</td><td class="r"><span class="text-stack"><span class="t-body-strong">Matthew Golden</span><span class="t-caption">WR</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Pat Bryant</span><span class="t-caption">WR</span></span></td><td class="num t-body-strong">17.9</td><td class="slot t-caption">FLEX</td><td class="num t-body-strong">12.4</td><td class="r"><span class="text-stack"><span class="t-body-strong">Caleb Douglas</span><span class="t-caption">WR</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">Chase McLaughlin</span><span class="t-caption">K</span></span></td><td class="num t-body-strong">2.0</td><td class="slot t-caption">K</td><td class="num t-body-strong">6.0</td><td class="r"><span class="text-stack"><span class="t-body-strong">Will Reichard</span><span class="t-caption">K</span></span></td></tr>
+<tr><td><span class="text-stack"><span class="t-body-strong">San Francisco 49ers</span><span class="t-caption">DEF</span></span></td><td class="num t-body-strong">12.0</td><td class="slot t-caption">DEF</td><td class="num t-body-strong">1.0</td><td class="r"><span class="text-stack"><span class="t-body-strong">Las Vegas Raiders</span><span class="t-caption">DEF</span></span></td></tr>
+              <tr class="tot"><td class="t-body-strong">Starters</td><td class="num t-body-strong">152.7</td><td></td><td class="num t-body-strong">167.7</td><td class="r t-body-strong">Starters</td></tr>
+              </tbody>
+            </table>
+            <div class="note-marker" style="top: var(--sp-2); right: calc(-1 * var(--sp-8));">4</div>
+            </div>
+            <div style="position: relative;">
+            <p class="t-heading">Your bench</p>
+            <table class="mt">
+              <tbody>
+<tr><td><span class="text-stack"><span class="t-body">Trevor Lawrence</span><span class="t-caption">QB</span></span></td><td class="num t-body">8.2</td><td class="slot t-caption">BN</td><td class="num"></td><td class="r"></td></tr>
+<tr><td><span class="text-stack"><span class="t-body">Tyrone Tracy Jr.</span><span class="t-caption">RB</span></span></td><td class="num t-body">2.2</td><td class="slot t-caption">BN</td><td class="num"></td><td class="r"></td></tr>
+<tr><td><span class="text-stack"><span class="t-body">Audric Estime</span><span class="t-caption">RB</span></span></td><td class="num t-body">0.8</td><td class="slot t-caption">BN</td><td class="num"></td><td class="r"></td></tr>
+<tr><td><span class="text-stack"><span class="t-body">Parker Washington</span><span class="t-caption">WR</span></span></td><td class="num t-body">0.0</td><td class="slot t-caption">BN</td><td class="num"></td><td class="r"></td></tr>
+<tr><td><span class="text-stack"><span class="t-body">De'Zhaun Stribling</span><span class="t-caption">WR</span></span></td><td class="num t-body">0.0</td><td class="slot t-caption">BN</td><td class="num"></td><td class="r"></td></tr>
+<tr><td><span class="text-stack"><span class="t-body">Harrison Wallace III</span><span class="t-caption">WR</span></span></td><td class="num t-body">0.0</td><td class="slot t-caption">BN</td><td class="num"></td><td class="r"></td></tr>
+              </tbody>
+            </table>
+            <div class="note-marker" style="top: 0; right: calc(-1 * var(--sp-8));">5</div>
+            </div>
             <button class="btn btn-ghost">Privacy and your saved link</button>
           </div>
         </div>
@@ -1254,10 +1302,10 @@ body[data-notes="hidden"] .note-marker { display: none; }
               <p class="callout-text">The server was asleep, so it's pulling your leagues again. This takes about 20 seconds for Sleeper and a minute for ESPN.</p>
             </div><div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div></div>
             <div class="skeleton skeleton-title"></div>
+            <div class="skeleton" style="height: var(--sp-23);"></div>
             <div class="skeleton" style="height: var(--sp-14);"></div>
             <div class="skeleton" style="height: var(--sp-14);"></div>
-            <div class="skeleton" style="height: var(--sp-14);"></div>
-            <div class="skeleton" style="height: var(--sp-14);"></div>
+            <div class="skeleton" style="height: calc(var(--sp-23) * 3);"></div>
           </div>
         </div>
       </div>
@@ -1271,24 +1319,32 @@ body[data-notes="hidden"] .note-marker { display: none; }
     <h2 class="section-label">Phone</h2>
     <div class="frame-grid">
     <article class="frame" id="scr-phone" style="width: 390px">
-      <h3 class="frame-plate"><span>Home, week 14 for your team, phone</span></h3>
+      <h3 class="frame-plate"><span>Home, your week-14 matchup, phone</span></h3>
       <div class="wf">
         <div class="appbar"><button class="btn btn-ghost btn-icon" aria-label="Open sidebar"><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></button><span class="t-heading grow">Home</span></div>
         <div class="screen-body stack" style="position: relative;">
-          <div class="text-stack"><p class="t-title">davidt0ng · Yards of Fun</p><p class="t-small">11–3 · regular season over</p></div>
+          <p class="t-title">Week 14 matchup</p>
           <div class="grid-2">
             <div><label class="field-label" for="ph-t">Your team</label><select class="select" id="ph-t"><option>davidt0ng</option></select></div>
             <div><label class="field-label" for="ph-w">Week</label><select class="select" id="ph-w"><option>Week 14</option></select></div>
           </div>
-          <div class="list" style="position: relative;">
-            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Luck</span><span class="stamp">Unlucky loss</span></span><span class="t-small">Scored 152.7, 3rd-best of the week, lost to zoooowie's 167.7.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Lineup</span><span class="stamp stamp-muted">Perfect</span></span><span class="t-small">0.0 left on the bench.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Trades (hindsight)</span><span class="stamp">Behind</span></span><span class="t-small">Week-2 trade · −22.6 points.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Playoffs</span><span class="stamp">Clinched</span></span><span class="t-small">11–3, one of 8 playoff teams.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Draft (hindsight)</span><span class="stamp stamp-muted">6th of 16</span></span><span class="t-small">By points over par.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
-            <div class="note-marker" style="top: calc(-1 * var(--sp-3)); right: calc(-1 * var(--sp-3));">1</div>
+          <div class="card"><div class="card-body ph-score">
+            <div class="text-stack"><p class="t-small">davidt0ng</p><p class="t-title">152.7</p></div>
+            <p class="t-small mid">Lost by 15.0</p>
+            <div class="text-stack r"><p class="t-small">zoooowie</p><p class="t-title">167.7</p></div>
+          </div></div>
+          <div class="list">
+            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Luck</span><span class="stamp">Unlucky loss</span></span><span class="t-small">3rd-best score of the week; 13–2 against everyone.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
+            <a class="list-row" href="#"><span class="grow text-stack"><span class="row"><span class="t-body-strong grow">Lineup</span><span class="stamp stamp-muted">Perfect</span></span><span class="t-small">0.0 points left on the bench.</span></span><span class="glyph gl-chevron" aria-hidden="true" style="transform: rotate(-90deg)"></span></a>
           </div>
-        </div>
+          <div style="position: relative;">
+          <table class="mt ph">
+            <thead><tr><th>You</th><th class="num">Pts</th><th class="num">Pts</th><th class="r">zoooowie</th></tr></thead>
+            <tbody><tr><td><span class="text-stack"><span class="t-small">Anthony Richardson Sr.</span><span class="t-caption">QB</span></span></td><td class="num t-body-strong">26.5</td><td class="num t-body-strong">28.2</td><td class="r"><span class="text-stack"><span class="t-small">Bryce Young</span><span class="t-caption">QB</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Jonathan Taylor</span><span class="t-caption">RB</span></span></td><td class="num t-body-strong">23.5</td><td class="num t-body-strong">26.7</td><td class="r"><span class="text-stack"><span class="t-small">James Cook III</span><span class="t-caption">RB</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Saquon Barkley</span><span class="t-caption">RB</span></span></td><td class="num t-body-strong">6.1</td><td class="num t-body-strong">11.0</td><td class="r"><span class="text-stack"><span class="t-small">Jordan Mason</span><span class="t-caption">RB</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Chris Olave</span><span class="t-caption">WR</span></span></td><td class="num t-body-strong">27.6</td><td class="num t-body-strong">31.5</td><td class="r"><span class="text-stack"><span class="t-small">Jameson Williams</span><span class="t-caption">WR</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Luther Burden III</span><span class="t-caption">WR</span></span></td><td class="num t-body-strong">14.1</td><td class="num t-body-strong">17.0</td><td class="r"><span class="text-stack"><span class="t-small">Jalen Coker</span><span class="t-caption">WR</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Chig Okonkwo</span><span class="t-caption">TE</span></span></td><td class="num t-body-strong">4.2</td><td class="num t-body-strong">8.5</td><td class="r"><span class="text-stack"><span class="t-small">Brock Bowers</span><span class="t-caption">TE</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Zay Flowers</span><span class="t-caption">FLEX</span></span></td><td class="num t-body-strong">18.8</td><td class="num t-body-strong">25.4</td><td class="r"><span class="text-stack"><span class="t-small">Matthew Golden</span><span class="t-caption">WR</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Pat Bryant</span><span class="t-caption">FLEX</span></span></td><td class="num t-body-strong">17.9</td><td class="num t-body-strong">12.4</td><td class="r"><span class="text-stack"><span class="t-small">Caleb Douglas</span><span class="t-caption">WR</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">Chase McLaughlin</span><span class="t-caption">K</span></span></td><td class="num t-body-strong">2.0</td><td class="num t-body-strong">6.0</td><td class="r"><span class="text-stack"><span class="t-small">Will Reichard</span><span class="t-caption">K</span></span></td></tr><tr><td><span class="text-stack"><span class="t-small">San Francisco 49ers</span><span class="t-caption">DEF</span></span></td><td class="num t-body-strong">12.0</td><td class="num t-body-strong">1.0</td><td class="r"><span class="text-stack"><span class="t-small">Las Vegas Raiders</span><span class="t-caption">DEF</span></span></td></tr><tr class="tot"><td class="t-body-strong">Starters</td><td class="num t-body-strong">152.7</td><td class="num t-body-strong">167.7</td><td></td></tr></tbody>
+          </table>
+          <div class="note-marker" style="top: calc(-1 * var(--sp-6)); left: 0;">1</div>
+          </div>
+          <button class="btn btn-ghost btn-block">Your bench (6)</button>
         </div>
       </div>
     </article>
@@ -1308,20 +1364,23 @@ body[data-notes="hidden"] .note-marker { display: none; }
         <p><span class="note-num">1</span> Home is about one team, so picking a team is the first step on a new league. There's no "Whole league" choice; the line below points to the pages that compare all teams.</p>
       </div>
       <div class="note-group" data-for="scr-week">
-        <p class="note-frame">Home, week 14 for your team</p>
-        <p><span class="note-num">1</span> The two pickers sit beside the heading, not in a row of their own, so the checklist starts at the first glance. The team picker here and in the sidebar is the same setting. The week applies to Home only.</p>
-        <p><span class="note-num">2</span> One row per weekly question, in the order of the success criteria: a question, a one-word verdict, the line that backs it, and a link to the page with the detail. Every row has the same weight, so the weekly check is a single top-to-bottom scan. Verdicts describe the result (Unlucky loss, Behind, Clinched), never the manager, and hindsight rows say so in their label. The Draft row appears only after the regular season. A neutral verdict (Perfect, a rank) uses the quieter stamp.</p>
+        <p class="note-frame">Home, your week-14 matchup</p>
+        <p><span class="note-num">1</span> The pickers sit beside the heading so the matchup starts at the first glance. The team picker here and in the sidebar is the same setting. The week applies to Home only and defaults to the latest week with games.</p>
+        <p><span class="note-num">2</span> The scoreboard is the first thing on Home: both teams, both scores, the result and the margin. Mid-week it shows live scores and says "In progress" instead of "Final".</p>
+        <p><span class="note-num">3</span> Only two verdicts stay on Home: luck and lineup, the two questions this matchup answers. Each row opens its page. Trades, playoff odds and draft live on their own pages (owner's choice). A verdict describes the result, never the manager.</p>
+        <p><span class="note-num">4</span> Both starting lineups side by side, slot by slot, with points, so you can see where the game was won and lost. The slot column runs down the middle.</p>
+        <p><span class="note-num">5</span> Your bench, with each player's points. When a bench player would have scored more than a starter, his row says so ("would have beaten Chig Okonkwo by 3.1"), which ties the bench to the Lineup verdict. This week there's none, so no row is marked.</p>
       </div>
       <div class="note-group" data-for="scr-load">
         <p class="note-frame">Home, reopening a bookmarked league</p>
-        <p><span class="note-num">1</span> Reopening after the server slept names which league is loading and how many are left, so a 20–60 second wait reads as progress, not a hang. Skeletons hold the summary's shape.</p>
+        <p><span class="note-num">1</span> Reopening after the server slept names which league is loading and how many are left, so a 20–60 second wait reads as progress, not a hang. Skeletons hold the matchup's shape.</p>
       </div>
     </div>
     <div class="note-section" data-section="Phone">
       <p class="note-section-label">Phone</p>
       <div class="note-group" data-for="scr-phone">
-        <p class="note-frame">Home, week 14 for your team, phone</p>
-        <p><span class="note-num">1</span> The same checklist as on a laptop, with the verdict beside the question and the backing line under it. Each row opens its page. This is also the phone visitor's route to the detail pages, since the top bar collapses into the sidebar.</p>
+        <p class="note-frame">Home, your week-14 matchup, phone</p>
+        <p><span class="note-num">1</span> On a phone the lineups keep their side-by-side shape: names shrink to small text and the slot moves under each of your players. The bench folds behind a button so the matchup stays one screen of scrolling.</p>
       </div>
     </div>
   </aside>
