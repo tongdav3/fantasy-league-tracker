@@ -318,9 +318,8 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
             piv["Total"] = piv.sum(axis=1)
             piv.loc["Side total"] = piv.sum()
             st.dataframe(piv.round(2), use_container_width=True, height=table_height(len(piv)))
-            st.caption(f"Players {row.player_points:.2f} + waiver floor {getattr(row, 'floor_points', 0.0):.2f} + "
-                       f"baseline {row.baseline_points:.2f} = "
-                       f"**{row.value:.2f}** · margin {row.margin:+.2f}")
+            fills = f" (includes empty-slot fills {row.baseline_points:.2f})" if row.baseline_points else ""
+            st.caption(f"Side total **{row.value:.2f}**{fills} · margin {row.margin:+.2f}")
     if "before_trade_points" in d and (d.before_trade_points != 0).any():
         pre = d[d.before_trade_points != 0]
         st.caption("Not counted (game kicked off before the trade): " + "; ".join(
