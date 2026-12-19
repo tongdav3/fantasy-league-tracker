@@ -27,3 +27,19 @@ def test_trade_moves_and_picks():
     tx, mv, pk, fb = build_transaction_tables({3: [t]})
     assert sorted(mv[mv.action == "add"][["player_id", "team_id"]].values.tolist()) == [["A", 2], ["B", 1]]
     assert pk.to_team_id.tolist() == [2] and fb.amount.tolist() == [5]
+
+
+def test_resolve_raises_several_leagues():
+    import pytest
+    from platforms.sleeper.adapter import SeveralLeagues, SleeperAdapter, LeagueNotFound
+    a = SleeperAdapter.__new__(SleeperAdapter)
+    a.list_leagues = lambda user, season: [{"league_id": "11", "name": "Yards of Fun", "teams": 16},
+                                           {"league_id": "22", "name": "Work League", "teams": 12}]
+    with pytest.raises(SeveralLeagues) as e:
+        a.resolve_league("davidt0ng", "2026")
+    assert (e.value.user, e.value.season) == ("davidt0ng", "2026")
+    assert [(l["league_id"], l["name"]) for l in e.value.leagues] == [("11", "Yards of Fun"), ("22", "Work League")]
+    a.list_leagues = lambda user, season: []
+    with pytest.raises(LeagueNotFound) as e:
+        a.resolve_league("davidtong", "2026")
+    assert (e.value.league, e.value.season) == ("davidtong", "2026")

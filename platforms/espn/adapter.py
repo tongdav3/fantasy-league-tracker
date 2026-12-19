@@ -20,7 +20,7 @@ import config
 from core import positions
 from core.schema import WeekWindow, make_window
 from platforms.base import AdapterOutput, PlatformAdapter
-from platforms.espn.client import EspnClient
+from platforms.espn.client import EspnClient, EspnLeagueIdError
 from platforms.sleeper.adapter import FAAB_COLS, MOVE_COLS, PICK_COLS, TX_COLS
 
 SLOT_MAP = {0: "QB", 2: "RB", 3: "WRRB_FLEX", 4: "WR", 5: "REC_FLEX", 6: "TE", 7: "SUPER_FLEX",
@@ -341,7 +341,7 @@ class EspnAdapter(PlatformAdapter):
     def resolve_league(self, league: str, season: str) -> str:
         league = str(league).strip()
         if not league.isdigit():
-            raise ValueError("ESPN needs the numeric league id (leagueId=... in the league URL); "
+            raise EspnLeagueIdError("ESPN needs the numeric league id (leagueId=... in the league URL); "
                              "ESPN has no public username lookup.")
         self.client.league(league, season)  # raises a clear error if private/missing
         return league

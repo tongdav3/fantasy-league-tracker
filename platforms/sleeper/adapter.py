@@ -234,6 +234,21 @@ def build_bracket(games: list[dict]) -> pd.DataFrame:
 
 
 # ----------------------------------------------------------------------------
+class LeagueNotFound(ValueError):
+    """Not a Sleeper league id, and not a user with NFL leagues that season."""
+    def __init__(self, league: str, season: str):
+        super().__init__(f"'{league}' is not a Sleeper league_id, or a user with NFL leagues in {season}.")
+        self.league, self.season = league, season
+
+
+class SeveralLeagues(ValueError):
+    """A username with more than one league that season; .leagues lists {league_id, name, teams}."""
+    def __init__(self, user: str, season: str, leagues: list[dict]):
+        listing = "\n".join(f"  {l['league_id']}  {l['name']} ({l['teams']} teams)" for l in leagues)
+        super().__init__(f"User '{user}' has {len(leagues)} leagues in {season}; pass one league_id:\n{listing}")
+        self.user, self.season, self.leagues = user, season, leagues
+
+
 class SleeperAdapter(PlatformAdapter):
     name = "sleeper"
 
@@ -258,9 +273,8 @@ class SleeperAdapter(PlatformAdapter):
         if len(leagues) == 1:
             return leagues[0]["league_id"]
         if not leagues:
-            raise ValueError(f"'{league}' is not a Sleeper league_id, or a user with NFL leagues in {season}.")
-        listing = "\n".join(f"  {l['league_id']}  {l['name']} ({l['teams']} teams)" for l in leagues)
-        raise ValueError(f"User '{league}' has {len(leagues)} leagues in {season}; pass one league_id:\n{listing}")
+            raise LeagueNotFound(league, season)
+        raise SeveralLeagues(league, season, leagues)
 
     def list_leagues(self, user: str, season: str) -> list[dict]:
         try:

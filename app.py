@@ -118,7 +118,25 @@ def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
                 st.warning(w)
             st.rerun()
         except Exception as e:  # noqa: BLE001 - show any pull failure to the visitor
-            st.error(str(e))
+            from platforms.sleeper.adapter import SeveralLeagues
+            if isinstance(e, SeveralLeagues):
+                ss["choose_league"] = {"platform": spec.platform, "season": spec.season, "user": e.user,
+                                       "leagues": e.leagues}
+            else:
+                st.error(deploy.friendly_error(e, spec, site.public_mode))
+
+
+def choose_league() -> None:
+    """After a Sleeper username turned out to have several leagues: pick one."""
+    c = ss.get("choose_league")
+    if not c:
+        return
+    names = {str(l["league_id"]): f"{l['name']} · {l['league_id']}" for l in c["leagues"]}
+    st.markdown(f"{c['user']} is in {len(names)} Sleeper leagues in {c['season']}. Which one?")
+    lid = st.selectbox("League", list(names), format_func=names.get, key="choose_league_pick")
+    if st.button("Open league", key="choose_league_open", type="primary"):
+        ss.pop("choose_league", None)
+        open_spec(deploy.LeagueSpec(c["platform"], lid, c["season"]))
 
 
 def restore_session() -> None:
@@ -222,8 +240,9 @@ with st.sidebar:
         st.caption("No leagues open in this browser yet.")
     if my_leagues():
         team_picker(ss["selected"], "side_team")
-        with st.expander("Open another league"):
+        with st.expander("Open another league", expanded=bool(ss.get("choose_league"))):
             open_form("open_side")
+            choose_league()
     if site.owner_password:
         if ss.get("is_owner"):
             st.caption("Signed in as owner.")
@@ -276,6 +295,7 @@ def welcome() -> None:
     st.markdown("See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, "
                 "for any Sleeper league or public ESPN league.")
     open_form("open_main")
+    choose_league()
     privacy()
 
 

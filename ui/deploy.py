@@ -165,3 +165,36 @@ def pull_with_progress(fn, platform: str, show, *, clock=time.monotonic, sleep=t
     if "error" in box:
         raise box["error"]
     return box.get("result")
+
+
+# ----------------------------------------------------------------------------
+# Opening errors, in the copy deck's words
+# ----------------------------------------------------------------------------
+PLATFORM_NAMES = {"sleeper": "Sleeper", "espn": "ESPN"}
+
+
+def friendly_error(exc: Exception, spec: "LeagueSpec", public_mode: bool) -> str:
+    """What a visitor reads when a league can't be opened. Public mode never mentions ESPN cookies."""
+    from platforms.espn.client import EspnAccessError, EspnLeagueIdError, EspnSeasonError
+    from platforms.sleeper.adapter import LeagueNotFound, SeveralLeagues
+    if isinstance(exc, LeagueNotFound):
+        return (f'We couldn\'t find a Sleeper user or league called "{exc.league}" in {exc.season}. Check the '
+                "spelling, or paste the league ID from your league's web address (sleeper.com/leagues/⟨ID⟩).")
+    if isinstance(exc, SeveralLeagues):
+        listing = ", ".join(f"{l['name']} · {l['league_id']}" for l in exc.leagues)
+        return (f"{exc.user} is in {len(exc.leagues)} Sleeper leagues in {exc.season}. "
+                f"Enter the ID of the one you want: {listing}")
+    if isinstance(exc, EspnAccessError) and exc.status in (401, 403):
+        if not public_mode:
+            return str(exc)
+        return (f"ESPN league {spec.league} is private. This site can open public ESPN leagues only. "
+                "A league manager can make it public in ESPN's league settings.")
+    if isinstance(exc, EspnAccessError) and exc.status == 404:
+        return (f"We couldn't find ESPN league {spec.league} for {spec.season}. Check the number after leagueId= "
+                "in your league's web address, and the season.")
+    if isinstance(exc, EspnLeagueIdError):
+        return "ESPN league IDs are numbers: copy the number after leagueId= in your league's web address."
+    if isinstance(exc, EspnSeasonError):
+        return "ESPN seasons before 2018 can't be opened here. Pick 2018 or later."
+    return (f"{PLATFORM_NAMES.get(spec.platform, spec.platform)} didn't respond. "
+            "Your leagues are still saved in this page's address; try again in a minute.")

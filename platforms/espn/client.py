@@ -27,7 +27,18 @@ DROP_KEYS = {"rankings", "outlooks", "seasonOutlook", "draftRanksByRankType", "p
 
 
 class EspnAccessError(RuntimeError):
-    pass
+    """ESPN refused (status 401/403: private league) or didn't find (404) the league."""
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
+
+
+class EspnLeagueIdError(ValueError):
+    """The league given isn't a numeric ESPN league id."""
+
+
+class EspnSeasonError(ValueError):
+    """Seasons before 2018 use an endpoint this app doesn't support."""
 
 
 def _trim(obj: Any, week: int | None = None) -> Any:
@@ -64,7 +75,7 @@ class EspnClient:
 
     def _league_url(self, lid: str, season: str) -> str:
         if int(season) < 2018:
-            raise ValueError("ESPN seasons before 2018 use a different (leagueHistory) endpoint; not supported.")
+            raise EspnSeasonError("ESPN seasons before 2018 use a different (leagueHistory) endpoint; not supported.")
         return f"{config.ESPN_BASE}/seasons/{season}/segments/0/leagues/{lid}"
 
     def _get(self, url, key, *, ttl=None, final=False, params=None, headers=None, transform=None):
@@ -75,9 +86,10 @@ class EspnClient:
             if e.status in (401, 403):
                 raise EspnAccessError(
                     "ESPN refused access: the league is private. Set ESPN_S2 and ESPN_SWID "
-                    "(cookies from a logged-in browser) or create .secrets/espn.json.") from e
+                    "(cookies from a logged-in browser) or create .secrets/espn.json.", status=e.status) from e
             if e.status == 404:
-                raise EspnAccessError(f"ESPN league not found ({url}). Check the league id and season.") from e
+                raise EspnAccessError(f"ESPN league not found ({url}). Check the league id and season.",
+                                      status=404) from e
             raise
 
     # --- global ---

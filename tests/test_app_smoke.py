@@ -253,3 +253,40 @@ def test_try_again_clears_failure(monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["failed"] == {}
     assert not any("Couldn't reload" in w.value for w in at.warning)
+
+
+def test_several_leagues_shows_picker(monkeypatch):
+    from platforms.sleeper.adapter import SeveralLeagues
+    from ui import deploy
+    calls = []
+
+    def fake(spec, refresh=False):
+        calls.append(spec.league)
+        raise SeveralLeagues("davidt0ng", "2026", [{"league_id": "11", "name": "Yards of Fun", "teams": 16},
+                                                   {"league_id": "22", "name": "Work League", "teams": 12}])
+    monkeypatch.setattr(deploy, "run_ingest", fake)
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=60)
+    at.run()
+    next(t for t in at.text_input if t.key == "open_main_l").input("davidt0ng")
+    next(b for b in at.button if b.label == "Open league").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("davidt0ng is in 2 Sleeper leagues in 2026. Which one?" in m.value for m in at.markdown)
+    pick = next(s for s in at.selectbox if s.label == "League")
+    assert list(pick.options) == ["Yards of Fun · 11", "Work League · 22"]
+    pick.select("22").run()
+    next(b for b in at.button if b.key == "choose_league_open").click().run()
+    assert calls[-1] == "22"
+
+
+def test_open_error_is_plain_language(monkeypatch):
+    from platforms.sleeper.adapter import LeagueNotFound
+    from ui import deploy
+
+    def fake(spec, refresh=False):
+        raise LeagueNotFound(spec.league, spec.season)
+    monkeypatch.setattr(deploy, "run_ingest", fake)
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=60)
+    at.run()
+    next(t for t in at.text_input if t.key == "open_main_l").input("davidtong")
+    next(b for b in at.button if b.label == "Open league").click().run()
+    assert any('We couldn\'t find a Sleeper user or league called "davidtong"' in e.value for e in at.error)
