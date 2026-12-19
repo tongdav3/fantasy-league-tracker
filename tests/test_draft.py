@@ -69,3 +69,39 @@ def test_no_adp_falls_back_to_league_draft_order():
                        STARTERS, num_teams=2).set_index("player_id")
     # Without ADP, only players actually taken within the next round (picks 2-3) count at pick 1.
     assert g.loc["rbA", "best_alt"] in {"rbB", "wrA"}
+
+
+# ---------------------------------------------------------------- owner's 2026-12-19 rules
+def _sixteen(love_taken_at, love_adp=130.0):
+    players = pd.DataFrame({"player_id": ["me", "love", "x"], "full_name": ["Me", "Love", "X"],
+                            "position": ["RB", "QB", "WR"]})
+    draft = pd.DataFrame({"round": [8, 13], "pick_no": [127, love_taken_at], "draft_slot": [15, 9],
+                          "team_id": [1, 2], "player_id": ["me", "love"], "is_keeper": False, "amount": None})
+    points = pd.Series({"me": 50.0, "love": 260.0, "x": 10.0})
+    adp = pd.DataFrame({"player_id": ["me", "love", "x"], "adp": [127.0, love_adp, 300.0], "source": "test"})
+    return dr.grade_picks(draft, points, players, adp, {"QB": 1.0, "RB": 1.0, "WR": 1.0}, num_teams=16) \
+        .set_index("player_id")
+
+
+def test_alternative_needs_league_agreement():
+    assert _sixteen(love_taken_at=201).loc["me", "best_alt"] != "love"   # league waited until 201
+    assert _sixteen(love_taken_at=140).loc["me", "best_alt"] == "love"   # within a round of 127
+
+
+def test_alternative_adp_half_round():
+    assert _sixteen(love_taken_at=140, love_adp=136.0).loc["me", "best_alt"] != "love"   # 127 + 8 = 135
+
+
+def test_no_adp_branch_unchanged():
+    g2 = dr.grade_picks(DRAFT, POINTS, PLAYERS, ADP.iloc[0:0], STARTERS, num_teams=2).set_index("player_id")
+    assert g2.loc["rbA", "best_alt"] == "rbB"        # taken at 2, within the next round of pick 1
+
+
+def test_round_weights(g):
+    # 2 rounds. rbA: round 1, vop -200 -> bust_score -200 (weight 2/2), steal_score 0.
+    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-200.0, 0.0)
+    # wrB: round 2, vop 30 - 90 = -60 -> bust_score -60 x 1/2 = -30.
+    assert g.loc["wrB", "bust_score"] == -30.0
+    # wrA: round 2, vop 120 - 120 = 0; rbB: round 1, vop 0.
+    rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
+    assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [50.0, 100.0]

@@ -34,12 +34,18 @@ score the most.
 **Points above replacement (PAR).** Points minus the replacement level at the position: the
 points of the first player outside the starter range there. It puts positions on one scale.
 
-**What else was there ("within reason").** At each pick: players still on the board (taken later
-in this draft, or never drafted) whose pre-season ADP was no later than one round after the pick.
+**What else was there ("within reason").** At each pick: players still on the board whose
+pre-season ADP was no later than half a round after the pick and, if your league drafted them,
+who went within one round after the pick. So a player your league let fall much further doesn't
+count as a realistic option at that pick.
 ADP comes from Sleeper's ADP, or ESPN's pre-season draft rankings. K/DEF without an ADP are
 reachable only for K/DEF picks. The best alternative is the reachable player with the most PAR.
 *Points missed* = his PAR − the pick's PAR (never below 0). This is hindsight, so every team
 misses plenty.
+
+**Biggest steals and busts.** Ranked by points over or under par, weighted by draft capital: a
+bust counts fully in round 1 and 1/(rounds) in the last round; a steal the reverse. A last-round
+flier who scores nothing barely registers; a late pick who booms ranks high.
 """
 
 VERDICT_ORDER = ["Hit", "Fair", "Bust"]
@@ -106,7 +112,7 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     c[0].metric("Best draft (points over par)", labels.get(best.name), f"{best.vop:+.0f} pts", delta_color="off", delta_arrow="off")
     c[1].metric("League hit rate", f"{(g.verdict == 'Hit').mean():.0%}")
     c[2].metric("League bust rate", f"{(g.verdict == 'Bust').mean():.0%}")
-    steal = g.loc[g.vop.idxmax()]
+    steal = g.loc[g.steal_score.idxmax()]
     c[3].metric("Biggest steal", steal.player, f"Round {steal['round']} · {steal.vop:.0f} points over par", delta_color="off", delta_arrow="off")
 
     st.subheader("Every pick: season points vs. draft slot")
@@ -144,16 +150,18 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     c1, c2 = st.columns(2)
     cols = ["round", "pick_no", "player", "team", "drafted", "finished", "vop"]
     ren = {"round": "Rd", "pick_no": "Pick", "player": "Player", "team": "Team", "drafted": "As",
-           "finished": "Finish", "vop": "+/- par"}
-    cfg = {"+/- par": st.column_config.NumberColumn(format="%+.0f")}
+           "finished": "Finish", "vop": "+/- par", "steal_score": "Weighted", "bust_score": "Weighted"}
+    cfg = {"+/- par": st.column_config.NumberColumn(format="%+.0f"),
+           "Weighted": st.column_config.NumberColumn(format="%+.0f", help="+/- par weighted by round")}
     with c1:
         st.markdown("**Biggest steals**")
-        st.dataframe(g.nlargest(10, "vop")[cols].rename(columns=ren), hide_index=True, use_container_width=True,
-                     height=table_height(10), column_config=cfg)
+        st.dataframe(g.nlargest(10, "steal_score")[cols + ["steal_score"]].rename(columns=ren), hide_index=True,
+                     use_container_width=True, height=table_height(10), column_config=cfg)
     with c2:
         st.markdown("**Biggest busts**")
-        st.dataframe(g.nsmallest(10, "vop")[cols].rename(columns=ren), hide_index=True, use_container_width=True,
-                     height=table_height(10), column_config=cfg)
+        st.dataframe(g.nsmallest(10, "bust_score")[cols + ["bust_score"]].rename(columns=ren), hide_index=True,
+                     use_container_width=True, height=table_height(10), column_config=cfg)
+    st.caption("Ranked by +/- par weighted by draft capital: early busts and late steals count most.")
 
 
 def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
@@ -185,8 +193,8 @@ def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
                    "+/- par": st.column_config.NumberColumn(format="%+.0f"),
                    "Missed": st.column_config.NumberColumn(format="%.0f"),
                    "Rd": st.column_config.NumberColumn(width="small")})
-    st.caption("Best available = the most points above replacement among players whose ADP was within a round of the "
-               "pick and who were still on the board. Missed = how many more points above replacement he gave.")
+    st.caption("Best available = the most points above replacement among players still on the board whose ADP was "
+               "within half a round after the pick and, if your league took them, who went within a round of it. Missed = how many more points above replacement he gave.")
 
     with st.expander("Top 3 alternatives at each pick"):
         rows = []

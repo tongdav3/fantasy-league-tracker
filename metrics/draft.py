@@ -19,9 +19,9 @@ Definitions (shown in the UI):
   player's position = the points of the first finisher outside the league's
   starter range there. It makes positions comparable (a QB's raw points are
   inflated by the QB replacement level, which every team can get for free).
-- Alternatives "within reason": at each pick, players still on the board (taken
-  later in this draft, or never drafted) whose ADP was no later than one round
-  after the pick (pick + teams). ADP is the platform's pre-season ADP (Sleeper)
+- Alternatives "within reason": at each pick, players still on the board whose
+  ADP was no later than half a round after the pick (pick + teams/2) and, if this
+  league drafted them, who went within one round after it (taken <= pick + teams). ADP is the platform's pre-season ADP (Sleeper)
   or pre-season draft rank (ESPN). Players without an ADP (mostly K/DEF) count
   as reachable only for K/DEF picks. The best alternative is the reachable
   player with the most PAR; points missed = his PAR minus the pick's PAR
@@ -73,7 +73,18 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
     repl = replacement_points(fin, starters_per_pos, num_teams)
     d["par_points"] = d.points - d.position.map(repl).fillna(0.0)
     d = d.join(adp.set_index("player_id").adp, on="player_id")
+    d = capital_scores(d, rounds=int(d["round"].max()) if len(d) else 1)
     return add_alternatives(d, points, players, adp, num_teams, repl)
+
+
+def capital_scores(d: pd.DataFrame, rounds: int) -> pd.DataFrame:
+    """Steal and bust scores weighted by draft capital: an early bust and a late steal count most.
+    bust_score = min(vop, 0) x (rounds - round + 1) / rounds; steal_score = max(vop, 0) x round / rounds."""
+    rounds = max(int(rounds), 1)
+    d = d.copy()
+    d["bust_score"] = d.vop.clip(upper=0) * (rounds - d["round"] + 1) / rounds
+    d["steal_score"] = d.vop.clip(lower=0) * d["round"] / rounds
+    return d
 
 
 def replacement_points(fin: pd.DataFrame, starters_per_pos: dict[str, float], num_teams: int) -> dict[str, float]:
@@ -102,7 +113,10 @@ def add_alternatives(d: pd.DataFrame, points: pd.Series, players: pd.DataFrame, 
         avail = pool[(pool.taken_at.isna()) | (pool.taken_at > r.pick_no)]
         avail = avail[avail.index != r.player_id]
         if has_adp:
-            reach = avail.adp <= r.pick_no + num_teams
+            # realistic, not hindsight: the market expected him within half a round, and if this league
+            # drafted him, it did so within a round of this pick
+            reach = (avail.adp <= r.pick_no + num_teams / 2) & (
+                avail.taken_at.isna() | (avail.taken_at <= r.pick_no + num_teams))
             if r.position in ("K", "DEF"):
                 reach |= avail.adp.isna() & avail.position.isin(["K", "DEF"])
         else:   # no ADP at all: the league's own draft is the market (taken within the next round)
