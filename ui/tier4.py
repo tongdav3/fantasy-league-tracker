@@ -273,5 +273,4 @@ def history_tab(meta: dict) -> None:
         color=alt.condition(f"abs(datum.net) >= {lim * 0.6}", alt.value(P.cell_text_strong), alt.value(P.cell_text)))
     st.altair_chart(chart((cells + text).properties(height=alt.Step(30), width=alt.Step(46))),
                     use_container_width=False)
-    st.caption(f"<span style='color:{P.ink2}'>Read across a row: that manager's record against each opponent.</span>",
-               unsafe_allow_html=True)
+    st.caption("Read across a row: that manager's record against each opponent.")

@@ -94,7 +94,8 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
 
 def verdict_scale():
-    return alt.Scale(domain=VERDICT_ORDER, range=[P.pos, P.muted, P.neg])
+    # Fair is #8a8a8a in both themes: P.muted fails 3:1 against the surface (accessibility audit)
+    return alt.Scale(domain=VERDICT_ORDER, range=[P.pos, "#8a8a8a", P.neg])
 
 
 # ----------------------------------------------------------------------------
@@ -102,21 +103,29 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     ts_ = r["teams"].copy()
     best = ts_.iloc[0]
     c = st.columns(4)
-    c[0].metric("Best draft (points over par)", labels.get(best.name), f"{best.vop:+.0f} pts", delta_color="off")
+    c[0].metric("Best draft (points over par)", labels.get(best.name), f"{best.vop:+.0f} pts", delta_color="off", delta_arrow="off")
     c[1].metric("League hit rate", f"{(g.verdict == 'Hit').mean():.0%}")
     c[2].metric("League bust rate", f"{(g.verdict == 'Bust').mean():.0%}")
     steal = g.loc[g.vop.idxmax()]
-    c[3].metric("Biggest steal", steal.player, f"Round {steal['round']} · {steal.vop:.0f} points over par", delta_color="off")
+    c[3].metric("Biggest steal", steal.player, f"Round {steal['round']} · {steal.vop:.0f} points over par", delta_color="off", delta_arrow="off")
 
     st.subheader("Every pick: season points vs. draft slot")
-    pts = alt.Chart(g).mark_circle(size=70, opacity=0.9, stroke=P.surface, strokeWidth=1).encode(
+    pts = alt.Chart(g).mark_point(size=70, opacity=0.9, filled=True, stroke=P.surface, strokeWidth=1).encode(
         x=alt.X("pick_no:Q", title="Overall pick"), y=alt.Y("points:Q", title="Season points"),
         color=alt.Color("verdict:N", scale=verdict_scale(), legend=alt.Legend(title=None, orient="top")),
+        shape=alt.Shape("verdict:N", scale=alt.Scale(domain=VERDICT_ORDER, range=["circle", "square", "triangle-up"]),
+                        legend=alt.Legend(title=None, orient="top")),
         tooltip=[alt.Tooltip("pick_no:Q", title="Pick"), alt.Tooltip("player:N", title="Player"),
                  alt.Tooltip("team:N", title="Drafted by"), alt.Tooltip("drafted:N", title="Drafted as"),
                  alt.Tooltip("finished:N", title="Finished as"), alt.Tooltip("points:Q", format=".1f", title="Points"),
                  alt.Tooltip("vop:Q", format="+.1f", title="+/- par"), alt.Tooltip("verdict:N", title="Verdict")])
     st.altair_chart(chart(pts.properties(height=360)), use_container_width=True)
+    with st.expander("Table view"):
+        st.dataframe(g.sort_values("pick_no")[["pick_no", "player", "team", "points", "verdict"]]
+                     .rename(columns={"pick_no": "Pick", "player": "Player", "team": "Team",
+                                      "points": "Season points", "verdict": "Verdict"}),
+                     hide_index=True, use_container_width=True,
+                     column_config={"Season points": st.column_config.NumberColumn(format="%.1f")})
 
     st.subheader("Draft rankings by team")
     ts_["Team"] = ts_.index.map(labels)
@@ -205,6 +214,10 @@ def rounds(g: pd.DataFrame, r: dict, name) -> None:
                  alt.Tooltip("n:Q", title="Picks")]).transform_calculate(
         vorder=f"indexof({VERDICT_ORDER}, datum.verdict)")
     st.altair_chart(chart(bars.properties(height=280)), use_container_width=True)
+    with st.expander("Table view (picks by verdict)"):
+        st.dataframe(long.pivot_table(index="round", columns="verdict", values="n", fill_value=0)
+                     .reindex(columns=VERDICT_ORDER, fill_value=0).rename_axis("Round").reset_index(),
+                     hide_index=True, use_container_width=True)
     rs["hit_rate"], rs["bust_rate"] = rs.hit_rate * 100, rs.bust_rate * 100
     rs["Best pick"] = rs.best_pick.map(name)
     rs["Worst pick"] = rs.worst_pick.map(name)
@@ -233,6 +246,9 @@ def rates(g: pd.DataFrame) -> None:
                      alt.Tooltip("share:Q", format=".0%", title="Share"), alt.Tooltip("picks:Q", title="Picks")]
         ).transform_calculate(vorder=f"indexof({VERDICT_ORDER}, datum.verdict)")
         st.altair_chart(chart(c.properties(height=alt.Step(28))), use_container_width=True)
+        with st.expander(f"Table view ({title.lower()})"):
+            st.dataframe(df.reset_index()[[key, "picks", *VERDICT_ORDER]], hide_index=True, use_container_width=True,
+                         column_config={v: st.column_config.NumberColumn(format="percent") for v in VERDICT_ORDER})
 
     c1, c2 = st.columns(2)
     with c1:

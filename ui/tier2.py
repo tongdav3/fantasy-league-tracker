@@ -107,11 +107,11 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     s.insert(0, "team", s.index.map(labels))
     c = st.columns(3)
     best, worst = s.iloc[0], s.iloc[-1]
-    c[0].metric("Most efficient", best.team, f"{best.efficiency:.1%} of optimal", delta_color="off")
-    c[1].metric("Least efficient", worst.team, f"{worst.efficiency:.1%} of optimal", delta_color="off")
+    c[0].metric("Most efficient", best.team, f"{best.efficiency:.1%} of optimal", delta_color="off", delta_arrow="off")
+    c[1].metric("Least efficient", worst.team, f"{worst.efficiency:.1%} of optimal", delta_color="off", delta_arrow="off")
     flips = s.sort_values("losses_optimal_would_win", ascending=False).iloc[0]
     c[2].metric("Most losses the bench would have won", flips.team,
-                f"{int(flips.losses_optimal_would_win)} losses", delta_color="off")
+                f"{int(flips.losses_optimal_would_win)} losses", delta_color="off", delta_arrow="off")
 
     st.subheader("Season efficiency: actual ÷ optimal starting points")
     lo = max(0.0, float(s.efficiency.min()) - 0.03)
@@ -308,7 +308,7 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
     m[1].metric("Optimal", f"{e.optimal:.2f}")
     m[2].metric("Left on bench", f"{e.bench_left:.2f}")
     m[3].metric("Result", f"{e.result} vs {e.opp_points:.2f}",
-                "optimal would have won" if e.optimal_would_win else None, delta_color="off")
+                "optimal would have won" if e.optimal_would_win else None, delta_color="off", delta_arrow="off")
     act = tables["lineups"][(tables["lineups"].week == week) & (tables["lineups"].team_id == tid)]
     opt = r["opt"][(r["opt"].week == week) & (r["opt"].team_id == tid)]
     side = pd.DataFrame({"Slot": act.slot.values, "Started": act.player_id.map(name).values,
@@ -330,5 +330,5 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
                                           reg.benched_points, reg.points_lost)))
     else:
         st.markdown("**Regret swaps:** none. This was the optimal lineup.")
-    st.caption(f"<span style='color:{P.ink2}'>Optimal lineup slots are filled independently, so a player may "
-               "appear in a different slot than the one he started in.</span>", unsafe_allow_html=True)
+    st.caption("Optimal lineup slots are filled independently, so a player may "
+               "appear in a different slot than the one he started in.")

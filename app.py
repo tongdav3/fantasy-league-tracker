@@ -16,7 +16,7 @@ from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import DEFAULT_SETTINGS, league_caption, load_league, settings_note
+from ui.common import DEFAULT_SETTINGS, league_caption, load_league, settings_note, theme_mode
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -451,4 +451,8 @@ PAGES = {
     "moves": st.Page(league_page(tier3), title="Trades & moves", icon=":material/swap_horiz:", url_path="moves"),
     "odds": st.Page(league_page(tier4), title="Odds & history", icon=":material/insights:", url_path="odds"),
 }
+# Visible keyboard focus on the top navigation (Streamlit 1.68 draws none); CSS only, no JavaScript.
+_focus = {"light": "#2d5bd7", "dark": "#3f6be0"}[theme_mode()]
+st.html(f'<style>[data-testid="stTopNavLink"]:focus-visible {{ outline: 2px solid {_focus}; '
+        f'outline-offset: 2px; border-radius: 6px; }}</style>')
 st.navigation(list(PAGES.values()), position="top").run()

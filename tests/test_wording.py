@@ -22,7 +22,7 @@ def page_text(at) -> str:
     parts += [e.label for e in at.expander]
     for w in [*at.selectbox, *at.number_input, *at.multiselect, *at.slider, *at.select_slider]:
         parts += [w.label, w.help or ""]
-    parts += [str(c.proto) for c in at.get("arrow_vega_lite_chart")]
+    parts += [str(c.proto) for c in at.get("vega_lite_chart")]
     return "\n".join(parts)
 
 

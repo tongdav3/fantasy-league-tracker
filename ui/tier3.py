@@ -353,11 +353,11 @@ def values_tab(r: dict, tables: dict, labels: dict, name, meta: dict) -> None:
     if a or b:
         res = vl.compare_sides(vals, a, b)
         m = st.columns(3)
-        m[0].metric("Side A gives", f"{res['a_value']:.0f}", f"{res['a_vor']:.0f} over replacement", delta_color="off")
-        m[1].metric("Side B gives", f"{res['b_value']:.0f}", f"{res['b_vor']:.0f} over replacement", delta_color="off")
+        m[0].metric("Side A gives", f"{res['a_value']:.0f}", f"{res['a_vor']:.0f} over replacement", delta_color="off", delta_arrow="off")
+        m[1].metric("Side B gives", f"{res['b_value']:.0f}", f"{res['b_vor']:.0f} over replacement", delta_color="off", delta_arrow="off")
         m[2].metric("Difference (A − B)", f"{res['diff']:+.0f}",
                     "even" if abs(res["diff"]) <= 0.1 * max(res["a_value"], res["b_value"], 1) else
-                    ("A gives more" if res["diff"] > 0 else "B gives more"), delta_color="off")
+                    ("A gives more" if res["diff"] > 0 else "B gives more"), delta_color="off", delta_arrow="off")
         if res["unvalued"]:
             st.caption("No FantasyCalc value (counted as 0): " + ", ".join(name(p) for p in res["unvalued"]))
 

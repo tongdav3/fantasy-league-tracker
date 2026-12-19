@@ -96,7 +96,7 @@ def standings_tab(s: pd.DataFrame) -> None:
     c[0].metric("Luckiest team", luckiest.team, f"{luckiest.luck:+.2f} wins vs. all-play")
     c[1].metric("Unluckiest team", unluckiest.team, f"{unluckiest.luck:+.2f} wins vs. all-play")
     best_ap = s.loc[s.ap_win_pct.idxmax()]
-    c[2].metric("Best all-play", best_ap.team, f"{best_ap.ap_win_pct:.1%} all-play win%", delta_color="off")
+    c[2].metric("Best all-play", best_ap.team, f"{best_ap.ap_win_pct:.1%} all-play win%", delta_color="off", delta_arrow="off")
 
     st.subheader("Luck: actual wins minus all-play expected wins")
     d = s.assign(actual=s.W + 0.5 * s["T"])[["team", "record", "all_play", "expected_wins", "actual", "luck"]]
@@ -281,8 +281,8 @@ def awards_tab(g: pd.DataFrame, labels: dict) -> None:
     cur = aw[aw.week == wk]
     cols = st.columns(len(cur))
     for col, r in zip(cols, cur.itertuples()):
-        col.markdown(f"**{r.award}**  \n{r.Team}  \n<span style='color:{P.ink2}'>{r.detail}"
-                     + (f" vs {r.Opponent}" if r.Opponent else "") + "</span>", unsafe_allow_html=True)
+        col.markdown(f"**{r.award}**  \n{r.Team}")
+        col.caption(f"{r.detail}" + (f" vs {r.Opponent}" if r.Opponent else ""))
     st.subheader("Season award counts")
     counts = aw.pivot_table(index="Team", columns="award", values="week", aggfunc="count", fill_value=0)
     st.dataframe(counts.sort_values("Top score", ascending=False) if "Top score" in counts else counts,
