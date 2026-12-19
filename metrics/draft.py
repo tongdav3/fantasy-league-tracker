@@ -62,7 +62,10 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
     by_pos = {p: g.sort_values("points", ascending=False).points.tolist() for p, g in fin.groupby("position")}
     d["par"] = [by_pos.get(p, [])[k - 1] if k - 1 < len(by_pos.get(p, [])) else 0.0
                 for p, k in zip(d.position, d.drafted_as)]
-    d["vop"] = d.points - d.par
+    repl = replacement_points(fin, starters_per_pos, num_teams)
+    r_ = d.position.map(repl).fillna(0.0)
+    # +/- par above replacement only (owner, 2026-12-19): points below the waiver level are all worth ~nothing
+    d["vop"] = (d.points - r_).clip(lower=0) - (d.par - r_).clip(lower=0)
     worst = len(fin) + 1
     fa = d.finished_as.fillna(worst)
     starter_range = d.position.map(lambda p: starters_per_pos.get(p, num_teams))
@@ -70,11 +73,15 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
                             np.where((fa > 2 * d.drafted_as) & (fa > starter_range), "Bust", "Fair"))
     if started is not None:
         d["started_for_drafter"] = [started.get((t, p), 0.0) for t, p in zip(d.team_id, d.player_id)]
-    repl = replacement_points(fin, starters_per_pos, num_teams)
     d["par_points"] = d.points - d.position.map(repl).fillna(0.0)
     d = d.join(adp.set_index("player_id").adp, on="player_id")
     d = capital_scores(d, rounds=int(d["round"].max()) if len(d) else 1)
     return add_alternatives(d, points, players, adp, num_teams, repl)
+
+
+def above_replacement_diff(points: float, par: float, repl: float) -> float:
+    """+/- par measured above replacement: max(points - repl, 0) - max(par - repl, 0)."""
+    return max(points - repl, 0.0) - max(par - repl, 0.0)
 
 
 def capital_scores(d: pd.DataFrame, rounds: int) -> pd.DataFrame:

@@ -194,3 +194,8 @@
 - Decided by: Owner
 - Why: A floored player is one row: the higher of his points or the waiver pickup's points over the same weeks, shown week by week (the pickup's weekly 0.75 × baseline), not his points plus a lump-sum top-up in the last week. Draft weights were too aggressive: weight = 0.5 + 0.5 × the plain round weight, so a last-round bust or a first-round steal counts about half rather than about 1/15.
 - Rests on: owner's feedback with a screenshot of the Lloyd/Ferguson trade, 2026-12-19.
+
+## 2026-12-19 · Draft +/- par measured above replacement; net from trades per team
+- Decided by: Owner
+- Why: Below the replacement level (the first non-starter at the position) every finish is waiver-level, so +/- par = max(points − replacement, 0) − max(par − replacement, 0). A drafted-WR70 who finished WR188 now shows 0 instead of −70.7, while a WR20 who finished WR30 keeps its −27.1. Hit/Fair/Bust labels (rank-based) are unchanged. The Trade inspector adds a per-team "Net from trades" table: trades, won, lost and net points (the sum of each trade's margin).
+- Rests on: owner's question and answer, 2026-12-19.

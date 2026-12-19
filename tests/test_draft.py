@@ -28,7 +28,10 @@ def g():
 def test_drafted_as_finished_as_and_par(g):
     # RB finish order: rbFA 300, rbB 200, rbC 150, rbA 100, rbD 10
     assert (g.loc["rbA", "drafted_as"], g.loc["rbA", "finished_as"]) == (1, 4)
-    assert g.loc["rbA", "par"] == 300.0 and g.loc["rbA", "vop"] == -200.0   # par = the RB1 finisher
+    assert g.loc["rbA", "par"] == 300.0                                       # par = the RB1 finisher
+    # +/- par counts only above replacement (owner, 2026-12-19). RB replacement = 150 (3rd RB finisher):
+    # rbA max(100-150, 0) - max(300-150, 0) = -150.
+    assert g.loc["rbA", "vop"] == -150.0
     assert (g.loc["rbB", "drafted_as"], g.loc["rbB", "finished_as"], g.loc["rbB", "par"]) == (2, 2, 200.0)
     # WR finish order: wrA 120, wrFA 90, wrB 30
     assert (g.loc["wrA", "drafted_as"], g.loc["wrA", "finished_as"]) == (1, 1)
@@ -99,10 +102,10 @@ def test_no_adp_branch_unchanged():
 
 def test_round_weights(g):
     # Owner, 2026-12-19: half as aggressive -> weight = 0.5 + 0.5 x the round weight.
-    # 2 rounds. rbA: round 1, vop -200 -> bust weight 1 -> -200.
-    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-200.0, 0.0)
-    # wrB: round 2, vop -60 -> bust weight 0.5 + 0.5 x 1/2 = 0.75 -> -45.
-    assert g.loc["wrB", "bust_score"] == -45.0
+    # 2 rounds. rbA: round 1, vop -150 -> bust weight 1 -> -150.
+    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-150.0, 0.0)
+    # wrB: 30 pts, par 90, WR replacement 90: both at or below replacement -> vop 0 -> no bust score.
+    assert g.loc["wrB", "bust_score"] == 0.0
     rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
     assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [75.0, 100.0]
 
@@ -126,3 +129,10 @@ def test_team_summary_uses_weighted_best_and_worst():
     t = dr.team_summary(dr.capital_scores(rows, rounds=15))
     assert t.loc[1, "worst_pick"] == "early"      # -60 x 0.967 = -58 beats -100 x 0.533 = -53.3
     assert t.loc[1, "best_pick"] == "late_boom"
+
+
+def test_par_below_replacement_counts_as_zero():
+    # Both waiver-level (below a 96.4 replacement): a WR70 -> WR188 slide is 0, a WR20 -> WR30 slide is not.
+    assert dr.above_replacement_diff(points=4.2, par=74.9, repl=96.4) == 0.0
+    assert dr.above_replacement_diff(points=137.1, par=164.2, repl=96.4) == pytest.approx(-27.1)
+    assert dr.above_replacement_diff(points=120.0, par=50.0, repl=96.4) == pytest.approx(23.6)

@@ -440,3 +440,11 @@ def test_analyzer_restricts_to_team():
     names = tables["teams"].set_index("team_id").team_name
     tid = int(names[names == choice].index[0])
     assert len(gives.options) == int((ros.team_id == tid).sum())
+
+
+@needs_sleeper
+def test_inspector_shows_net_from_trades():
+    at = AppTest.from_function(_render_page, args=(SLEEPER.label, "moves"), default_timeout=120)
+    at.run()
+    assert "Net from trades" in [s.value for s in at.subheader]
+    assert any("Net points" in list(df.value.columns) for df in at.dataframe)

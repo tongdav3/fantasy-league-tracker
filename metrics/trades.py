@@ -203,6 +203,18 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
     return sides, pd.DataFrame(detail)
 
 
+def net_by_team(sides: pd.DataFrame) -> pd.DataFrame:
+    """Per team, over scored trades: trades, won, lost, and net points (sum of its margins: what it got
+    minus what it gave, in post-trade points with the waiver floor and fills)."""
+    s = sides[sides.note == ""] if len(sides) else sides
+    if s.empty:
+        return pd.DataFrame(columns=["team_id", "trades", "won", "lost", "net"])
+    lost = s.groupby("transaction_id").won.transform("any") & ~s.won
+    out = s.assign(lost=lost).groupby("team_id").agg(trades=("transaction_id", "nunique"), won=("won", "sum"),
+                                                     lost=("lost", "sum"), net=("margin", "sum"))
+    return out.astype({"won": int, "lost": int}).reset_index().sort_values("net", ascending=False)
+
+
 def paper_vs_reality(sides: pd.DataFrame, transactions: pd.DataFrame, values_for) -> pd.DataFrame:
     """values_for(date) -> (values DataFrame, label). Adds paper value per side."""
     if sides.empty:

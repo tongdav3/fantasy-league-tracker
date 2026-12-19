@@ -20,7 +20,10 @@ the player was on.
 
 **Par and +/- par.** Par is what the player who *finished* at the drafted-as rank scored (the
 RB7 finisher's points, for the 7th RB taken): what that pick would have returned in a perfect
-hindsight draft. +/- par = points − par. Because no draft is perfect, most picks land below
+hindsight draft. +/- par is measured **above replacement**: (points − replacement) − (par −
+replacement), each floored at 0. Points below the replacement level (the first non-starter at the
+position) all count as waiver-level, so a pick drafted as WR70 who finishes WR188 scores 0, while a
+WR20 who finishes WR30 loses the real gap. Because no draft is perfect, most picks land below
 par. The comparison is within a position, so late QBs don't look like steals just because QBs
 score the most.
 

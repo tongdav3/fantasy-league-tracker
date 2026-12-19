@@ -262,3 +262,10 @@ def test_side_totals_three_sides():
     assert [o["value"] for o in out] == [100.0, 350.0, 0.0]
     assert [o["vor"] for o in out] == [10.0, 200.0, 0.0]
     assert out[2]["unvalued"] == ["nobody"]
+
+
+def test_net_from_trades_by_team():
+    sides, _ = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
+    n = tr.net_by_team(sides).set_index("team_id")
+    assert (n.loc[1, "trades"], n.loc[1, "won"], n.loc[1, "lost"], n.loc[1, "net"]) == (1, 1, 0, 20.0)
+    assert (n.loc[2, "won"], n.loc[2, "lost"], n.loc[2, "net"]) == (0, 1, -20.0)   # picks-only t2 not scored

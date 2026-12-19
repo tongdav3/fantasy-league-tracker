@@ -290,6 +290,15 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     if sides is None or len(sides) == 0 or det.empty:
         st.info("No scored trades.")
         return
+    st.subheader("Net from trades")
+    st.caption("Per team, over every scored trade: points received minus points given after each trade "
+               "(with the waiver floor and empty-slot fills). Hindsight, not a measure of trade skill.")
+    net = tr.net_by_team(sides)
+    net.insert(0, "Team", net.team_id.map(labels))
+    st.dataframe(net.drop(columns="team_id").rename(columns={"trades": "Trades", "won": "Won", "lost": "Lost",
+                                                             "net": "Net points"}),
+                 hide_index=True, use_container_width=True, height=table_height(len(net)),
+                 column_config={"Net points": st.column_config.NumberColumn(format="%+.1f")})
     st.subheader("Trade inspector")
     st.caption("Every number behind one trade's impact, so you can check it by hand.")
     t = _trade_table(sides, labels, name)
