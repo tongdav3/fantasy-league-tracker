@@ -124,3 +124,9 @@
 - Why: Home is the live weekly view; once the platform moves to the next week, the coming matchup is the one to look at. Last week's verdicts stay one tap away on the Luck and Lineup rows.
 - Rejected: Holding last week's final result until kickoff.
 - Rests on: docs/design/states-fantasy-league-tracker.md.
+
+## 2026-12-19 · One CSS rule for keyboard focus on the top navigation
+- Decided by: Intent (default)
+- Why: Streamlit 1.68's top-nav links show no focus indicator (WCAG 2.4.7). A CSS rule through st.html fixes it without JavaScript, which keeps within the "Streamlit components only, no custom JavaScript" constraint.
+- Rejected: Leaving it, because keyboard users can't see which page link is focused.
+- Rests on: docs/design/accessibility-fantasy-league-tracker.md.
