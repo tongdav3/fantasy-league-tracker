@@ -61,7 +61,7 @@ def chart(c: alt.Chart) -> alt.Chart:
             .configure_view(strokeWidth=0)
             .configure_legend(labelColor=P.ink2, titleColor=P.ink2)
             .configure_title(color=P.ink)
-            .configure(font="system-ui, -apple-system, 'Segoe UI', sans-serif", background="transparent"))
+            .configure(font="Barlow, system-ui, -apple-system, 'Segoe UI', sans-serif", background="transparent"))
 
 
 @st.cache_data(show_spinner=False)

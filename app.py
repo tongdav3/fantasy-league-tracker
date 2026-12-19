@@ -15,9 +15,9 @@ from core import store
 from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
+from ui import site as site_css
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_options,
-                       theme_mode)
+from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_options)
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -408,6 +408,7 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
 
 
 def home() -> None:
+    site_css.page_accent("home")
     label = ss.get("selected")
     if not label or label not in my_leagues():
         welcome()
@@ -426,8 +427,9 @@ def home() -> None:
     matchup_home(label, meta, tables)
 
 
-def league_page(module):
+def league_page(module, page: str):
     def run() -> None:
+        site_css.page_accent(page)
         label = ss.get("selected")
         if not label or label not in my_leagues():
             st.info("Open a league first: use the form on the Home page or in the sidebar.")
@@ -450,14 +452,11 @@ def league_page(module):
 
 PAGES = {
     "home": st.Page(home, title="Home", icon=":material/home:", default=True, url_path="home"),
-    "scores": st.Page(league_page(tier1), title="Scores & luck", icon=":material/scoreboard:", url_path="scores"),
-    "lineups": st.Page(league_page(tier2), title="Lineups", icon=":material/groups:", url_path="lineups"),
-    "draft": st.Page(league_page(draft), title="Draft", icon=":material/format_list_numbered:", url_path="draft"),
-    "moves": st.Page(league_page(tier3), title="Trades & moves", icon=":material/swap_horiz:", url_path="moves"),
-    "odds": st.Page(league_page(tier4), title="Odds & history", icon=":material/insights:", url_path="odds"),
+    "scores": st.Page(league_page(tier1, "scores"), title="Scores & luck", icon=":material/scoreboard:", url_path="scores"),
+    "lineups": st.Page(league_page(tier2, "lineups"), title="Lineups", icon=":material/groups:", url_path="lineups"),
+    "draft": st.Page(league_page(draft, "draft"), title="Draft", icon=":material/format_list_numbered:", url_path="draft"),
+    "moves": st.Page(league_page(tier3, "moves"), title="Trades & moves", icon=":material/swap_horiz:", url_path="moves"),
+    "odds": st.Page(league_page(tier4, "odds"), title="Odds & history", icon=":material/insights:", url_path="odds"),
 }
-# Visible keyboard focus on the top navigation (Streamlit 1.68 draws none); CSS only, no JavaScript.
-_focus = {"light": "#2d5bd7", "dark": "#3f6be0"}[theme_mode()]
-st.html(f'<style>[data-testid="stTopNavLink"]:focus-visible {{ outline: 2px solid {_focus}; '
-        f'outline-offset: 2px; border-radius: 6px; }}</style>')
+site_css.inject()   # site-wide stylesheet and line colours (DESIGN.md); includes the nav focus ring
 st.navigation(list(PAGES.values()), position="top").run()

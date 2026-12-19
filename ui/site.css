@@ -1,0 +1,49 @@
+/* Site-wide departure board styling (DESIGN.md). Streamlit 1.68 test ids are pinned in ui/site.py TESTIDS.
+   Colours come from --fl-* variables that ui/site.py sets for the visitor's theme. CSS only. */
+[data-testid="stApp"] { font-feature-settings: "tnum" 1; }
+
+/* Top navigation: a line-colour dot per page instead of an icon; the current page underlined in its colour. */
+[data-testid="stTopNavLink"] { font-weight: 500; border-bottom: 3px solid transparent; border-radius: 0;
+  transition: color .15s; }
+[data-testid="stTopNavLink"] > span:has([data-testid="stIconMaterial"]) { display: none; }
+[data-testid="stTopNavLink"], [data-testid="stTopNavLink"]:hover { background: transparent; }
+[data-testid="stTopNavLink"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; flex: none;
+  margin-right: 8px; background: var(--fl-dot, var(--fl-ink2)); transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+[data-testid="stTopNavLink"]:hover::before { transform: scale(1.4); }
+[data-testid="stTopNavLink"][aria-current="page"] { border-bottom-color: var(--fl-dot); }
+[data-testid="stTopNavLink"]:focus-visible { outline: 2px solid var(--fl-page); outline-offset: 2px; border-radius: 6px; }
+[data-testid="stTopNavLink"][href$="/"] { --fl-dot: var(--fl-c-home); }
+[data-testid="stTopNavLink"][href$="/home"] { --fl-dot: var(--fl-c-home); }
+[data-testid="stTopNavLink"][href$="/scores"] { --fl-dot: var(--fl-c-scores); }
+[data-testid="stTopNavLink"][href$="/lineups"] { --fl-dot: var(--fl-c-lineups); }
+[data-testid="stTopNavLink"][href$="/draft"] { --fl-dot: var(--fl-c-draft); }
+[data-testid="stTopNavLink"][href$="/moves"] { --fl-dot: var(--fl-c-moves); }
+[data-testid="stTopNavLink"][href$="/odds"] { --fl-dot: var(--fl-c-odds); }
+
+/* Headings: page title large and tight; subheaders become small section labels. */
+[data-testid="stMain"] h1 { font-weight: 600; letter-spacing: -0.01em; }
+[data-testid="stMain"] h3 { font-size: 13px; font-weight: 600; color: var(--fl-ink2); letter-spacing: 0; }
+[data-testid="stCaptionContainer"] { color: var(--fl-ink2); }
+
+/* Tabs: the selected tab in the page's line colour. */
+[data-testid="stTab"] { font-weight: 500; transition: color .15s; }
+[data-testid="stTab"]:hover { color: var(--fl-ink); }
+[data-testid="stTab"][aria-selected="true"] { color: var(--fl-ink); box-shadow: inset 0 -3px 0 var(--fl-page); }
+
+/* Remaining headline metrics (analyzers): condensed figures. */
+[data-testid="stMetricValue"] { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; }
+[data-testid="stMetricLabel"] { color: var(--fl-ink2); }
+
+/* Expanders and tables sit on hairlines. */
+[data-testid="stExpander"] details { border-color: var(--fl-line); border-radius: 6px; }
+[data-testid="stExpander"] summary:hover { color: var(--fl-page); }
+[data-testid="stDataFrame"] { border-radius: 6px; }
+
+/* Links: ink with an underline in the page's colour that thickens on hover. */
+[data-testid="stMarkdownContainer"] a { color: var(--fl-ink); text-decoration-color: var(--fl-page);
+  text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-thickness .15s; }
+[data-testid="stMarkdownContainer"] a:hover { text-decoration-thickness: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="stApp"] *, [data-testid="stApp"] *::before { transition: none !important; }
+}
