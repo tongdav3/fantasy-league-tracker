@@ -136,3 +136,13 @@
 - Why: The owner found the scoreboard-and-turf direction too football-coded and asked for minimalism, an off-white light theme and a blue-black dark theme.
 - Rejected: Turf green, first-down yellow and Barlow Condensed (the first proposal, removed from static/fonts).
 - Rests on: docs/design/visual-direction.md, docs/design/visual-home.html.
+
+## 2026-12-19 · Consolation heading deferred
+- Decided by: Claude (build)
+- Why: The stored Sleeper data doesn't mark which playoff-week games are in the consolation bracket, so every playoff week reads "Week ⟨n⟩ · playoffs".
+- Rests on: docs/superpowers/plans/2026-12-19-home-matchup.md, Review Focus.
+
+## 2026-12-19 · /home still shows "Page not found"
+- Decided by: Claude (build)
+- Why: Streamlit serves the default page at / only; a /home request has no page to match. Fixing it needs either a second visible nav entry or a redirect, which belong with the site-wide fixes plan. The app never links to /home.
+- Rests on: Task 5 check in the Home matchup plan.

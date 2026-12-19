@@ -20,7 +20,7 @@
 .home .tag { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--h-ink);
   color: var(--h-bg); justify-self: start; }
 .home .tag.quiet { background: var(--h-panel); color: var(--h-ink); }
-.home .line small { color: var(--h-link); font-size: 13px; margin-left: 8px; }
+.home .line small { color: var(--h-link); font-size: 13px; margin-left: 8px; white-space: nowrap; }
 .home .chev { color: var(--h-ink2); }
 .home .sec { font-size: 13px; font-weight: 500; color: var(--h-ink2); margin: 40px 0 4px; }
 .home table { width: 100%; border-collapse: collapse; table-layout: fixed; }

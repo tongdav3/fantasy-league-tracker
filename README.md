@@ -43,8 +43,10 @@ metrics/history.py      Tier 4: multi-season records, finishes, head-to-head by 
 core/nfl_schedule.py    NFL kickoff times (trade windows)
 fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
 metrics/draft.py        Draft grading: drafted-as vs finished-as, par, hit/bust, ADP-bounded alternatives
-ui/                     Streamlit pages (tier1-4, draft), theme-aware palette, compact tables, site settings
-app.py                  Streamlit entry point: top navigation, per-visitor leagues, owner sign-in
+metrics/matchup.py      Home: one team's week (status, scores, luck and lineup verdicts, lineups, bench marks)
+ui/                     Streamlit pages (home, tier1-4, draft), theme-aware palette, compact tables, site settings
+app.py                  Streamlit entry point: Home is your weekly matchup; your team travels in the URL (t=)
+static/fonts/           Self-hosted Geist (SIL OFL), served at app/static/ so no font service is contacted
 ```
 
 Every adapter produces the same canonical tables (`core/schema.py`), and they are
@@ -90,6 +92,15 @@ use the same names (`pass_yd`, `bonus_rec_te`, `fgm_40_49`, `pts_allow_7_13`, ..
   inactive). `player_projections` leaves out zero projections.
 - **Fallback:** if the raw stats endpoint fails, `player_points` falls back to Sleeper's
   own points for rostered players only, and free-agent features are skipped.
+
+## Home: your weekly matchup (`metrics/matchup.py`, `ui/home.py`)
+
+Home opens on the chosen team's matchup for the current week (between weeks, the coming one).
+It shows the scoreboard, a luck verdict (a loss is an *Unlucky loss* when your score beat at least half
+the other teams that week; a win is a *Lucky win* when it beat fewer than half; regular-season weeks
+only), a lineup verdict (best possible lineup vs. what you started), both starting lineups slot by slot,
+and your bench, with any bench player who outscored a starter he could have replaced marked. Before
+kickoff it shows projections; while games are on, players who haven't played read *Yet to play*.
 
 ## Tier 1 metrics (`metrics/team_scores.py`)
 
