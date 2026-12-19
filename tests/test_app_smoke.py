@@ -187,3 +187,69 @@ def test_change_team_returns_to_the_picker():
     at = _home(params={"l": SLEEPER.label, "t": f"{SLEEPER.league_id}:3"})
     next(b for b in at.button if b.label == "Change team").click().run()
     assert any("Which team is yours?" in m.value for m in [*at.markdown, *at.subheader])
+
+
+# ---------------------------------------------------------------- failed reloads
+ESPN = next((l["ref"] for l in LEAGUES if l["ref"].platform == "espn"), None)
+needs_both = pytest.mark.skipif(SLEEPER is None or ESPN is None, reason="needs both stored leagues")
+
+
+def _espn_fails(monkeypatch):
+    from ui import deploy
+    real = deploy.ensure_fresh
+
+    def flaky(spec, site):
+        if spec.platform == "espn":
+            raise RuntimeError("timed out")
+        return real(spec, site)
+    monkeypatch.setattr(deploy, "ensure_fresh", flaky)
+    return real
+
+
+def _open_both():
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=180)
+    at.session_state["now_ms"] = NOW_MS
+    at.query_params["l"] = f"{SLEEPER.label},{ESPN.label}"
+    at.query_params["t"] = f"{SLEEPER.league_id}:3"
+    return at
+
+
+@needs_both
+def test_failed_reload_keeps_league_in_url(monkeypatch):
+    _espn_fails(monkeypatch)
+    at = _open_both()
+    at.session_state["selected"] = SLEEPER.label
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    l = at.query_params["l"]
+    l = l[0] if isinstance(l, list) else l
+    assert ESPN.label in l and SLEEPER.label in l
+
+
+@needs_both
+def test_failed_league_page_offers_try_again(monkeypatch):
+    _espn_fails(monkeypatch)
+    at = _open_both()
+    at.run()
+    at.session_state["selected"] = ESPN.label
+    at.run()
+    assert any("Couldn't reload" in w.value and "ESPN didn't respond. It's still saved in this page's address." in w.value
+               for w in at.warning)
+    assert any(b.label == "Try again" for b in at.button)
+    showing = next(s for s in at.sidebar.selectbox if s.label == "Showing")
+    assert any(str(o).endswith(" (couldn't reload)") for o in showing.options)
+
+
+@needs_both
+def test_try_again_clears_failure(monkeypatch):
+    real = _espn_fails(monkeypatch)
+    at = _open_both()
+    at.run()
+    at.session_state["selected"] = ESPN.label
+    at.run()
+    from ui import deploy
+    monkeypatch.setattr(deploy, "ensure_fresh", real)
+    next(b for b in at.button if b.label == "Try again").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["failed"] == {}
+    assert not any("Couldn't reload" in w.value for w in at.warning)

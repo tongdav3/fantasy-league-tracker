@@ -30,6 +30,11 @@ def my_leagues() -> list[str]:
     return ss.setdefault("my_leagues", [])
 
 
+def failed() -> dict[str, str]:
+    """League label -> platform name that didn't respond. A failed league stays in the URL."""
+    return ss.setdefault("failed", {})
+
+
 def my_teams() -> dict[str, int]:
     """League label -> the visitor's chosen team id. Travels in the URL as t=<league_id>:<team_id>,..."""
     return ss.setdefault("teams", {})
@@ -106,9 +111,9 @@ def restore_session() -> None:
             if ref:
                 try:
                     deploy.ensure_fresh(deploy.LeagueSpec(ref.platform, ref.league_id, ref.season), site)
-                    add_league(ref.label)
-                except Exception as e:  # noqa: BLE001
-                    st.warning(f"Couldn't open {label}: {e}")
+                except Exception:  # noqa: BLE001 - keep it; the page offers Try again
+                    failed()[ref.label] = PLATFORM_NAMES[ref.platform]
+                add_league(ref.label)
         read_team_params(team_param)
     if ss.get("is_owner") and not ss.get("owner_loaded"):
         ss["owner_loaded"] = True
@@ -122,17 +127,18 @@ def restore_session() -> None:
     # keep open leagues fresh (at most one re-pull per refresh period per server)
     for label in list(my_leagues()):
         ref = deploy.ref_from_label(label)
-        if ref and not deploy.is_stored(ref):   # server restarted: pull again
+        if ref and label not in failed() and not deploy.is_stored(ref):   # server restarted: pull again
             try:
                 deploy.ensure_fresh(deploy.LeagueSpec(ref.platform, ref.league_id, ref.season), site)
-            except Exception as e:  # noqa: BLE001
-                st.warning(f"Couldn't reload {label}: {e}")
-                forget_league(label)
+            except Exception:  # noqa: BLE001 - keep it; the page offers Try again
+                failed()[label] = PLATFORM_NAMES[ref.platform]
     sync_url()  # page switches drop query params; put the leagues back so any page can be bookmarked
 
 
 def league_label(label: str) -> str:
     ref = deploy.ref_from_label(label)
+    if label in failed():
+        return f"{label} (couldn't reload)"
     try:
         meta, _ = current_data(label)
         return f"{meta['name']} · {PLATFORM_NAMES[ref.platform]} {ref.season}"
@@ -192,8 +198,9 @@ with st.sidebar:
     st.subheader("Your leagues")
     if my_leagues():
         sel = ss.get("selected") if ss.get("selected") in my_leagues() else my_leagues()[0]
+        shown = {label: league_label(label) for label in my_leagues()}   # computed once, in this session
         ss["selected"] = st.selectbox("Showing", my_leagues(), index=my_leagues().index(sel),
-                                      format_func=league_label, label_visibility="collapsed")
+                                      format_func=shown.get, label_visibility="collapsed")
         if st.button("Forget this league on this device", use_container_width=True):
             forget_league(ss["selected"])
             st.rerun()
@@ -234,6 +241,26 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------------- pages
+def failed_view(label: str) -> bool:
+    """For a league that didn't reload: say so and offer Try again. True when the page should stop here."""
+    if label not in failed():
+        return False
+    ref = deploy.ref_from_label(label)
+    try:
+        name = current_data(label)[0]["name"]
+    except Exception:  # noqa: BLE001 - nothing stored yet
+        name = label
+    st.warning(f"Couldn't reload {name}: {failed()[label]} didn't respond. It's still saved in this page's address.")
+    if st.button("Try again", type="primary"):
+        try:
+            deploy.ensure_fresh(deploy.LeagueSpec(ref.platform, ref.league_id, ref.season), site)
+            failed().pop(label, None)
+        except Exception:  # noqa: BLE001 - still down; the warning stays
+            pass
+        st.rerun()
+    return True
+
+
 def welcome() -> None:
     st.title("Fantasy League Tracker")
     st.markdown("See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, "
@@ -311,6 +338,8 @@ def home() -> None:
     if not label or label not in my_leagues():
         welcome()
         return
+    if failed_view(label):
+        return
     meta, tables = current_data(label)
     team = my_teams().get(label)
     if team is None or team not in set(tables["teams"].team_id.astype(int)):
@@ -328,6 +357,8 @@ def league_page(module):
         label = ss.get("selected")
         if not label or label not in my_leagues():
             st.info("Open a league first: use the form on the Home page or in the sidebar.")
+            return
+        if failed_view(label):
             return
         try:
             meta, tables = current_data(label)
