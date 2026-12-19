@@ -57,6 +57,26 @@ metric works for both platforms. Platform-only tables are prefixed (`sleeper_*`)
   are used directly. ESPN's numbers are checked instead: each team's starters must add up
   to its ESPN score.
 
+## Sleeper scoring engine (`platforms/sleeper/scoring.py`)
+
+Points = Σ raw stat × `scoring_settings[stat]`. Sleeper's stat keys and scoring keys
+use the same names (`pass_yd`, `bonus_rec_te`, `fgm_40_49`, `pts_allow_7_13`, ...).
+
+- **Validation:** each ingest recomputes every rostered player-week and compares it
+  with Sleeper's own `players_points`. Any difference over 0.01 in a final week stops
+  the ingest (`ScoringValidationError`), and nothing is saved. In live weeks it only
+  warns, since stats and matchups are fetched moments apart. Results go into
+  `meta.json` under `scoring_validation`.
+- **Projections:** some kicker stats are projected in coarser groups than a league may
+  score, so missing scored keys are filled in: 50+ yard FGs are scored at the 50–59
+  rate, and distance-split misses are summed into `fgmiss`. Actual points are never
+  filled in.
+- **What's stored:** `player_points` covers every player with a stat line at a position
+  the league can start, rostered or not. A missing row means 0 points (bye or
+  inactive). `player_projections` leaves out zero projections.
+- **Fallback:** if the raw stats endpoint fails, `player_points` falls back to Sleeper's
+  own points for rostered players only, and free-agent features are skipped.
+
 ## Data layout and caching
 - `data/raw/<platform>/...`: raw responses (the disk cache). ESPN responses are trimmed
   before saving (rankings and outlook text removed).

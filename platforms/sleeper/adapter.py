@@ -10,6 +10,7 @@ from core import positions
 from core.http import HttpError
 from core.schema import WeekWindow, make_window
 from platforms.base import AdapterOutput, PlatformAdapter
+from platforms.sleeper import scoring as engine
 from platforms.sleeper.client import SleeperClient, UndocumentedEndpointError, UndocumentedSleeper
 
 # Sleeper slot names are the canonical vocabulary already; these are the
@@ -148,6 +149,49 @@ def build_stat_table(weekly: dict[int, dict], drop_prefixes=("pos_rank_",)) -> p
     return pd.DataFrame(rows, columns=["week", "player_id", "stat", "value"])
 
 
+def relevant_player_ids(players: pd.DataFrame, starter_slots: list[str]) -> set[str]:
+    """Players whose positions can fill one of the league's starting slots."""
+    usable = {p for s in starter_slots for p in positions.SLOT_ELIGIBILITY.get(s, [])}
+    mask = players.eligible_positions.apply(lambda ps: bool(usable.intersection(ps))) | \
+        players.position.isin(usable)
+    return set(players.loc[mask, "player_id"])
+
+
+def score_players(stats: pd.DataFrame, proj: pd.DataFrame, scoring: dict, roster_players: pd.DataFrame,
+                  window: WeekWindow, keep_ids: set[str], warnings: list[str]):
+    """Run the scoring engine, validate it against Sleeper, and return the
+    canonical player_points / player_projections plus a validation summary."""
+    if stats.empty:
+        warnings.append("No raw stats: player_points only covers rostered players (Sleeper's own points); "
+                        "waiver baseline and free-agent features are unavailable.")
+        pts = roster_players[["week", "player_id", "points"]].drop_duplicates(["week", "player_id"])
+        points = pts.assign(source="sleeper_matchups")
+        summary = {"skipped": "no raw stats"}
+    else:
+        computed = engine.compute_points(stats, scoring)
+        final_weeks = {w for w in window.weeks if window.is_final(w)}
+        summary, _, w = engine.validate(computed, roster_players, final_weeks)
+        warnings += w
+        unused = engine.unused_scoring_keys(stats, scoring)
+        if unused:
+            warnings.append(f"Scored stat keys never seen in raw stats this season: {unused}.")
+        summary["unused_scoring_keys"] = unused
+        rostered = set(zip(roster_players.week, roster_players.player_id))
+        keep = computed.player_id.isin(keep_ids) | pd.Series(
+            [k in rostered for k in zip(computed.week, computed.player_id)], index=computed.index)
+        points = computed[keep].assign(source="sleeper_computed")
+    if proj.empty:
+        projections = pd.DataFrame(columns=["week", "player_id", "projected_points", "source"])
+    else:
+        p = engine.compute_points(engine.derive_projection_stats(proj, scoring), scoring)
+        # Rows projecting exactly 0 are players with ranking data but no projected
+        # stats (~85% of the feed); absent means projected 0.
+        projections = p[p.player_id.isin(keep_ids) & (p.points != 0)] \
+            .rename(columns={"points": "projected_points"}) \
+            .assign(source="sleeper_projection")
+    return points.reset_index(drop=True), projections.reset_index(drop=True), summary
+
+
 # ----------------------------------------------------------------------------
 class SleeperAdapter(PlatformAdapter):
     name = "sleeper"
@@ -237,21 +281,24 @@ class SleeperAdapter(PlatformAdapter):
 
         m, lineups, roster_players = build_matchup_tables(matchups, roster_slots, window, pws)
         t, mv, pk, fb = build_transaction_tables(txns)
+        scoring = league.get("scoring_settings") or {}
+        players_df = build_players(players)
+        stats_df, proj_df = build_stat_table(stats_w), build_stat_table(proj_w)
+        points, projections, validation = score_players(
+            stats_df, proj_df, scoring, roster_players, window,
+            relevant_player_ids(players_df, starter_slots), warnings)
         tables = {
             "teams": build_teams(rosters, users),
             "matchups": m, "lineups": lineups, "roster_players": roster_players,
             "transactions": t, "transaction_moves": mv, "transaction_picks": pk, "transaction_faab": fb,
             "draft_picks": pd.DataFrame(draft_rows),
-            "players": build_players(players),
-            # Filled by the scoring engine (step 2) from the raw stats below.
-            "player_points": pd.DataFrame(columns=["week", "player_id", "points", "source"]),
-            "player_projections": pd.DataFrame(columns=["week", "player_id", "projected_points", "source"]),
-            "sleeper_player_stats": build_stat_table(stats_w),
-            "sleeper_projection_stats": build_stat_table(proj_w),
+            "players": players_df,
+            "player_points": points, "player_projections": projections,
+            "sleeper_player_stats": stats_df,
+            "sleeper_projection_stats": proj_df,
             "sleeper_traded_picks": pd.DataFrame(c.traded_picks(league_id) or []),
             "sleeper_brackets": pd.concat(brackets, ignore_index=True),
         }
-        scoring = league.get("scoring_settings") or {}
         meta = {
             "platform": self.name, "league_id": league_id, "season": str(league.get("season")),
             "name": league.get("name"), "status": league.get("status"),
@@ -266,7 +313,7 @@ class SleeperAdapter(PlatformAdapter):
             "trade_deadline": s.get("trade_deadline"), "is_redraft": s.get("type") == 0,
             "ppr": float(scoring.get("rec", 0.0)), "num_qbs": positions.qb_slot_count(starter_slots),
             "scoring_settings": scoring, "previous_league_id": league.get("previous_league_id"),
-            "nfl_state": state, "warnings": sorted(set(warnings)),
+            "scoring_validation": validation, "nfl_state": state, "warnings": sorted(set(warnings)),
             "ingested_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
         return AdapterOutput(league_id, tables, meta, sorted(set(warnings)))

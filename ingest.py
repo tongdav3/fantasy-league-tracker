@@ -67,6 +67,9 @@ def main() -> None:
     print(f"Regular season weeks {m['regular_season_weeks'][0]}-{m['regular_season_weeks'][1]}; "
           f"weeks with matchups {m['weeks_with_matchups']}; final through week {m['final_through_week']}; "
           f"current week {m['current_week']}")
+    v = m.get("scoring_validation")
+    if v:
+        print(f"Scoring validation: {v}")
     print(f"HTTP: {r.network_requests} network requests ({r.megabytes} MB), {r.cache_hits} cache hits, {r.seconds}s")
     for k, v in r.tables.items():
         print(f"  {k:<26} {v:>9,} rows")
