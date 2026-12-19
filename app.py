@@ -16,7 +16,8 @@ from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import DEFAULT_SETTINGS, league_caption, load_league, settings_note, theme_mode
+from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_options,
+                       theme_mode)
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -222,8 +223,7 @@ def open_form(key: str) -> None:
 
 def team_names(label: str) -> dict[int, str]:
     _, tables = current_data(label)
-    t = tables["teams"].sort_values("team_name", key=lambda x: x.str.lower())
-    return {int(i): str(n) for i, n in zip(t.team_id, t.team_name)}
+    return team_options(tables["teams"])
 
 
 def team_picker(label: str, key: str) -> None:
@@ -270,7 +270,7 @@ with st.sidebar:
             forget_league(label)
             st.rerun()
     if ss.get("forgotten"):
-        st.markdown(f"Removed {ss['forgotten']['name']} from this page.")
+        st.markdown(f"Removed {md_escape(ss['forgotten']['name'])} from this page.")
         if st.button("Undo"):
             f = ss.pop("forgotten")
             add_league(f["label"])
@@ -349,14 +349,14 @@ def privacy() -> None:
 
 
 def choose_team(label: str, meta: dict, stale: bool) -> None:
-    st.title(meta["name"])
+    st.title(md_escape(meta["name"]))
     st.caption(f"{PLATFORM_NAMES[meta['platform']]}, {meta['season']}, {meta['num_teams']} teams, "
                f"data from {data_time(meta['ingested_at'])}")
     with st.container(border=True):
         st.subheader("Which team is yours?")
         st.markdown("Home shows your team's matchup each week. Pick yours; you can change it any time in the sidebar.")
         if stale:
-            st.caption(f"The team in this link isn't in {meta['name']} {meta['season']}.")
+            st.caption(f"The team in this link isn't in {md_escape(meta['name'])} {meta['season']}.")
         names = team_names(label)
         choice = st.selectbox("Your team", [None, *names], key=f"pick_{label}",
                               format_func=lambda t: "Choose your team" if t is None else names[t])
@@ -386,11 +386,11 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
     m = build_matchup(tables, meta, team_id, week, now_ms())
     with head:
         st.title(f"Week {week} · playoffs" if m.phase == "playoff" else f"Week {week} matchup")
-        st.caption(f"{meta['name']}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
+        st.caption(f"{md_escape(meta['name'])}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
         show_settings_note(params)
     if label in ss.get("linked_teams", set()):
         line, change = st.columns([4, 1], vertical_alignment="center")
-        line.caption(f"Showing {m.team}'s matchup. Not your team?")
+        line.caption(f"Showing {md_escape(m.team)}'s matchup. Not your team?")
         if change.button("Change team", type="tertiary"):
             my_teams().pop(label, None)
             ss["linked_teams"].discard(label)
@@ -434,7 +434,7 @@ def league_page(module):
         except Exception as e:  # noqa: BLE001
             st.error(f"Couldn't load this league ({e}). Try opening it again.")
             return
-        st.title(meta["name"])
+        st.title(md_escape(meta["name"]))
         st.caption(league_caption(meta))
         for w in meta.get("warnings", []):
             st.warning(w)

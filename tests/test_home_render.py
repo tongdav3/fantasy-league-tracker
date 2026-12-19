@@ -59,8 +59,8 @@ def test_bench_note_shown():
 
 def test_verdict_link_names_destination():
     out = verdicts_html(M, "?l=x")
-    assert 'href="scores?l=x"' in out and "more in Scores &amp; luck" in out
-    assert 'href="lineups?l=x"' in out and "more in Lineups" in out
+    assert 'href="scores?l=x"' in out and "More in Scores &amp; luck" in out
+    assert 'href="lineups?l=x"' in out and "More in Lineups" in out
     assert 'class="tag quiet">Perfect<' in out and 'class="tag">Unlucky loss<' in out
 
 
@@ -116,3 +116,18 @@ def test_data_time_today():
 def test_page_query_puts_selected_league_last():
     q = page_query({"l": "espn:1:2026,sleeper:2:2026", "t": "2:3"}, "espn:1:2026")
     assert q == "?l=sleeper%3A2%3A2026%2Cespn%3A1%3A2026&t=2%3A3"
+
+
+def test_playoff_bye_round_length_in_scoreboard():
+    m = replace(M, kind="playoff_bye", week=15, opp=None, next_round_week=17)
+    assert "Bye: through to week 17" in scoreboard_html(m)
+
+
+def test_before_week_1_links_to_draft():
+    m = replace(M, kind="before_week_1", has_draft=True)
+    out = scoreboard_html(m, query="?l=x")
+    assert "Your draft is in: see it on Draft." in out and 'href="draft?l=x"' in out
+
+
+def test_verdict_link_capitalised():
+    assert "More in Scores &amp; luck" in verdicts_html(M, "")

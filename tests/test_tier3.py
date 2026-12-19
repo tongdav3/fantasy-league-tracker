@@ -175,3 +175,18 @@ def test_compare_sides():
     vals = pd.DataFrame({"player_id": ["a", "b", "c"], "value": [10.0, 20.0, 5.0], "vor": [0.0, 15.0, 0.0]})
     c = vl.compare_sides(vals, ["a", "b"], ["c", "zz"])
     assert (c["a_value"], c["b_value"], c["diff"], c["a_vor"], c["unvalued"]) == (30.0, 5.0, 25.0, 15.0, ["zz"])
+
+
+def test_pick_only_trade_row():
+    from ui.tier3 import _trade_table
+    note = "no players moved (picks/FAAB only): not scored"
+    sides = pd.DataFrame([
+        {"transaction_id": "t1", "week": 1, "team_id": 1, "players": [], "value": 0.0, "won": False, "margin": 0.0,
+         "note": note, "picks_received": ["2027 round 2"], "faab_received": 0},
+        {"transaction_id": "t1", "week": 1, "team_id": 2, "players": [], "value": 0.0, "won": False, "margin": 0.0,
+         "note": note, "picks_received": [], "faab_received": 15},
+    ])
+    row = _trade_table(sides, {1: "A", 2: "B"}, str).iloc[0]
+    assert (row["A received"], row["B received"]) == ("2027 round 2", "$15 FAAB")
+    assert row["Winner"] == "Picks or FAAB only: not scored"
+    assert pd.isna(row["Margin"])

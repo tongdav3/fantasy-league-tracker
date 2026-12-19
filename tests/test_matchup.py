@@ -214,3 +214,42 @@ def test_no_matchup_weeks_yet(league):
 def test_playoff_week_not_started_luck_is_regular_season_only(league):
     m = build_matchup(league.tables, league.meta, team_id=1, week=4, now_ms=week_kick(4) - 1)
     assert (m.status, m.luck.tag) == ("not_started", "Regular season only")
+
+
+def test_tie_with_points_left_cost_the_win(league):
+    lu, m = league.tables["lineups"], league.tables["matchups"]
+    lu.loc[(lu.week == 2) & (lu.team_id == 4) & (lu.slot == "QB"), "points"] = 60.0
+    m.loc[(m.week == 2) & (m.team_id == 4), "points"] = 90.0
+    ro = league.tables["roster_players"]
+    ro.loc[(ro.week == 2) & (ro.team_id == 4) & (ro.player_id == "41"), "points"] = 60.0
+    v = build_matchup(league.tables, league.meta, team_id=4, week=2, now_ms=LATE)
+    assert (v.result, v.lineup.tag) == ("Tied", "Cost you the win")
+
+
+def test_empty_slot_shows_zero(league):
+    lu = league.tables["lineups"]
+    lu.loc[(lu.week == 2) & (lu.team_id == 1) & (lu.slot == "FLEX"), ["player_id", "points"]] = [None, 0.0]
+    p = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE).starters[1][0]
+    assert (p.note, p.points) == ("Empty slot", 0.0)
+
+
+def test_not_started_player_note_yet_to_play(league):
+    assert build_matchup(league.tables, league.meta, 1, 3, KICK - 1).starters[0][0].note == "Yet to play"
+
+
+def test_last_week_line_only_for_real_verdict(league):
+    s = league.tables["nfl_schedule"]
+    s.loc[s.week == 4, "kickoff_ms"] = KICK + 5 * HOUR           # week 4 starts while week 3 is still on
+    m = build_matchup(league.tables, league.meta, team_id=1, week=4, now_ms=KICK + 1)
+    assert (m.status, m.lineup.tag, m.lineup.line) == ("not_started", "Not started", "")
+
+
+def test_playoff_bye_uses_round_length(league):
+    m = build_matchup(league.tables, {**league.meta, "playoff_round_weeks": 2}, team_id=4, week=4, now_ms=LATE)
+    assert (m.kind, m.next_round_week) == ("playoff_bye", 6)
+
+
+def test_has_draft_flag(league):
+    t = {**league.tables, "draft_picks": pd.DataFrame({"pick_no": [1], "team_id": [1], "player_id": ["11"]})}
+    assert build_matchup(t, league.meta, 1, 1, now_ms=0).has_draft is True
+    assert build_matchup(league.tables, league.meta, 1, 1, now_ms=0).has_draft is False

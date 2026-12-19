@@ -42,16 +42,19 @@ def _proj_total(m: Matchup, side: int) -> float | None:
     return sum(vals) if vals else None
 
 
-def scoreboard_html(m: Matchup, first_game: str | None = None) -> str:
+def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") -> str:
     a = f'<span class="tm">{_e(m.team)}</span><span class="rec">{_e(m.team_record)}, you</span>'
     if m.kind != "game":
         msg = {
             "bye": f"{m.team} has no game in week {m.week}. Pick another week to see a matchup.",
             "season_over": f"{m.team}'s season is over: no game in week {m.week}.",
-            "playoff_bye": f"Bye: through to week {m.week + 1}",
+            "playoff_bye": f"Bye: through to week {m.next_round_week or m.week + 1}",
             "before_week_1": "Your matchup appears here once week 1 starts.",
         }[m.kind]
-        return f'<section class="board solo" aria-label="Scoreboard"><div>{a}<p class="msg">{_e(msg)}</p></div></section>'
+        draft = (f'<p class="msg"><a href="{_e("draft" + query)}">Your draft is in: see it on Draft.</a></p>'
+                 if m.kind == "before_week_1" and m.has_draft else "")
+        return (f'<section class="board solo" aria-label="Scoreboard"><div>{a}<p class="msg">{_e(msg)}</p>'
+                f'{draft}</div></section>')
     if m.status == "not_started":
         mine, theirs = _proj_total(m, 0), _proj_total(m, 1)
         status = "Not started" + (f" · first game {first_game}" if first_game else "")
@@ -78,7 +81,7 @@ def verdicts_html(m: Matchup, query: str = "") -> str:
         tag = "tag quiet" if v.quiet else "tag"
         rows.append(f'<a class="vrow" href="{_e(page + query)}"><span class="q">{q}</span>'
                     f'<span class="{tag}">{_e(v.tag)}</span>'
-                    f'<span class="line">{_e(v.line)} <small>more in {_e(label)}</small></span>{CHEVRON}</a>')
+                    f'<span class="line">{_e(v.line)} <small>More in {_e(label)}</small></span>{CHEVRON}</a>')
     return f'<nav class="verdicts" aria-label="This week\'s verdicts">{"".join(rows)}</nav>' if rows else ""
 
 
@@ -130,7 +133,7 @@ def _vars() -> str:
 
 
 def render_matchup(m: Matchup, query: str = "", first_game: str | None = None) -> None:
-    body = scoreboard_html(m, first_game) + verdicts_html(m, query)
+    body = scoreboard_html(m, first_game, query) + verdicts_html(m, query)
     if m.starters:
         body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
     body += bench_table_html(m)

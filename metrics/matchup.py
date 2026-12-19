@@ -49,6 +49,12 @@ class Matchup:
     lineup: Verdict | None
     starters: list[tuple[PlayerLine, PlayerLine | None]]
     bench: list[PlayerLine]
+    next_round_week: int | None = None    # playoff bye: the week this team plays next
+    has_draft: bool = False               # the league's draft is stored (Home links to Draft before week 1)
+
+
+LUCK_VERDICTS = {"Expected win", "Lucky win", "Unlucky loss", "Expected loss", "Tie"}
+LINEUP_VERDICTS = {"Perfect", "Cost you the win", "Cost you a tie", "No cost"}
 
 
 def default_week(meta: dict) -> int:
@@ -104,7 +110,7 @@ def _positions(players: pd.DataFrame) -> pd.Series:
 def _player_line(pid, points, slot, week, status, tables, now_ms, note=None) -> PlayerLine:
     players = tables["players"].set_index("player_id")
     if pid is None or (isinstance(pid, float) and pd.isna(pid)) or pid not in players.index:
-        return PlayerLine("", "", slot, None, None, "Empty slot")
+        return PlayerLine("", "", slot, None if status == "not_started" else 0.0, None, "Empty slot")
     pl = players.loc[pid]
     proj = tables.get("player_projections", pd.DataFrame(columns=["week", "player_id", "projected_points"]))
     pr = proj.loc[(proj.week == week) & (proj.player_id == pid), "projected_points"]
@@ -114,7 +120,7 @@ def _player_line(pid, points, slot, week, status, tables, now_ms, note=None) -> 
     kick = sched.loc[(sched.week == week) & (sched.team == nfl_team), "kickoff_ms"]
     pts = None if points is None or pd.isna(points) else float(points)
     if status == "not_started":
-        pts = None
+        pts, note = None, note or "Yet to play"
     elif status == "in_progress" and len(kick) and int(kick.iloc[0]) > now_ms:
         pts, note = None, note or "Yet to play"
     if note is None and pd.notna(pl.get("nfl_team")) and len(sched) and not len(kick):
@@ -152,7 +158,7 @@ def _lineup(tables, meta, team_id, week, me, opp_name) -> Verdict:
     left = best - float(me.points)
     if left < 0.05:
         return Verdict("Perfect", "You started your best possible lineup.", True)
-    if me.result == "L" and best > me.opp_points:
+    if me.result in ("L", "T") and best > me.opp_points:
         return Verdict("Cost you the win", f"Your best possible lineup would have scored {best:.1f}, "
                                            f"enough to beat {opp_name}'s {me.opp_points:.1f}.", False)
     if me.result == "L" and abs(best - me.opp_points) < 0.005:
@@ -197,9 +203,13 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
     def lines(rows):
         return [_player_line(r.player_id, r.points, r.slot, week, status, tables, now_ms) for r in rows.itertuples()]
 
+    has_draft = "draft_picks" in tables and len(tables["draft_picks"]) > 0
+
     def solo(kind):
+        nxt = week + int(meta.get("playoff_round_weeks") or 1) if kind == "playoff_bye" else None
         return Matchup(kind, week, phase, status, team, team_rec, None, None, None, None, "", None, None,
-                       [(p, None) for p in lines(my_rows)], _bench(tables, meta, team_id, week, status, now_ms, my_rows))
+                       [(p, None) for p in lines(my_rows)], _bench(tables, meta, team_id, week, status, now_ms, my_rows),
+                       next_round_week=nxt, has_draft=has_draft)
 
     if not weeks or (status == "not_started" and week == min(weeks)):
         return solo("before_week_1")
@@ -221,7 +231,8 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
     opp_rows = lineups[(lineups.week == week) & (lineups.team_id == opp_id)].sort_values("slot_index")
     a, b = lines(my_rows), lines(opp_rows)
     n = max(len(a), len(b))
-    pad = lambda xs, other: xs + [PlayerLine("", "", o.slot, None, None, "Empty slot") for o in other[len(xs):n]]
+    empty = None if status == "not_started" else 0.0
+    pad = lambda xs, other: xs + [PlayerLine("", "", o.slot, empty, None, "Empty slot") for o in other[len(xs):n]]
     starters = list(zip(pad(a, b), pad(b, a)))
     bench = _bench(tables, meta, team_id, week, status, now_ms, my_rows)
 
@@ -231,12 +242,13 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         result = ""
         prev = [w for w in weeks if w < week]
         last = build_matchup(tables, meta, team_id, prev[-1], now_ms) if prev else None
-        last_tag = (last.luck.tag if last and last.luck else None), (last.lineup.tag if last and last.lineup else None)
+        last_tag = ((last.luck.tag if last and last.luck and last.luck.tag in LUCK_VERDICTS else None),
+                    (last.lineup.tag if last and last.lineup and last.lineup.tag in LINEUP_VERDICTS else None))
         luck = (Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
                 if phase == "playoff" else Verdict("Not started", f"Last week: {last_tag[0]}." if last_tag[0] else "", True))
         lineup = Verdict("Not started", f"Last week: {last_tag[1]}." if last_tag[1] else "", True)
         return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
-                       luck, lineup, starters, bench)
+                       luck, lineup, starters, bench, has_draft=has_draft)
 
     score, opp_score = float(me.points), float(me.opp_points)
     playoff_luck = Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
@@ -250,4 +262,4 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         luck = (playoff_luck if phase == "playoff" else _luck(games(m[m.phase == "regular"] if "phase" in m else m, [week]), team_id, week))
         lineup = _lineup(tables, meta, team_id, week, me, opp)
     return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
-                   luck, lineup, starters, bench)
+                   luck, lineup, starters, bench, has_draft=has_draft)

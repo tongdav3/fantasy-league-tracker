@@ -153,7 +153,7 @@ def test_week_14_is_the_unlucky_loss():
     at = _home(teams={SLEEPER.label: 3})
     next(s for s in at.selectbox if s.label == "Week").select(14).run()
     body = _html(at)
-    assert "Lost by 15.0" in body and "Unlucky loss" in body and "more in Scores &amp; luck" in body
+    assert "Lost by 15.0" in body and "Unlucky loss" in body and "More in Scores &amp; luck" in body
 
 
 @pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
@@ -317,3 +317,16 @@ def test_forget_offers_undo():
     assert at.session_state["my_leagues"] == [SLEEPER.label]
     l = at.query_params["l"]
     assert SLEEPER.label in (l[0] if isinstance(l, list) else l)
+
+
+@needs_sleeper
+def test_league_name_shows_literally(monkeypatch):
+    import ui.common as common
+    real = common.load_league
+
+    def renamed(*a, **k):
+        meta, tables = real(*a, **k)
+        return {**meta, "name": "$x$ *y*"}, tables
+    monkeypatch.setattr(common, "load_league", renamed)
+    at = _home(teams={})
+    assert [t.value for t in at.title] == ["\\$x\\$ \\*y\\*"]

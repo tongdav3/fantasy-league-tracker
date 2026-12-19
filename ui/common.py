@@ -131,3 +131,17 @@ def league_caption(meta: dict) -> str:
     platform = {"sleeper": "Sleeper", "espn": "ESPN"}.get(meta["platform"], meta["platform"])
     return (f"{platform}, season {meta['season']}, {meta['num_teams']} teams, "
             f"lineup {' / '.join(meta['starter_slots'])}, data from {data_time(meta['ingested_at'])}")
+
+
+MD_SPECIAL = "\\`*_{}[]()#+-.!|$<>~"
+
+
+def md_escape(text: str) -> str:
+    """Show a league or team name literally in st.title / st.caption / st.markdown (no math, links or emphasis)."""
+    return "".join("\\" + ch if ch in MD_SPECIAL else ch for ch in str(text))
+
+
+def team_options(teams: pd.DataFrame) -> dict[int, str]:
+    """team_id -> picker label, sorted by name; duplicate names get "(#id)" (team_labels)."""
+    labels = team_labels(teams)
+    return {int(t): labels[t] for t in sorted(labels, key=lambda t: (labels[t].lower(), t))}
