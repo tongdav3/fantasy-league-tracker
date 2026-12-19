@@ -28,7 +28,8 @@
 /* Tabs: the selected tab in the page's line colour. */
 [data-testid="stTab"] { font-weight: 500; transition: color .15s; }
 [data-testid="stTab"]:hover { color: var(--fl-ink); }
-[data-testid="stTab"][aria-selected="true"] { color: var(--fl-ink); box-shadow: inset 0 -3px 0 var(--fl-page); }
+[data-testid="stTab"][aria-selected="true"] { color: var(--fl-ink); }
+[data-testid="stTabs"] .react-aria-SelectionIndicator { background: var(--fl-page) !important; height: 3px !important; }
 
 /* Remaining headline metrics (analyzers): condensed figures. */
 [data-testid="stMetricValue"] { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; }

@@ -10,7 +10,7 @@ from ui.theme import PAGE_COLOURS, css_vars
 CSS = Path(__file__).with_name("site.css").read_text()
 
 # Every Streamlit 1.68 data-testid that site.css targets; tests fail if the two drift apart.
-TESTIDS = frozenset({"stApp", "stTopNavLink", "stIconMaterial", "stMain", "stCaptionContainer", "stTab",
+TESTIDS = frozenset({"stApp", "stTopNavLink", "stIconMaterial", "stMain", "stCaptionContainer", "stTab", "stTabs",
                      "stMetricValue", "stMetricLabel", "stExpander", "stDataFrame", "stMarkdownContainer"})
 
 

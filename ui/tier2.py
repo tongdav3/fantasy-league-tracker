@@ -7,6 +7,7 @@ import streamlit as st
 
 from metrics import lineups as lu
 from metrics import team_scores as ts
+from ui.board import Cell, render_board
 from ui.common import P, chart, table, table_height, team_labels
 
 
@@ -102,16 +103,32 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
 
 # ----------------------------------------------------------------------------
+def efficiency_cells(s: pd.DataFrame) -> list[Cell]:
+    """League headline for Efficiency: s is sorted most efficient first (metrics.lineups)."""
+    if s.empty:
+        return []
+    best, worst = s.iloc[0], s.iloc[-1]
+    flips = s.sort_values("losses_optimal_would_win", ascending=False).iloc[0]
+    n = int(flips.losses_optimal_would_win)
+    return [Cell("Most efficient", str(best.team), detail=f"{best.efficiency:.1%} of optimal",
+                 back=f"{best.bench_left:.1f} pts left on the bench"),
+            Cell("Least efficient", str(worst.team), detail=f"{worst.efficiency:.1%} of optimal",
+                 back=f"{worst.bench_left:.1f} pts left on the bench"),
+            Cell("Most losses the bench would have won", str(flips.team), detail=f"{n} loss{'' if n == 1 else 'es'}")]
+
+
+def inspector_cells(e) -> list[Cell]:
+    """Team-week headline for the Lineup inspector (team-focused)."""
+    return [Cell("Actual", f"{e.actual:.2f}"), Cell("Optimal", f"{e.optimal:.2f}"),
+            Cell("Left on bench", f"{e.bench_left:.2f}"),
+            Cell("Result", f"{e.result} vs {e.opp_points:.2f}",
+                 detail="Optimal would have won" if e.optimal_would_win else "")]
+
+
 def efficiency_tab(r: dict, labels: dict) -> None:
     s = r["summary"].copy()
     s.insert(0, "team", s.index.map(labels))
-    c = st.columns(3)
-    best, worst = s.iloc[0], s.iloc[-1]
-    c[0].metric("Most efficient", best.team, f"{best.efficiency:.1%} of optimal", delta_color="off", delta_arrow="off")
-    c[1].metric("Least efficient", worst.team, f"{worst.efficiency:.1%} of optimal", delta_color="off", delta_arrow="off")
-    flips = s.sort_values("losses_optimal_would_win", ascending=False).iloc[0]
-    c[2].metric("Most losses the bench would have won", flips.team,
-                f"{int(flips.losses_optimal_would_win)} losses", delta_color="off", delta_arrow="off")
+    render_board(efficiency_cells(s), "Lineup efficiency headline")
 
     st.subheader("Season efficiency: actual ÷ optimal starting points")
     lo = max(0.0, float(s.efficiency.min()) - 0.03)
@@ -303,12 +320,7 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
         st.info("No game for this team-week.")
         return
     e = e.iloc[0]
-    m = st.columns(4)
-    m[0].metric("Actual", f"{e.actual:.2f}")
-    m[1].metric("Optimal", f"{e.optimal:.2f}")
-    m[2].metric("Left on bench", f"{e.bench_left:.2f}")
-    m[3].metric("Result", f"{e.result} vs {e.opp_points:.2f}",
-                "optimal would have won" if e.optimal_would_win else None, delta_color="off", delta_arrow="off")
+    render_board(inspector_cells(e), f"{team}, week {week}")
     act = tables["lineups"][(tables["lineups"].week == week) & (tables["lineups"].team_id == tid)]
     opt = r["opt"][(r["opt"].week == week) & (r["opt"].team_id == tid)]
     side = pd.DataFrame({"Slot": act.slot.values, "Started": act.player_id.map(name).values,

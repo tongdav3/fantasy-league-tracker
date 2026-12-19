@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
+from ui.board import Cell, render_board
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 METHOD = """
@@ -90,13 +91,28 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
 
 # ----------------------------------------------------------------------------
+def _wins(x: float) -> str:
+    return f"{x:g}"
+
+
+def standings_cells(s: pd.DataFrame) -> list[Cell]:
+    """League headline for Standings & luck: luckiest, unluckiest, best all-play (NaN rows skipped)."""
+    cells = []
+    luck = s.dropna(subset=["luck"])
+    if len(luck):
+        for label, row in (("Luckiest team", luck.loc[luck.luck.idxmax()]),
+                           ("Unluckiest team", luck.loc[luck.luck.idxmin()])):
+            cells.append(Cell(label, str(row.team), detail=f"{row.luck:+.2f} wins vs. all-play",
+                              back=f"{_wins(row.W + 0.5 * row['T'])} wins, {row.expected_wins:.1f} expected"))
+    ap = s.dropna(subset=["ap_win_pct"])
+    if len(ap):
+        best = ap.loc[ap.ap_win_pct.idxmax()]
+        cells.append(Cell("Best all-play", str(best.team), detail=f"{best.ap_win_pct:.1%} all-play win%"))
+    return cells
+
+
 def standings_tab(s: pd.DataFrame) -> None:
-    luckiest, unluckiest = s.loc[s.luck.idxmax()], s.loc[s.luck.idxmin()]
-    c = st.columns(3)
-    c[0].metric("Luckiest team", luckiest.team, f"{luckiest.luck:+.2f} wins vs. all-play")
-    c[1].metric("Unluckiest team", unluckiest.team, f"{unluckiest.luck:+.2f} wins vs. all-play")
-    best_ap = s.loc[s.ap_win_pct.idxmax()]
-    c[2].metric("Best all-play", best_ap.team, f"{best_ap.ap_win_pct:.1%} all-play win%", delta_color="off", delta_arrow="off")
+    render_board(standings_cells(s), "Luck headline")
 
     st.subheader("Luck: actual wins minus all-play expected wins")
     d = s.assign(actual=s.W + 0.5 * s["T"])[["team", "record", "all_play", "expected_wins", "actual", "luck"]]
