@@ -47,6 +47,8 @@ def _trim(obj: Any, week: int | None = None) -> Any:
 
 
 def load_cookies() -> dict | None:
+    if os.environ.get("FT_PUBLIC_MODE") == "1":
+        return None  # public website: never use anyone's ESPN login
     s2, swid = os.environ.get("ESPN_S2"), os.environ.get("ESPN_SWID")
     f = config.SECRETS_DIR / "espn.json"
     if not (s2 and swid) and f.exists():

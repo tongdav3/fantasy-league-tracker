@@ -11,6 +11,8 @@ streamlit run app.py      # UI: pick or pull a league in the sidebar
 pytest -q
 ```
 
+**Website:** see [DEPLOY.md](DEPLOY.md) to run it on Streamlit Community Cloud (free).
+
 Sleeper accepts a username if that user has exactly one league that season (otherwise it
 lists them). ESPN needs the numeric `leagueId` from the league URL.
 

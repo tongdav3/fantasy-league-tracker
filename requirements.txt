@@ -1,6 +1,9 @@
-requests>=2.31
-pandas>=2.1
-pyarrow>=14
-streamlit>=1.30
-pytest>=8
-scipy>=1.11
+# Pinned to the versions the test suite passed with (Python 3.13).
+streamlit==1.68.0
+pandas==3.0.5
+pyarrow==26.0.1
+numpy==2.5.3
+scipy==1.18.1
+requests==2.34.2
+altair==6.4.0
+pytest==9.1.1

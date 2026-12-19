@@ -5,14 +5,17 @@ import streamlit as st
 
 import config
 from core import store
-from ingest import ingest
 from platforms import PLATFORMS
-from ui import tier1, tier2, tier3, tier4
+from ui import deploy, tier1, tier2, tier3, tier4
 from ui.common import load_league
 
 st.set_page_config(page_title="League Tracker", layout="wide")
 cfg = config.Config()
 PLATFORM_NAMES = {"sleeper": "Sleeper", "espn": "ESPN"}
+
+site = deploy.load()               # website settings (Streamlit secrets); empty when run locally
+for err in deploy.auto_pull(site):  # pull the site's default league(s) on first visit / when stale
+    st.warning(err)
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
@@ -20,15 +23,22 @@ with st.sidebar:
     leagues = store.list_ingested(cfg)
     with st.expander("Add or refresh a league", expanded=not leagues):
         with st.form("ingest"):
-            platform = st.selectbox("Platform", PLATFORMS, format_func=PLATFORM_NAMES.get)
-            league = st.text_input("League id (Sleeper also accepts a username)")
-            season = st.text_input("Season", value=config.DEFAULT_SEASON)
-            refresh = st.checkbox("Ignore cache lifetimes (re-fetch live data)")
+            spec = None
+            if site.leagues and not site.allow_any_league:
+                spec = st.selectbox("League", site.leagues,
+                                    format_func=lambda l: f"{PLATFORM_NAMES[l.platform]} {l.league} ({l.season})")
+            else:
+                platform = st.selectbox("Platform", PLATFORMS, format_func=PLATFORM_NAMES.get)
+                league = st.text_input("League id (Sleeper also accepts a username)")
+                season = st.text_input("Season", value=config.DEFAULT_SEASON)
+                if league:
+                    spec = deploy.LeagueSpec(platform, league.strip(), season.strip())
+            refresh = False if site.public_mode else st.checkbox("Ignore cache lifetimes (re-fetch live data)")
             go = st.form_submit_button("Pull data")
-        if go and league:
+        if go and spec:
             with st.spinner("Pulling league data… a first pull can take a minute or two (ESPN longer)."):
                 try:
-                    r = ingest(config.Config(platform=platform, league=league, season=season), refresh=refresh)
+                    r = deploy.run_ingest(spec, refresh=refresh)
                     st.success(f"{r.meta['name']}: {r.network_requests} requests, {r.cache_hits} from cache.")
                     for w in r.warnings:
                         st.warning(w)
