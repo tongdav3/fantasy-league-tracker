@@ -23,6 +23,7 @@ class Cell:
     win: bool | None = None # halves only: heavier for the winner
     sub: str = ""           # small line under the label (a record, "· you")
     extra_html: str = ""    # trusted, already-escaped markup appended to the cell
+    unit: str = ""          # set right beside the value (rows), e.g. "8" + "teams in"
 
 
 def tiles_html(value: str) -> str:
@@ -53,6 +54,8 @@ def _cell(c: Cell) -> str:
 
 def _row(c: Cell) -> str:
     value = tiles_html(c.value) if c.tiles else f'<span class="val">{escape(c.value)}</span>'
+    if c.unit:
+        value = f'<span class="fig">{value}<span class="unit">{escape(c.unit)}</span></span>'
     if c.back:
         tail = flap_html(c.detail or c.label, c.back)
     else:

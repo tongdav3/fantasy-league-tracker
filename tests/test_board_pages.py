@@ -150,7 +150,7 @@ def test_playoff_bye_next_week_never_prints_nan():
 def test_playoff_cells_when_the_field_is_set():
     tb = _odds([1.0, 1.0, 0.0, 0.0]).assign(p_top_seed=[0.0, 1.0, 0.0, 0.0])
     c = playoff_cells(tb, _scen(), LABELS, n_po=2, left=0)
-    assert [(x.label, x.value, x.detail) for x in c] == [("Playoff field set", "2", "teams in"), ("1 seed", "Bravo", "")]
+    assert [(x.label, x.value, x.unit) for x in c] == [("Playoff field set", "2", "teams in"), ("1 seed", "Bravo", "")]
     assert c[0].tiles is True
 
 

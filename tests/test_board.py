@@ -117,3 +117,9 @@ def test_halves_stay_side_by_side_on_a_laptop_beside_the_sidebar():
     restack = ".fl-bw .fl-board.halves { grid-template-columns: minmax(0, 1fr); }"
     blocks = re.findall(r"@container \(([^)]*)\)[^{]*\{((?:[^{}]|\{[^}]*\})*)\}", BOARD_CSS)
     assert [q for q, body in blocks if restack in body] == ["max-width: 480px"]
+
+
+def test_unit_sits_beside_its_tiles():
+    out = board_html([Cell("Playoff field set", "8", unit="teams in", tiles=True)], "B")
+    assert '<span class="fig">' in out and 'class="unit">teams in</span></span>' in out
+    assert '<span class="tail"></span>' in out

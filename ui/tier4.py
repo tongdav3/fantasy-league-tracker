@@ -102,7 +102,7 @@ def playoff_cells(tb: pd.DataFrame, scen: pd.DataFrame, labels: dict, n_po: int,
         return []
     t = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)
     if ((t.p_playoffs == 0) | (t.p_playoffs == 1)).all():
-        cells = [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())}", detail="teams in", tiles=True)]
+        cells = [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())}", unit="teams in", tiles=True)]
         if "p_top_seed" in t and (t.p_top_seed == 1).any():
             cells.append(Cell("1 seed", str(labels.get(t.p_top_seed.idxmax(), t.p_top_seed.idxmax()))))
         return cells
