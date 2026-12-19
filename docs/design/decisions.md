@@ -49,3 +49,9 @@
 - Why: Data and metrics are a learning focus alongside UI/UX; known gaps (ESPN trades and FAAB, multi-season history on real data, Sleeper reconciliation) come first.
 - Rejected: Valuing FAAB in trades, and changing the Hit/Bust thresholds: both stay as defined.
 - Rests on: Grill-me session, 2026-12-19 (Q4, Q5, Q7, Q8).
+
+## 2026-12-19 · Step 3 audit run on a local copy of the live code
+- Decided by: Claude (environment constraint)
+- Why: The session's network does not reach the streamlit.app host. The local app ran the same commit as the live site, with the same two leagues.
+- Not covered: the hosted server's sleep and cold-start timing, and the `public_mode` form (the local form also shows "Ignore cache lifetimes"). Read from code instead: reopening bookmarked leagues shows a pull spinner.
+- Rests on: docs/design/evaluation-live-site.md.
