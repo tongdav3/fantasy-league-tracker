@@ -214,3 +214,9 @@
 - Decided by: Owner
 - Why: Each player on Home shows his injury status (Q, D, O, IR and so on, with the full word for screen readers) and his game (vs or @ the opponent) with the kickoff day and time in US Eastern until it starts. Injury tags show only for weeks not yet over: the platforms give today's status, which says nothing about a finished week. The schedule now stores opponent, home/away and whether the time is set; a league pulled before this shows kickoff times without the opponent until its next pull.
 - Rests on: owner's request, 2026-12-19.
+
+## 2026-12-19 · Departure board world replaces the Geist minimal look
+- Decided by: Owner (direction, chosen over five alternates in two rounds of sketches; lineup columns centred; focal-board rule), Claude (build details, rulings in the redesign plan's ledger)
+- Why: The earlier restyle barely changed the site. The owner wanted a bolder, more interactive pass that stays minimal and sleek, off-white in light and blue-black in dark, and not obviously football. Each page now has one dark board for its focal numbers (a team's headline on team-focused tabs, the league's on league tabs), a line colour per page (nav dot, current-page underline, tab bar), split-flap score tiles, and verdict cells that flip on hover, keyboard focus or tap to show the number behind them. Barlow replaces Geist, self-hosted. CSS and st.html only; no JavaScript.
+- Kept: every metric and its definition; copy-deck wording; the privacy model; Streamlit 1.68 pinned (the site CSS pins the data-testid names it targets in ui/site.py).
+- Rests on: .impeccable/surfaces/app-py.md (direction contract), docs/superpowers/plans/2026-12-19-departure-board-redesign.md, DESIGN.md.

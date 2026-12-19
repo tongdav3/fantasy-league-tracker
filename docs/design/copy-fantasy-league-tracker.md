@@ -197,7 +197,7 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Scores & luck, headline metrics | Luckiest team · Unluckiest team | Luckiest team · Unluckiest team (unchanged) |
 | Scores & luck, Consistency columns | PPG · SD · CV · Boom rate · Bust rate | Points per game · Spread (pts) · Spread ÷ average · Top-quarter weeks · Bottom-quarter weeks |
 | Scores & luck, Consistency axis | Weekly SD (points) | Week-to-week spread (points) |
-| Scores & luck, Power ratings | Elo · Elo rank | Elo rating · Elo rank, with column help "Chess-style rating from wins and losses. 1500 is average." |
+| Scores & luck, Power rankings | Elo · Elo rank | Elo rating · Elo rank, with column help "Chess-style rating from wins and losses. 1500 is average." |
 | Scores & luck, Standings | PF · PA | PF · PA, with column help "Points for" and "Points against" |
 | Sidebar, Settings | Elo K | Elo sensitivity, with help "How far one game moves a rating. Default 20." |
 | Sidebar, Settings | Close-game margin (points) | Close game: decided by (points) or less |
