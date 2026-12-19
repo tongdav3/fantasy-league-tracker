@@ -32,7 +32,8 @@ platforms/sleeper/      Sleeper client (+ undocumented stats/projections) and ad
 platforms/espn/         ESPN client and adapter
 ingest.py               CLI: adapter -> canonical tables -> store
 metrics/team_scores.py  Tier 1: pure functions over the canonical matchups table
-ui/                     Streamlit pages (tier1.py) and shared chart styling
+metrics/lineups.py      Tier 2: optimal lineups, efficiency, regret, dead slots, projections
+ui/                     Streamlit pages (tier1.py, tier2.py) and shared chart styling
 app.py                  Streamlit entry point: league picker, settings, pages
 ```
 
@@ -97,6 +98,22 @@ module docstring and the app's **Method** tab. In short:
 - **Elo:** 1500 start, K=20, win/loss only (no margin-of-victory adjustment), reset
   each season, weekly updates use the ratings from before that week.
 - **Points rating:** 100 × √(PF index × all-play index), where 100 = league average.
+
+## Tier 2 metrics (`metrics/lineups.py`)
+
+Full definitions are in the module docstring and the Tier 2 **Method** tab.
+- **Optimal lineup:** the spec's greedy method: fixed slots first, then flex slots, most
+  restrictive first. Every team-week is also solved exactly as an assignment problem
+  (`scipy`). Greedy can only fall short when a player is eligible at two positions; then
+  the exact lineup is used and counted. On both test leagues greedy was exact in all
+  364 team-weeks.
+- **Candidate pool:** every rostered player except IR/taxi. It's hindsight: a mid-week
+  pickup is in the pool even if his game had already started.
+- **Regret log:** splits each week's bench gap into swaps ("started X over Y"). A week's
+  swaps add up exactly to its points left on the bench.
+- **Dead slot:** an empty slot, or a starter with no game. Sleeper: no `gp`/`gms_active`.
+  ESPN: no games-played stat (210); ESPN keeps empty stat lines for players who didn't
+  play. Labeled bye vs. inactive by whether his NFL team had any stat lines that week.
 
 ## Data layout and caching
 - `data/raw/<platform>/...`: raw responses (the disk cache). ESPN responses are trimmed

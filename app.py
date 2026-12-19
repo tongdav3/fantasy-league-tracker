@@ -7,7 +7,7 @@ import config
 from core import store
 from ingest import ingest
 from platforms import PLATFORMS
-from ui import tier1
+from ui import tier1, tier2
 from ui.common import load_league
 
 st.set_page_config(page_title="League Tracker", layout="wide")
@@ -49,6 +49,9 @@ with st.sidebar:
                           format_func=labels.get)
     st.session_state["selected"] = choice
 
+    PAGES = {"Team scores (Tier 1)": tier1, "Lineups & players (Tier 2)": tier2}
+    page = st.radio("Page", list(PAGES), key="page")
+
     st.header("Settings")
     params = {
         "close_margin": st.number_input("Close-game margin (points)", 1.0, 50.0,
@@ -67,4 +70,4 @@ st.caption(f"{PLATFORM_NAMES[ref.platform]} · season {meta['season']} · {meta[
 for w in meta.get("warnings", []):
     st.warning(w)
 
-tier1.render(meta, tables, params)
+PAGES[page].render(meta, tables, params)

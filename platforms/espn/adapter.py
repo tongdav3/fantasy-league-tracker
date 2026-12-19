@@ -44,12 +44,27 @@ def slot_name(slot_id: int) -> str:
     return SLOT_MAP.get(int(slot_id), f"ESPN_{slot_id}")
 
 
-def week_stat(player: dict, week: int, source: int) -> float | None:
+STAT_GAMES_PLAYED = "210"  # ESPN statId present (=1) in every line of a player who appeared in a game
+
+
+def week_line(player: dict, week: int, source: int) -> dict | None:
     for s in player.get("stats") or []:
         if s.get("scoringPeriodId") == week and s.get("statSourceId") == source \
                 and s.get("statSplitTypeId") == WEEKLY:
-            return float(s.get("appliedTotal") or 0.0)
+            return s
     return None
+
+
+def week_stat(player: dict, week: int, source: int) -> float | None:
+    line = week_line(player, week, source)
+    return None if line is None else float(line.get("appliedTotal") or 0.0)
+
+
+def week_played(player: dict, week: int) -> bool:
+    """ESPN keeps an empty actual-stat line for players who did not play
+    (bye, inactive); only lines with games-played (statId 210) count."""
+    line = week_line(player, week, ACTUAL)
+    return bool(line and (line.get("stats") or {}).get(STAT_GAMES_PLAYED))
 
 
 def espn_window(league: dict, game: dict) -> WeekWindow:
@@ -219,11 +234,11 @@ def build_points(pool: dict[int, list[dict]], seen_on_rosters: dict[int, list[tu
         for pid, p in players:
             a, pr = week_stat(p, week, ACTUAL), week_stat(p, week, PROJECTED)
             if a is not None:
-                pts[(week, pid)] = a
+                pts[(week, pid)] = (a, week_played(p, week) or a != 0)
             if pr is not None:
                 proj[(week, pid)] = pr
-    p_df = pd.DataFrame([(w, pid, v, "espn") for (w, pid), v in pts.items()],
-                        columns=["week", "player_id", "points", "source"])
+    p_df = pd.DataFrame([(w, pid, v, played, "espn") for (w, pid), (v, played) in pts.items()],
+                        columns=["week", "player_id", "points", "played", "source"])
     pr_df = pd.DataFrame([(w, pid, v, "espn") for (w, pid), v in proj.items()],
                          columns=["week", "player_id", "projected_points", "source"])
     return p_df, pr_df

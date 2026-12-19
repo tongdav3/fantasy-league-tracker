@@ -67,3 +67,14 @@ def test_transactions_mapping():
     assert t.set_index("transaction_id").waiver_bid["a"] == 7
     assert sorted(mv[mv.transaction_id == "d"][["action", "team_id"]].values.tolist()) == [["add", 2], ["drop", 1]]
     assert len(warns) == 1 and "trade e" in warns[0]
+
+
+def test_played_flag_uses_games_played_stat():
+    from platforms.espn.adapter import build_points
+    def player(week, stats, pts):
+        return {"stats": [{"scoringPeriodId": week, "statSourceId": 0, "statSplitTypeId": 1,
+                           "appliedTotal": pts, "stats": stats}]}
+    seen = {3: [("bye", player(3, {}, 0.0)), ("dud", player(3, {"210": 1.0}, 0.0)),
+                ("star", player(3, {"210": 1.0, "42": 100.0}, 10.0))]}
+    p, _ = build_points({}, seen)
+    assert p.set_index("player_id").played.to_dict() == {"bye": False, "dud": True, "star": True}

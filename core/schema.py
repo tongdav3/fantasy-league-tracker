@@ -47,8 +47,10 @@ TABLES: dict[str, list[str]] = {
                 "sleeper_id", "espn_id"],
     # Actual and projected fantasy points in *league* scoring for every player
     # available (rostered or not). Sleeper: computed by the scoring engine from
-    # raw stats; ESPN: ESPN's own league-scored totals.
-    "player_points": ["week", "player_id", "points", "source"],
+    # raw stats; ESPN: ESPN's own league-scored totals. One row per player-week
+    # with a stat line; no row = no game that week (bye, inactive, not in the
+    # data). played=False marks a stat line for a player who did not play.
+    "player_points": ["week", "player_id", "points", "played", "source"],
     "player_projections": ["week", "player_id", "projected_points", "source"],
 }
 

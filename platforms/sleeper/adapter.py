@@ -157,6 +157,12 @@ def relevant_player_ids(players: pd.DataFrame, starter_slots: list[str]) -> set[
     return set(players.loc[mask, "player_id"])
 
 
+def played_flags(stats: pd.DataFrame) -> pd.DataFrame:
+    """week, player_id, played: Sleeper marks a game with gp / gms_active."""
+    g = stats[stats.stat.isin(["gp", "gms_active"]) & (stats.value > 0)][["week", "player_id"]]
+    return g.drop_duplicates().assign(played=True)
+
+
 def score_players(stats: pd.DataFrame, proj: pd.DataFrame, scoring: dict, roster_players: pd.DataFrame,
                   window: WeekWindow, keep_ids: set[str], warnings: list[str]):
     """Run the scoring engine, validate it against Sleeper, and return the
@@ -165,7 +171,7 @@ def score_players(stats: pd.DataFrame, proj: pd.DataFrame, scoring: dict, roster
         warnings.append("No raw stats: player_points only covers rostered players (Sleeper's own points); "
                         "waiver baseline and free-agent features are unavailable.")
         pts = roster_players[["week", "player_id", "points"]].drop_duplicates(["week", "player_id"])
-        points = pts.assign(source="sleeper_matchups")
+        points = pts.assign(played=pts.points != 0, source="sleeper_matchups")
         summary = {"skipped": "no raw stats"}
     else:
         computed = engine.compute_points(stats, scoring)
@@ -179,7 +185,9 @@ def score_players(stats: pd.DataFrame, proj: pd.DataFrame, scoring: dict, roster
         rostered = set(zip(roster_players.week, roster_players.player_id))
         keep = computed.player_id.isin(keep_ids) | pd.Series(
             [k in rostered for k in zip(computed.week, computed.player_id)], index=computed.index)
-        points = computed[keep].assign(source="sleeper_computed")
+        points = computed[keep].merge(played_flags(stats), on=["week", "player_id"], how="left")
+        points["played"] = points.played.fillna(False).astype(bool) | (points.points != 0)
+        points = points.assign(source="sleeper_computed")
     if proj.empty:
         projections = pd.DataFrame(columns=["week", "player_id", "projected_points", "source"])
     else:

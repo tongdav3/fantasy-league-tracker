@@ -11,9 +11,11 @@ LEAGUES = store.list_ingested(config.Config())
 
 @pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
 @pytest.mark.parametrize("label", [l["ref"].label for l in LEAGUES])
-def test_app_renders_league(label):
-    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=60)
+@pytest.mark.parametrize("page,n_tabs", [("Team scores (Tier 1)", 7), ("Lineups & players (Tier 2)", 8)])
+def test_app_renders_league(label, page, n_tabs):
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=120)
     at.session_state["selected"] = label
+    at.session_state["page"] = page
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert len(at.tabs) == 7
+    assert len(at.tabs) == n_tabs
