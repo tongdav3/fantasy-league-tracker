@@ -1,7 +1,8 @@
 /* Departure board component (DESIGN.md). Colours come from --* tokens set on .fl-bw by ui/theme.css_vars. */
 .fl-bw { font-feature-settings: "tnum" 1; color: var(--ink); }
 .fl-board { background: var(--board); color: var(--bink); border-radius: 10px; display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr)); overflow: hidden; margin: 4px 0 20px; }
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr)); overflow: hidden; margin: 4px 0 20px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 .fl-board .cell { padding: 22px 28px 24px; min-width: 0; overflow-wrap: anywhere; }
 .fl-board .cell + .cell { box-shadow: inset 1px 0 0 var(--seam); }
 .fl-board .lbl { display: block; font-size: 13px; font-weight: 500; color: var(--bink2); }

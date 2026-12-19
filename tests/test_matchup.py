@@ -97,6 +97,7 @@ def test_unlucky_loss(league):
     assert (m.kind, m.result, m.luck.tag) == ("game", "Lost by 15.0", "Unlucky loss")
     assert m.luck.line == "100.0 was the 2nd-best score of week 2: against every team you'd have gone 2–1."
     assert (m.team, m.opp, m.team_record, m.score, m.opp_score) == ("Alpha", "Bravo", "1–1", 100.0, 115.0)
+    assert m.luck.back == "2–1 vs everyone"
 
 
 def test_lucky_win(league):
@@ -111,13 +112,15 @@ def test_expected_win_and_loss(league):
 
 def test_perfect_lineup(league):
     m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
-    assert m.lineup == Verdict("Perfect", "You started your best possible lineup.", quiet=True)
+    assert m.lineup == Verdict("Perfect", "You started your best possible lineup.", quiet=True,
+                               back="0.0 on the bench")
 
 
 def test_lineup_cost_the_win(league):
     v = build_matchup(league.tables, league.meta, team_id=4, week=2, now_ms=LATE).lineup
     assert v == Verdict("Cost you the win",
-                        "Your best possible lineup would have scored 91.0, enough to beat Charlie's 90.0.", False)
+                        "Your best possible lineup would have scored 91.0, enough to beat Charlie's 90.0.", False,
+                        "11.0 on the bench")
 
 
 def test_bench_mark_names_the_starter(league):

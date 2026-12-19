@@ -21,11 +21,33 @@ M = Matchup(
 
 
 def test_winning_score_marked():
-    assert 'class="score win">167.7<' in scoreboard_html(M)
+    out = scoreboard_html(M)
+    assert 'class="cell win"' in out and 'aria-label="167.7"' in out
 
 
 def test_losing_score_not_marked():
-    assert 'class="score">152.7<' in scoreboard_html(M)
+    out = scoreboard_html(M)
+    assert 'class="cell lose"' in out and 'aria-label="152.7"' in out
+
+
+def test_scoreboard_is_a_board_of_two_halves():
+    assert 'class="fl-board halves"' in scoreboard_html(M)
+
+
+def test_verdict_flap_present():
+    m = replace(M, luck=replace(M.luck, back="13–2 vs everyone"), lineup=replace(M.lineup, back="0.0 on the bench"))
+    out = verdicts_html(m)
+    assert "Unlucky loss" in out and "13–2 vs everyone" in out and "0.0 on the bench" in out
+    assert out.count('tabindex="0"') == 2 and "flap quiet" in out
+
+
+def test_verdict_without_back_has_no_flap():
+    assert "flap" not in verdicts_html(replace(M, luck=Verdict("Regular season only", "x", True)))
+
+
+def test_lineup_table_fixed_layout():
+    from ui.home import CSS
+    assert "table-layout: fixed" in CSS
 
 
 def test_names_escaped():

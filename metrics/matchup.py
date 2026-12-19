@@ -62,6 +62,7 @@ class Verdict:
     tag: str
     line: str
     quiet: bool
+    back: str = ""     # the number behind the tag, shown when the verdict flips on Home
 
 
 @dataclass(frozen=True)
@@ -190,7 +191,7 @@ def _luck(g: pd.DataFrame, team_id, week: int) -> Verdict:
     best = "best" if rank == 1 else f"{_ordinal(rank)}-best"
     line = (f"{me.points:.1f} was the {best} score of week {week}: "
             f"against every team you'd have gone {_record(w, l, t)}.")
-    return Verdict(tag, line, quiet)
+    return Verdict(tag, line, quiet, f"{_record(w, l, t)} vs everyone")
 
 
 def _lineup(tables, meta, team_id, week, me, opp_name) -> Verdict:
@@ -203,14 +204,17 @@ def _lineup(tables, meta, team_id, week, me, opp_name) -> Verdict:
     best = max(float(opt.points.sum()), float(me.points))
     left = best - float(me.points)
     if left < 0.05:
-        return Verdict("Perfect", "You started your best possible lineup.", True)
+        return Verdict("Perfect", "You started your best possible lineup.", True, "0.0 on the bench")
     if me.result in ("L", "T") and best > me.opp_points:
         return Verdict("Cost you the win", f"Your best possible lineup would have scored {best:.1f}, "
-                                           f"enough to beat {opp_name}'s {me.opp_points:.1f}.", False)
+                                           f"enough to beat {opp_name}'s {me.opp_points:.1f}.", False,
+                       f"{left:.1f} on the bench")
     if me.result == "L" and abs(best - me.opp_points) < 0.005:
         return Verdict("Cost you a tie", f"Your best possible lineup would have scored {best:.1f}, "
-                                         f"enough to tie {opp_name}'s {me.opp_points:.1f}.", False)
-    return Verdict("No cost", f"{left:.1f} points were left on the bench, not enough to change the result.", True)
+                                         f"enough to tie {opp_name}'s {me.opp_points:.1f}.", False,
+                       f"{left:.1f} on the bench")
+    return Verdict("No cost", f"{left:.1f} points were left on the bench, not enough to change the result.", True,
+                   f"{left:.1f} on the bench")
 
 
 def _bench(tables, meta, team_id, week, status, now_ms, starters_rows) -> list[PlayerLine]:

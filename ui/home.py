@@ -14,13 +14,13 @@ import pandas as pd
 import streamlit as st
 
 from metrics.matchup import Matchup, PlayerLine
+from ui.board import Cell, board_html, board_style, flap_html
 from ui.theme import css_vars
 
 CSS = (Path(__file__).with_name("home.css")).read_text()
 STATUS = {"final": "Final", "stats_pending": "Final, stats may still change", "in_progress": "In progress"}
 PAGES = {"Luck": ("scores", "Scores & luck"), "Lineup": ("lineups", "Lineups")}
 DISPLAY_TZ = ZoneInfo("America/New_York")   # the NFL's own clock; the server runs in UTC and there's no JS
-CHEVRON = '<span class="chev" aria-hidden="true">›</span>'
 # Injury label -> (short tag, colour class). Labels come from metrics.matchup.injury_label.
 INJURY_TAGS = {"Questionable": ("Q", "warn"), "Day-to-day": ("DTD", "warn"), "Doubtful": ("D", "out"),
                "Out": ("O", "out"), "Injured reserve": ("IR", "out"), "PUP list": ("PUP", "out"),
@@ -42,7 +42,7 @@ def _proj_total(m: Matchup, side: int) -> float | None:
 
 
 def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") -> str:
-    a = f'<span class="tm">{_e(m.team)}</span><span class="rec">{_e(m.team_record)}, you</span>'
+    you = f"{m.team_record}, you"
     if m.kind != "game":
         msg = {
             "bye": f"{m.team} has no game in week {m.week}. Pick another week to see a matchup.",
@@ -52,24 +52,24 @@ def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") 
         }[m.kind]
         draft = (f'<p class="msg"><a href="{_e("draft" + query)}">Your draft is in: see it on Draft.</a></p>'
                  if m.kind == "before_week_1" and m.has_draft else "")
-        return (f'<section class="board solo" aria-label="Scoreboard"><div>{a}<p class="msg">{_e(msg)}</p>'
-                f'{draft}</div></section>')
+        return (f'<section class="fl-board solo" style="--n:1" aria-label="Scoreboard"><div class="cell">'
+                f'<span class="lbl">{_e(m.team)}</span><span class="sub">{_e(you)}</span>'
+                f'<p class="msg">{_e(msg)}</p>{draft}</div></section>')
     if m.status == "not_started":
         mine, theirs = _proj_total(m, 0), _proj_total(m, 1)
-        status = "Not started" + (f" · first game {first_game}" if first_game else "")
-        cls_a = cls_b = "score"
+        status = "Not started" + (f" · first game {first_game}" if first_game else "") + " · projected"
+        win_a = win_b = None
     else:
         mine, theirs = m.score, m.opp_score
         status = STATUS.get(m.status, "")
-        win_a = m.score is not None and m.opp_score is not None and round(m.score, 1) > round(m.opp_score, 1)
-        win_b = m.score is not None and m.opp_score is not None and round(m.opp_score, 1) > round(m.score, 1)
-        cls_a, cls_b = ("score win" if win_a else "score"), ("score win" if win_b else "score")
-    b = f'<span class="tm">{_e(m.opp)}</span><span class="rec">{_e(m.opp_record)}</span>'
-    return (f'<section class="board" aria-label="Scoreboard">'
-            f'<div class="side-a">{a}<span class="{cls_a}">{_pts(mine)}</span></div>'
-            f'<div class="mid"><div class="st">{_e(status)}</div><div class="res">{_e(m.result)}</div>'
-            f'{_win_chance(m)}</div>'
-            f'<div class="side-b">{b}<span class="{cls_b}">{_pts(theirs)}</span></div></section>')
+        decided = m.score is not None and m.opp_score is not None and round(m.score, 1) != round(m.opp_score, 1)
+        win_a = (round(m.score, 1) > round(m.opp_score, 1)) if decided else None
+        win_b = (not win_a) if decided else None
+    pill = f'<span class="stat"><span class="pill">{_e(m.result)}</span></span>' if m.result else ""
+    cells = [Cell(m.team, _pts(mine), sub=you, tiles=True, win=win_a, extra_html=pill),
+             Cell(m.opp, _pts(theirs), sub=m.opp_record, tiles=True, win=win_b)]
+    strip = f'<div class="wk"><span>{_e(status)}</span>{_win_chance(m)}</div>'
+    return strip + board_html(cells, "Scoreboard", halves=True)
 
 
 def _win_chance(m: Matchup) -> str:
@@ -81,7 +81,7 @@ def _win_chance(m: Matchup) -> str:
     pct = f"{p:.0f}%"
     label = ("Live win chance" if m.win_prob_kind == "live" else
              "Win chance" if m.status == "not_started" else "Win chance before kickoff")
-    return f'<div class="wp">{_e(label)}: {pct}</div>'
+    return f'<span class="wp">{_e(label)}: {pct}</span>'
 
 
 def verdicts_html(m: Matchup, query: str = "") -> str:
@@ -90,11 +90,17 @@ def verdicts_html(m: Matchup, query: str = "") -> str:
         if v is None:
             continue
         page, label = PAGES[q]
-        tag = "tag quiet" if v.quiet else "tag"
-        rows.append(f'<a class="vrow" href="{_e(page + query)}"><span class="q">{q}</span>'
-                    f'<span class="{tag}">{_e(v.tag)}</span>'
-                    f'<span class="line">{_e(v.line)} <small>More in {_e(label)}</small></span>{CHEVRON}</a>')
-    return f'<nav class="verdicts" aria-label="This week\'s verdicts">{"".join(rows)}</nav>' if rows else ""
+        tag = (flap_html(v.tag, v.back, quiet=v.quiet) if v.back else
+               f'<span class="{"tag quiet" if v.quiet else "tag"}">{_e(v.tag)}</span>')
+        rows.append(f'<div class="vrow"><span class="q">{q}</span><span class="vt">{tag}</span>'
+                    f'<span class="line">{_e(v.line)}</span>'
+                    f'<a class="go" href="{_e(page + query)}" style="--c:var(--fl-c-{page})">'
+                    f'<i aria-hidden="true"></i>More in {_e(label)}<span aria-hidden="true">→</span></a></div>')
+    if not rows:
+        return ""
+    return (f'<section class="verdicts" aria-label="This week\'s verdicts"><h3 class="sec vhead">'
+            f'<span>This week\'s verdicts</span><span class="hint">Hover or tap a verdict for the number behind it'
+            f'</span></h3>{"".join(rows)}</section>')
 
 
 def _shown(p: PlayerLine | None, status: str) -> float | None:
@@ -178,7 +184,7 @@ def render_matchup(m: Matchup, query: str = "", first_game: str | None = None) -
     if m.starters:
         body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
     body += bench_table_html(m)
-    st.html(f"<style>{_vars()}{CSS}</style><div class=\"home\">{body}</div>")
+    st.html(f"{board_style()}<style>{_vars()}{CSS}</style><div class=\"home fl-bw\">{body}</div>")
 
 
 def first_game_day(nfl_schedule: pd.DataFrame | None, week: int) -> str | None:
