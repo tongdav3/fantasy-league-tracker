@@ -89,10 +89,30 @@ def forget_league(label: str) -> None:
     sync_url()
 
 
+def pull(fn, platform: str):
+    """Run a pull with the slow-pull messages; None if the platform hasn't answered after two minutes."""
+    note = st.empty()
+    return deploy.pull_with_progress(fn, PLATFORM_NAMES.get(platform, platform), note.info)
+
+
+def refresh_league(ref) -> None:
+    """Pull a stored league again; a failure or a two-minute wait marks it as failed (it stays in the URL)."""
+    spec = deploy.LeagueSpec(ref.platform, ref.league_id, ref.season)
+    try:
+        if pull(lambda: deploy.ensure_fresh(spec, site), ref.platform) is None:
+            failed()[ref.label] = PLATFORM_NAMES[ref.platform]
+        else:
+            failed().pop(ref.label, None)
+    except Exception:  # noqa: BLE001 - keep it; the page offers Try again
+        failed()[ref.label] = PLATFORM_NAMES[ref.platform]
+
+
 def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
     with st.spinner("Pulling league data… about 20 seconds for Sleeper, a minute or more for ESPN the first time."):
         try:
-            r = deploy.run_ingest(spec, refresh=refresh)
+            r = pull(lambda: deploy.run_ingest(spec, refresh=refresh), spec.platform)
+            if r is None:
+                return
             add_league(r.ref.label)
             for w in r.warnings:
                 st.warning(w)
@@ -109,10 +129,7 @@ def restore_session() -> None:
         for label in [x for x in st.query_params.get("l", "").split(",") if x]:
             ref = deploy.ref_from_label(label)
             if ref:
-                try:
-                    deploy.ensure_fresh(deploy.LeagueSpec(ref.platform, ref.league_id, ref.season), site)
-                except Exception:  # noqa: BLE001 - keep it; the page offers Try again
-                    failed()[ref.label] = PLATFORM_NAMES[ref.platform]
+                refresh_league(ref)
                 add_league(ref.label)
         read_team_params(team_param)
     if ss.get("is_owner") and not ss.get("owner_loaded"):
@@ -128,10 +145,7 @@ def restore_session() -> None:
     for label in list(my_leagues()):
         ref = deploy.ref_from_label(label)
         if ref and label not in failed() and not deploy.is_stored(ref):   # server restarted: pull again
-            try:
-                deploy.ensure_fresh(deploy.LeagueSpec(ref.platform, ref.league_id, ref.season), site)
-            except Exception:  # noqa: BLE001 - keep it; the page offers Try again
-                failed()[label] = PLATFORM_NAMES[ref.platform]
+            refresh_league(ref)
     sync_url()  # page switches drop query params; put the leagues back so any page can be bookmarked
 
 
@@ -252,11 +266,7 @@ def failed_view(label: str) -> bool:
         name = label
     st.warning(f"Couldn't reload {name}: {failed()[label]} didn't respond. It's still saved in this page's address.")
     if st.button("Try again", type="primary"):
-        try:
-            deploy.ensure_fresh(deploy.LeagueSpec(ref.platform, ref.league_id, ref.season), site)
-            failed().pop(label, None)
-        except Exception:  # noqa: BLE001 - still down; the warning stays
-            pass
+        refresh_league(ref)
         st.rerun()
     return True
 

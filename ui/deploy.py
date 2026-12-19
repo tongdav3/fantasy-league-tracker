@@ -123,3 +123,45 @@ def ref_from_label(label: str) -> LeagueRef | None:
 
 def is_stored(ref: LeagueRef) -> bool:
     return (store.league_dir(config.Config(), ref) / "meta.json").exists()
+
+
+# ----------------------------------------------------------------------------
+# Slow pulls: say so at 30 s, stop waiting at 120 s
+# ----------------------------------------------------------------------------
+SLOW_AFTER_S = 30
+GIVE_UP_AFTER_S = 120
+
+
+def pull_with_progress(fn, platform: str, show, *, clock=time.monotonic, sleep=time.sleep, poll: float = 0.5):
+    """Run fn() in a thread. show() gets the copy deck's slow-pull messages. Returns fn's result, or None
+    after two minutes (the thread keeps running; the ingest lock stops a parallel pull of the same league).
+    fn's exception is re-raised if it fails first."""
+    box: dict = {}
+
+    def target():
+        try:
+            box["result"] = fn()
+        except BaseException as e:  # noqa: BLE001 - handed back to the caller
+            box["error"] = e
+
+    worker = threading.Thread(target=target, daemon=True)
+    try:   # let Streamlit calls inside fn (cache spinners) reach this session
+        from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
+        if get_script_run_ctx() is not None:
+            add_script_run_ctx(worker, get_script_run_ctx())
+    except Exception:  # noqa: BLE001 - outside Streamlit
+        pass
+    start, slow_shown = clock(), False
+    worker.start()
+    while worker.is_alive():
+        elapsed = clock() - start
+        if elapsed >= GIVE_UP_AFTER_S:
+            show(f"{platform} hasn't answered after two minutes.")
+            return None
+        if elapsed >= SLOW_AFTER_S and not slow_shown:
+            show("Taking longer than usual. ESPN can take up to two minutes the first time.")
+            slow_shown = True
+        sleep(poll)
+    if "error" in box:
+        raise box["error"]
+    return box.get("result")
