@@ -7,6 +7,7 @@ Works for any Sleeper or ESPN league.
 pip install -r requirements.txt
 python ingest.py --platform sleeper --league <league_id | username> --season 2026
 python ingest.py --platform espn    --league <league_id>            --season 2026
+streamlit run app.py      # UI: pick or pull a league in the sidebar
 pytest -q
 ```
 
@@ -30,7 +31,9 @@ platforms/base.py       adapter interface
 platforms/sleeper/      Sleeper client (+ undocumented stats/projections) and adapter
 platforms/espn/         ESPN client and adapter
 ingest.py               CLI: adapter -> canonical tables -> store
-metrics/                (next steps) pure functions over canonical tables only
+metrics/team_scores.py  Tier 1: pure functions over the canonical matchups table
+ui/                     Streamlit pages (tier1.py) and shared chart styling
+app.py                  Streamlit entry point: league picker, settings, pages
 ```
 
 Every adapter produces the same canonical tables (`core/schema.py`), and they are
@@ -76,6 +79,24 @@ use the same names (`pass_yd`, `bonus_rec_te`, `fgm_40_49`, `pts_allow_7_13`, ..
   inactive). `player_projections` leaves out zero projections.
 - **Fallback:** if the raw stats endpoint fails, `player_points` falls back to Sleeper's
   own points for rostered players only, and free-agent features are skipped.
+
+## Tier 1 metrics (`metrics/team_scores.py`)
+
+All Tier 1 metrics come from weekly team scores only. The full definitions are in the
+module docstring and the app's **Method** tab. In short:
+- **Window:** completed regular-season weeks; the week in progress is excluded.
+- **Ties:** count as half a win everywhere.
+- **Median record:** win if above that week's median; for an even team count, the
+  median is the midpoint of the two middle scores.
+- **Luck:** actual wins − all-play win% × games played.
+- **Schedule luck:** measured in points: the league's average score (excluding the
+  team) minus what its opponents actually scored. A win-based version (average record
+  across all swap schedules) is always exactly (N−1)/N × luck, so it adds nothing;
+  `tests/test_team_scores.py` proves this.
+- **Boom/bust:** a team's weekly all-play share ≥ 0.75 or ≤ 0.25.
+- **Elo:** 1500 start, K=20, win/loss only (no margin-of-victory adjustment), reset
+  each season, weekly updates use the ratings from before that week.
+- **Points rating:** 100 × √(PF index × all-play index), where 100 = league average.
 
 ## Data layout and caching
 - `data/raw/<platform>/...`: raw responses (the disk cache). ESPN responses are trimmed

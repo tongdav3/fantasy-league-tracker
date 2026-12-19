@@ -1,0 +1,19 @@
+"""Render the Streamlit app for every league in the local store and fail on
+any exception. Skipped when no league has been ingested yet."""
+import pytest
+from streamlit.testing.v1 import AppTest
+
+import config
+from core import store
+
+LEAGUES = store.list_ingested(config.Config())
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+@pytest.mark.parametrize("label", [l["ref"].label for l in LEAGUES])
+def test_app_renders_league(label):
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=60)
+    at.session_state["selected"] = label
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert len(at.tabs) == 7
