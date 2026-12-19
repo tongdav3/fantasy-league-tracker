@@ -109,3 +109,14 @@ def test_failed_waiver_spends_nothing():
     t, mv = build_transactions({5: {"transactions": [w]}}, [])
     assert t.iloc[0].status == "failed"
     assert acquisition_routes(mv).empty
+
+
+def test_repeated_waiver_keeps_the_executed_copy():
+    from metrics.acquisitions import acquisition_routes
+    w = {"id": "w2", "type": "WAIVER", "teamId": 3, "bidAmount": 9, "scoringPeriodId": 5,
+         "items": [{"type": "ADD", "playerId": 5, "fromTeamId": 0, "toTeamId": 3}]}
+    t, mv = build_transactions({5: {"transactions": [{**w, "status": "PENDING"}]},
+                                6: {"transactions": [{**w, "status": "EXECUTED"}]}}, [])
+    assert t.iloc[0].status == "complete" and len(t) == 1
+    routes = acquisition_routes(mv)
+    assert routes.player_id.tolist() == ["5"] and routes.waiver_bid.tolist() == [9]

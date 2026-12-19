@@ -271,11 +271,20 @@ def build_transactions(weekly: dict[int, dict], warnings: list[str]):
                     mv_rows.append({**base, "player_id": pid, "team_id": int(i["toTeamId"]), "action": "add"})
                 if it in ("DROP", "TRADE") and i.get("fromTeamId"):
                     mv_rows.append({**base, "player_id": pid, "team_id": int(i["fromTeamId"]), "action": "drop"})
-    t = pd.DataFrame(t_rows, columns=TX_COLS).drop_duplicates("transaction_id")
-    # ESPN can list one transaction in several weekly feeds (proposed one week, executed the next).
-    mv = pd.DataFrame(mv_rows, columns=MOVE_COLS).drop_duplicates(
-        ["transaction_id", "player_id", "team_id", "action"]).reset_index(drop=True)
-    return t, mv
+    # The same transaction can appear in more than one week's feed, possibly with a different status
+    # (a waiver pending in one, executed in the next). Keep the most final copy, earliest feed first.
+    rank = {"complete": 0, "failed": 1, "canceled": 1}
+    def final_first(df, key):
+        df = df.assign(_r=df.status.map(lambda x: rank.get(x, 2)), _i=range(len(df)))
+        return df.sort_values(["_r", "_i"]).drop_duplicates(key).sort_values("_i").drop(columns=["_r", "_i"])
+    t = final_first(pd.DataFrame(t_rows, columns=TX_COLS), "transaction_id").reset_index(drop=True)
+    mv = final_first(pd.DataFrame(mv_rows, columns=MOVE_COLS),
+                     ["transaction_id", "player_id", "team_id", "action"]).reset_index(drop=True)
+    mv = mv[mv.transaction_id.isin(t.transaction_id)] if len(mv) else mv
+    # moves follow the kept transaction's status, so a pickup is counted once and only when it completed
+    mv = mv.merge(t[["transaction_id", "status"]], on="transaction_id", suffixes=("_old", "")).drop(columns="status_old") \
+        if len(mv) else mv
+    return t, mv[MOVE_COLS].reset_index(drop=True) if len(mv) else mv
 
 
 def build_draft(draft: dict, auction: bool) -> pd.DataFrame:

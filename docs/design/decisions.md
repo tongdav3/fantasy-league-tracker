@@ -149,6 +149,7 @@
 
 ## 2026-12-19 · Metrics hardened with tests; real-league checks wait for a suitable league
 - Decided by: Owner (build without test leagues), Claude (scope)
-- Why: Records, points for and against match both platforms exactly for every team, and Sleeper's scoring engine matches on all 3,757 checked player-weeks; tests now guard both. ESPN trades, failed FAAB bids and multi-season history are tested on ESPN-shaped fixtures. One bug found and fixed: a transaction repeated across ESPN's weekly feeds doubled its player moves.
+- Why: Records, points for and against match both platforms exactly for every team, and Sleeper's scoring engine matches on all 3,757 checked player-weeks. tests/test_reconciliation.py checks both on the ingested leagues in data/ (git-ignored), so run it after each ingest; it is skipped in a fresh clone. The scoring check re-runs the current engine on the stored raw stats. ESPN trades, failed FAAB bids and multi-season history are tested on ESPN-shaped fixtures. A defensive fix: a transaction listed in more than one ESPN weekly feed is counted once, keeping its most final status (not observed in the real league's 691 transactions).
+- Open: whether ESPN's and Sleeper's season records include playoff games. Re-run the records check after a week-16 ingest and note the answer. Leagues with a weekly median game are not compared (platform records include median results).
 - Not done: checks on a real ESPN league with trades, and on a real league with linked earlier seasons. Neither the owner's stored leagues nor their username's earlier seasons have them; platforms aren't probed for other people's league IDs.
 - Rests on: tests/test_reconciliation.py, tests/test_espn_adapter.py, tests/test_tier3.py, tests/test_tier4.py.
