@@ -78,6 +78,15 @@ Charts switch with it.
 - **Sleeping:** an unvisited app goes to sleep. The next visitor sees a "wake up" button.
   After it wakes, opening your bookmark pulls the data again (about 20 s for Sleeper).
 - **New code:** every push to `main` redeploys automatically.
+- **Reboot after some deploys.** The redeploy reruns `app.py` but can keep already-loaded
+  modules (`ui/`, `metrics/`) from before the pull. The site then crashes on start with an
+  `ImportError` for a name that does exist in the new code. Click **⋮ → Reboot app** after
+  any push that:
+  - changes several modules at once, or adds names that `app.py` imports;
+  - changes `.streamlit/config.toml` (theme, fonts, static serving). The config is read only
+    when the app starts, so without a reboot those changes never take effect.
+
+  After rebooting, open the site once to check that Home loads.
 - **Problems:** on share.streamlit.io, click **⋮ → Manage app** to see logs, or
   **⋮ → Reboot app** to restart.
 - **Who can see it:** apps deployed from a public repo are public by default. Use the app's
