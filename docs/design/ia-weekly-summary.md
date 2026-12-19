@@ -47,7 +47,7 @@ Decisions, with reasons:
 - **Pattern:** global top navigation with six pages, unchanged in number and order, plus a dashboard on Home that drills down into the five detail pages.
 - **Global:** the top bar lists Home, Scores & luck, Lineups, Draft, Trades & moves, Odds & history. The current page is marked. Labels are unchanged.
 - **Local:** tabs within each detail page, unchanged. Home has no tabs. Its sections stack in the order above.
-- **Context carried everywhere:** league, team and week. League and team live in the URL and the sidebar. The week applies only to Home; detail pages keep their own season windows.
+- **Context carried everywhere:** league, team and week. League and team live in the URL and the sidebar. The week applies only to Home (owner's choice, 2026-12-19); detail pages keep their own season windows.
 - **States the wireframes must draw:**
   - Home with no league.
   - Home with a league and "Whole league".
@@ -63,7 +63,3 @@ Decisions, with reasons:
 - **Link labels name the destination page:** "More in Lineups", not "Details".
 - **The team picker's empty choice is "Whole league"**, not "None" or "All".
 - **New controls are named for what the person chooses:** "Week", "Your team", "League".
-
-## Open Questions
-
-- Should the summary's week picker also set the window on the detail pages, or stay a Home-only choice?
