@@ -133,3 +133,33 @@ def test_lineage_follows_previous_league_id(tmp_path):
     chain = store.lineage(cfg, store.LeagueRef("sleeper", "B", "2025"))
     assert [(r.league_id, r.season) for r in chain] == [("A", "2024"), ("B", "2025"), ("C", "2026")]
     assert [r.league_id for r in store.lineage(cfg, store.LeagueRef("sleeper", "X", "2026"))] == ["X"]
+
+
+# ---------------------------------------------------------------- ESPN seasons
+def test_espn_lineage_same_id_across_seasons(tmp_path):
+    cfg = config.Config(data_dir=tmp_path)
+    for lid, s in [("77", "2024"), ("77", "2025"), ("77", "2026"), ("88", "2026")]:
+        d = store.league_dir(cfg, store.LeagueRef("espn", lid, s))
+        d.mkdir(parents=True)
+        (d / "meta.json").write_text(json.dumps({"league_id": lid, "season": s, "platform": "espn"}))
+    chain = store.lineage(cfg, store.LeagueRef("espn", "77", "2025"))
+    assert [(r.league_id, r.season) for r in chain] == [("77", "2024"), ("77", "2025"), ("77", "2026")]
+    assert [(r.league_id, r.season) for r in store.lineage(cfg, store.LeagueRef("espn", "88", "2026"))] == [("88", "2026")]
+
+
+def test_espn_previous_seasons_list():
+    import ingest
+    meta = {"platform": "espn", "league_id": "77", "previous_seasons": [2016, 2024, 2025]}
+    assert ingest.previous_seasons(config.Config(), meta) == [("77", "2025"), ("77", "2024")]
+
+
+def test_history_with_espn_member_ids():
+    # ESPN identifies managers by member GUIDs; team ids are reshuffled between seasons.
+    g = {"u1": "{A1}", "u2": "{B2}", "u3": "{C3}", "u4": "{D4}"}
+    s25 = season(2025, SCORE, {t: g[m] for t, m in {1: "u1", 2: "u2", 3: "u3", 4: "u4"}.items()})
+    s26 = season(2026, SCORE, {t: g[m] for t, m in {1: "u2", 2: "u3", 3: "u4", 4: "u1"}.items()})
+    for meta, _ in (s25, s26):
+        meta.update(platform="espn", league_id="77")
+    rows = pd.concat([hi.season_rows(*s25), hi.season_rows(*s26)])
+    at = hi.all_time(rows).loc["{A1}"]
+    assert (at.seasons, at.W, at.L) == (2, 3, 3)
