@@ -344,3 +344,73 @@ def test_never_stored_league_that_fails_shows_try_again(monkeypatch):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert any("Couldn't reload" in w.value for w in at.warning)
+
+
+# ---------------------------------------------------------------- review fixes
+def _patch_names(monkeypatch, league_name=None, team_dollars=False):
+    import ui.common as common
+    real = common.load_league
+
+    def renamed(*a, **k):
+        meta, tables = real(*a, **k)
+        if league_name:
+            meta = {**meta, "name": league_name}
+        if team_dollars:
+            tables = {**tables, "teams": tables["teams"].assign(team_name=lambda t: "$$ " + t.team_name + " $$")}
+        return meta, tables
+    monkeypatch.setattr(common, "load_league", renamed)
+
+
+@needs_both
+def test_reopening_failed_league_clears_failure(monkeypatch):
+    real = _espn_fails(monkeypatch)
+    at = _open_both()
+    at.run()
+    from types import SimpleNamespace
+    from ui import deploy
+    monkeypatch.setattr(deploy, "ensure_fresh", real)
+    monkeypatch.setattr(deploy, "run_ingest", lambda spec, refresh=False: SimpleNamespace(ref=ESPN, warnings=[]))
+    at.session_state["selected"] = SLEEPER.label
+    at.run()
+    with_form = [t for t in at.text_input if t.key == "open_side_l"]
+    with_form[0].input(ESPN.league_id)
+    next(s for s in at.selectbox if s.key == "open_side_p").select("espn")
+    next(b for b in at.button if b.label == "Open league").click().run()
+    assert ESPN.label not in at.session_state["failed"]
+    assert not any("Couldn't reload" in w.value for w in at.warning)
+
+
+@needs_both
+def test_failed_warning_escapes_league_name(monkeypatch):
+    _espn_fails(monkeypatch)
+    _patch_names(monkeypatch, league_name="$5 Buy-In $")
+    at = _open_both()
+    at.run()
+    at.session_state["selected"] = ESPN.label
+    at.run()
+    assert any("Couldn't reload \\$5 Buy\\-In \\$" in w.value for w in at.warning)
+
+
+@pytest.mark.skipif(SLEEPER is None, reason="needs the stored Sleeper league")
+@pytest.mark.parametrize("page", ["scores", "draft", "moves"])
+def test_team_names_with_dollars_show_literally(monkeypatch, page):
+    import re
+    _patch_names(monkeypatch, team_dollars=True)
+    at = AppTest.from_function(_render_page, args=(SLEEPER.label, page), default_timeout=120)
+    at.run()
+    assert not at.exception
+    texts = [e.value for kind in ("markdown", "caption", "subheader") for e in getattr(at, kind)]
+    bad = [t for t in texts if re.search(r"(?<!\\)\$\$", t)]
+    assert not bad, bad[:3]
+
+
+@needs_sleeper
+def test_slow_reload_note_is_cleared_after_success(monkeypatch):
+    from ui import deploy
+
+    def slow(fn, platform, show, **kw):
+        show("Taking longer than usual. ESPN can take up to two minutes the first time.")
+        return fn()
+    monkeypatch.setattr(deploy, "pull_with_progress", slow)
+    at = _home(params={"l": SLEEPER.label, "t": f"{SLEEPER.league_id}:3"})
+    assert not any("Taking longer than usual" in i.value for i in at.info)

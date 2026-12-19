@@ -105,3 +105,9 @@ def test_friendly_espn_before_2018():
 def test_friendly_unknown_error():
     assert friendly_error(RuntimeError("socket"), SL, True) == (
         "Sleeper didn't respond. Your leagues are still saved in this page's address; try again in a minute.")
+
+
+def test_ingest_lock_is_per_platform():
+    from ui.deploy import _ingest_lock
+    assert _ingest_lock("sleeper") is _ingest_lock("sleeper")
+    assert _ingest_lock("sleeper") is not _ingest_lock("espn")

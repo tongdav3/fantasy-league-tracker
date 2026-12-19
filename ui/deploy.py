@@ -88,13 +88,14 @@ def check_password(settings: DeploySettings, attempt: str) -> bool:
 # Pulling data (shared server cache, one pull at a time)
 # ----------------------------------------------------------------------------
 @st.cache_resource
-def _ingest_lock() -> threading.Lock:
+def _ingest_lock(platform: str) -> threading.Lock:
+    """One pull at a time per platform: a slow ESPN pull never holds up a Sleeper one."""
     return threading.Lock()
 
 
 def run_ingest(spec: LeagueSpec, refresh: bool = False):
     from ingest import ingest
-    with _ingest_lock():
+    with _ingest_lock(spec.platform):
         return ingest(config.Config(platform=spec.platform, league=spec.league, season=spec.season),
                       refresh=refresh)
 

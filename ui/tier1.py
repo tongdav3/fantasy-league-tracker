@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
-from ui.common import P, chart, table, table_height, team_labels
+from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 METHOD = """
 **Window.** Completed regular-season weeks only (week 1 through the last regular-season week,
@@ -281,8 +281,8 @@ def awards_tab(g: pd.DataFrame, labels: dict) -> None:
     cur = aw[aw.week == wk]
     cols = st.columns(len(cur))
     for col, r in zip(cols, cur.itertuples()):
-        col.markdown(f"**{r.award}**  \n{r.Team}")
-        col.caption(f"{r.detail}" + (f" vs {r.Opponent}" if r.Opponent else ""))
+        col.markdown(f"**{r.award}**  \n{md_escape(r.Team)}")
+        col.caption(f"{r.detail}" + (f" vs {md_escape(r.Opponent)}" if r.Opponent else ""))
     st.subheader("Season award counts")
     counts = aw.pivot_table(index="Team", columns="award", values="week", aggfunc="count", fill_value=0)
     st.dataframe(counts.sort_values("Top score", ascending=False) if "Top score" in counts else counts,

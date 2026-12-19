@@ -93,7 +93,10 @@ def forget_league(label: str) -> None:
 def pull(fn, platform: str):
     """Run a pull with the slow-pull messages; None if the platform hasn't answered after two minutes."""
     note = st.empty()
-    return deploy.pull_with_progress(fn, PLATFORM_NAMES.get(platform, platform), note.info)
+    out = deploy.pull_with_progress(fn, PLATFORM_NAMES.get(platform, platform), note.info)
+    if out is not None:
+        note.empty()                              # a slow pull that finished leaves no stale notice
+    return out
 
 
 def refresh_league(ref) -> None:
@@ -138,6 +141,7 @@ def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
             r = pull(lambda: deploy.run_ingest(spec, refresh=refresh), spec.platform)
             if r is None:
                 return
+            failed().pop(r.ref.label, None)      # opened fine now, even if a reload failed earlier
             add_league(r.ref.label)
             for w in r.warnings:
                 st.warning(w)
@@ -322,7 +326,7 @@ def failed_view(label: str) -> bool:
         name = current_data(label)[0]["name"]
     except Exception:  # noqa: BLE001 - nothing stored yet
         name = label
-    st.warning(f"Couldn't reload {name}: {failed()[label]} didn't respond. It's still saved in this page's address.")
+    st.warning(f"Couldn't reload {md_escape(name)}: {failed()[label]} didn't respond. It's still saved in this page's address.")
     if st.button("Try again", type="primary"):
         refresh_league(ref)
         st.rerun()

@@ -12,7 +12,7 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
-from ui.common import P, chart, table, table_height, team_labels
+from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 SOURCES_ORDER = ["draft", "trade", "waiver", "free_agent", "commissioner", "other"]
 
@@ -301,7 +301,7 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     for col, row in zip(cols, s.itertuples()):
         with col:
             verdict = "won" if row.won else ("lost" if any(s.won) else "tied")
-            st.markdown(f"**{labels.get(row.team_id)}** received · weeks {row.window} · **{verdict}**")
+            st.markdown(f"**{md_escape(labels.get(row.team_id))}** received · weeks {row.window} · **{verdict}**")
             piv = d[d.team_id == row.team_id].pivot_table(index="Line", columns="week", values="points",
                                                           aggfunc="sum", fill_value=0.0)
             piv.columns = [f"Wk {c}" for c in piv.columns]

@@ -9,7 +9,7 @@ from metrics import acquisitions as aq
 from metrics import draft as dr
 from metrics import team_scores as ts
 from metrics import values as vl
-from ui.common import P, chart, table, table_height, team_labels
+from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 METHOD = """
 **Season points.** Regular-season fantasy points in your league's scoring, for whichever team
@@ -169,7 +169,7 @@ def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     c[3].metric("Started pts from draft", f"{s.started_for_drafter:.0f}" if "started_for_drafter" in s else "—")
     c[4].metric("Points missed (hindsight)", f"{s.points_missed:.0f}")
 
-    st.subheader(f"Every pick: {team}")
+    st.subheader(f"Every pick: {md_escape(team)}")
     t = t.assign(**{
         "Alternative": [f"{name(a)} ({ap:.0f})" if a else "—" for a, ap in zip(t.best_alt, t.best_alt_points)],
         "Same position": [f"{name(a)} ({ap:.0f})" if a else "—"
