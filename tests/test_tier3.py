@@ -53,15 +53,17 @@ BASE = pd.DataFrame({"week": [2, 3, 2, 3], "position": ["WR", "WR", "RB", "RB"],
 def test_trade_impact_locked_spec():
     sides, detail = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
     s = sides.set_index(["transaction_id", "team_id"])
-    # Team 2 received rb1 (15+10) + wr1 (4+0) = 29 over weeks 2-3.
-    assert s.loc[("t1", 2), "value"] == 29.0 and s.loc[("t1", 2), "fills"] == []
+    # Team 2 received rb1 (15+10) + wr1 (4+0) = 29 over weeks 2-3. Waiver floor (owner, 2026-12-19):
+    # wr1's 4 is below 0.75 x WR baseline (6+5) = 8.25, so he counts 8.25 -> 33.25.
+    assert s.loc[("t1", 2), "player_points"] == 29.0 and s.loc[("t1", 2), "floor_points"] == 4.25
+    assert s.loc[("t1", 2), "value"] == 33.25 and s.loc[("t1", 2), "fills"] == []
     # Team 1 received qb1 (20+25) plus one empty slot. RB+WR for QB: the surplus is in the
     # flex group, lowest scorer there is wr1 -> WR baseline (6 + 5) x 0.75 = 8.25.
     assert s.loc[("t1", 1), "player_points"] == 45.0 and s.loc[("t1", 1), "fills"] == ["WR"]
     assert s.loc[("t1", 1), "baseline_points"] == 8.25 and s.loc[("t1", 1), "value"] == 53.25
-    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 24.25
-    assert s.loc[("t1", 2), "margin"] == -24.25
-    assert detail[(detail.transaction_id == "t1")].points.sum() == 53.25 + 29.0
+    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 20.0
+    assert s.loc[("t1", 2), "margin"] == -20.0
+    assert detail[(detail.transaction_id == "t1")].points.sum() == 53.25 + 33.25
     # picks-only trade is listed, not scored
     assert not s.loc[("t2", 1), "won"] and "picks/FAAB only" in s.loc[("t2", 1), "note"]
     assert s.loc[("t2", 2), "picks_received"] == ["2027 R2"]
@@ -106,7 +108,7 @@ def test_paper_vs_reality_uses_value_source():
     pvr = tr.paper_vs_reality(sides[sides.transaction_id == "t1"], TX, lambda d: (vals, "test"))
     s = pvr.set_index("team_id")
     assert (s.loc[1, "paper_value"], s.loc[2, "paper_value"]) == (100.0, 130.0)
-    # realized: team 1 wins 56-29; on paper team 2 wins 130-100 -> they disagree
+    # realized: team 1 wins 53.25-33.25; on paper team 2 wins 130-100 -> they disagree
     assert bool(s.loc[2, "paper_won"]) and not bool(s.loc[1, "paper_won"])
     assert not s.agree.any() and s.value_basis.eq("test").all()
 
@@ -203,5 +205,28 @@ def test_espn_trade_through_trade_impact():
     tx, mv = build_transactions(feed, [])
     sides, _ = tr.trade_impact(tx, mv, PICKS.iloc[0:0], FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
     s = sides.set_index("team_id")
-    assert (s.loc[2, "value"], s.loc[1, "value"]) == (29.0, 53.25)     # same as the Sleeper-shaped locked spec
-    assert bool(s.loc[1, "won"]) and s.loc[1, "margin"] == 24.25
+    assert (s.loc[2, "value"], s.loc[1, "value"]) == (33.25, 53.25)     # same as the Sleeper-shaped locked spec
+    assert bool(s.loc[1, "won"]) and s.loc[1, "margin"] == 20.0
+
+
+def test_floor_replaces_a_zero():
+    # Team 2 receives wr1 and rb1; wr1 scores 0 after the trade. WR baseline 10/week over weeks 2-3.
+    base = pd.DataFrame({"week": [2, 3, 2, 3], "position": ["WR", "WR", "RB", "RB"], "baseline": [10.0, 10.0, 1.0, 1.0]})
+    pts = PTS[~((PTS.player_id == "wr1") & (PTS.week > 1))]
+    s = tr.trade_impact(TX, MOVES, PICKS, FAAB, pts, base, PLAYERS, [1, 2, 3])[0].set_index(["transaction_id", "team_id"])
+    assert s.loc[("t1", 2), "floor_points"] == 15.0          # 0.75 x (10 + 10) for wr1
+    assert s.loc[("t1", 2), "value"] == 25.0 + 15.0
+
+
+def test_floor_missing_baseline_is_zero():
+    # QB has no baseline rows in BASE: qb1 keeps his own points, no floor.
+    s = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])[0].set_index(["transaction_id", "team_id"])
+    assert s.loc[("t1", 1), "floor_points"] == 0.0 and s.loc[("t1", 1), "player_points"] == 45.0
+
+
+def test_detail_sums_to_value():
+    sides, detail = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
+    got = detail.groupby(["transaction_id", "team_id"]).points.sum()
+    for r in sides[sides.note == ""].itertuples():
+        assert got[(r.transaction_id, r.team_id)] == pytest.approx(r.value)
+    assert (detail.kind == "floor").sum() == 1

@@ -53,6 +53,10 @@ for bids of $1 or more.
   if the trade came before that week's first game.
 - **Player value:** each player's total points over the window, started or not, even if later
   dropped or traded again. Weeks with no game count as 0.
+  *Revised 2026-12-19:* **waiver floor.** If a player scores less over his weeks than 75% of the
+  waiver baseline for his position over the same weeks, he counts at that floor, because his
+  manager would have dropped him for a waiver pickup (an injured or benched throw-in no longer
+  counts as a zero). Compared over the whole window, not week by week.
 - **Uneven trades:** the side receiving fewer players gets the waiver baseline each week for
   each missing player, at the position of an "extra" player on the larger side.
   *Revised 2026-12-19:* RB, WR and TE count as one interchangeable flex group, and every other
@@ -294,7 +298,9 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     d = det[det.transaction_id == tid].copy()
     d["Team"] = d.team_id.map(labels)
     factor = config.Config().metrics.trade_fill_factor
-    d["Line"] = [name(p) if k == "player" else f"Waiver baseline {pos} × {factor:g} (empty slot for {name(f)})"
+    d["Line"] = [name(p) if k == "player" else
+                 f"{name(p)}: waiver floor ({pos} baseline × {factor:g}, over his weeks)" if k == "floor" else
+                 f"Waiver baseline {pos} × {factor:g} (empty slot for {name(f)})"
                  for k, p, pos, f in zip(d.kind, d.player_id, d.position, d.get("fill_for", [None] * len(d)))]
     s = sides[sides.transaction_id == tid]
     cols = st.columns(len(s))
@@ -308,7 +314,8 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
             piv["Total"] = piv.sum(axis=1)
             piv.loc["Side total"] = piv.sum()
             st.dataframe(piv.round(2), use_container_width=True, height=table_height(len(piv)))
-            st.caption(f"Players {row.player_points:.2f} + baseline {row.baseline_points:.2f} = "
+            st.caption(f"Players {row.player_points:.2f} + waiver floor {getattr(row, 'floor_points', 0.0):.2f} + "
+                       f"baseline {row.baseline_points:.2f} = "
                        f"**{row.value:.2f}** · margin {row.margin:+.2f}")
     if "before_trade_points" in d and (d.before_trade_points != 0).any():
         pre = d[d.before_trade_points != 0]

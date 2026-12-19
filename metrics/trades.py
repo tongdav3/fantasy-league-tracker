@@ -23,8 +23,13 @@ Trade impact (locked spec, a HINDSIGHT result, not a measure of trade skill):
     surplus groups hold more candidates than empty slots, the lowest scorers win.
   * Fills count at ``fill_factor`` (default 0.75) x the baseline projection,
     because projections ignore the injuries and byes a real fill-in suffers.
-- Side value = its players' window points + its baseline fills. Winner = the
-  higher side; margin = the difference.
+- Waiver floor (revision 2026-12-19, at the league owner's request): a received
+  player who scores less over his counted weeks than ``fill_factor`` x the waiver
+  baseline for his position over the same weeks counts at that floor, because his
+  manager would have dropped him for a waiver pickup. Compared over the whole
+  window, not week by week. A position with no baseline has a floor of 0.
+- Side value = its players' window points (floored) + its baseline fills.
+  Winner = the higher side; margin = the difference.
 - Draft picks and FAAB that moved in the trade are listed, not valued.
 
 Paper vs reality:
@@ -112,7 +117,7 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
         if not any(received.values()):
             for tm in teams:
                 sides_out.append({"transaction_id": t.transaction_id, "week": int(t.week), "team_id": tm,
-                                  "players": [], "n_players": 0, "window": "", "player_points": 0.0,
+                                  "players": [], "n_players": 0, "window": "", "player_points": 0.0, "floor_points": 0.0,
                                   "baseline_points": 0.0, "value": 0.0, "fills": [],
                                   "note": "no players moved (picks/FAAB only): not scored"})
             continue
@@ -120,8 +125,8 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
             for tm in teams:
                 sides_out.append({"transaction_id": t.transaction_id, "week": int(t.week), "team_id": tm,
                                   "players": received[tm], "n_players": len(received[tm]), "window": "",
-                                  "player_points": 0.0, "baseline_points": 0.0, "value": 0.0,
-                                  "fills": [], "note": f"traded after week {last}: no regular-season window"})
+                                  "player_points": 0.0, "floor_points": 0.0, "baseline_points": 0.0,
+                                  "value": 0.0, "fills": [], "note": f"traded after week {last}: no regular-season window"})
             continue
         ts_ms = int(t.created) if pd.notna(t.created) and t.created else None
 
@@ -137,8 +142,18 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
                 return True
             return first_kick[w] > ts_ms
 
-        wp = {p: sum(float(pts.get((w, p), 0.0)) for w in window if counts(w, p))
-              for ps in received.values() for p in ps}
+        raw_wp = {p: sum(float(pts.get((w, p), 0.0)) for w in window if counts(w, p))
+                  for ps in received.values() for p in ps}
+        floor = {p: fill_factor * sum(float(base.get((w, pos.get(p)), 0.0)) for w in window if counts(w, p))
+                 for p in raw_wp}
+        wp = {p: max(raw_wp[p], floor[p]) for p in raw_wp}       # each player counts at least his floor
+        for tm, ps in received.items():
+            for p in ps:
+                if wp[p] > raw_wp[p]:
+                    detail.append({"transaction_id": t.transaction_id, "team_id": tm, "week": window[-1],
+                                   "kind": "floor", "player_id": p, "position": pos.get(p),
+                                   "points": wp[p] - raw_wp[p], "before_trade_points": 0.0,
+                                   "baseline_raw": floor[p] / fill_factor if fill_factor else 0.0})
         for w in window:
             for tm, ps in received.items():
                 for p in ps:
@@ -164,10 +179,12 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
                     detail.append({"transaction_id": t.transaction_id, "team_id": tm, "week": w,
                                    "kind": "baseline", "player_id": None, "position": fp, "points": b,
                                    "baseline_raw": raw, "fill_for": extra[k]})
-            p_pts = sum(wp[p] for p in ps)
+            p_pts = sum(raw_wp[p] for p in ps)
+            floor_pts = sum(wp[p] - raw_wp[p] for p in ps)
             sides_out.append({"transaction_id": t.transaction_id, "week": int(t.week), "team_id": tm,
                               "players": ps, "n_players": len(ps), "window": f"{window[0]}–{window[-1]}",
-                              "player_points": p_pts, "baseline_points": fill_pts, "value": p_pts + fill_pts,
+                              "player_points": p_pts, "floor_points": floor_pts, "baseline_points": fill_pts,
+                              "value": p_pts + floor_pts + fill_pts,
                               "fills": fills, "note": ""})
     sides = pd.DataFrame(sides_out)
     if sides.empty:
