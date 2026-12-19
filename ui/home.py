@@ -1,0 +1,132 @@
+"""Home matchup rendered as escaped HTML (st.html; no JavaScript).
+
+Layout and colours: docs/design/visual-direction.md. Strings: the copy deck's Home sections.
+"""
+from __future__ import annotations
+
+from html import escape
+from pathlib import Path
+
+import streamlit as st
+
+from metrics.matchup import Matchup, PlayerLine
+from ui.common import theme_mode
+
+CSS = (Path(__file__).with_name("home.css")).read_text()
+THEME = {
+    "light": {"bg": "#f6f7f8", "panel": "#eceef1", "ink": "#15181c", "ink2": "#5b636d", "line": "#dfe2e6",
+              "accent": "#2d5bd7", "link": "#2d5bd7"},
+    "dark": {"bg": "#12151a", "panel": "#1a1e25", "ink": "#e7eaee", "ink2": "#98a1ac", "line": "#272c34",
+             "accent": "#3f6be0", "link": "#7da2ff"},
+}
+STATUS = {"final": "Final", "stats_pending": "Final, stats may still change", "in_progress": "In progress"}
+PAGES = {"Luck": ("scores", "Scores & luck"), "Lineup": ("lineups", "Lineups")}
+CHEVRON = '<span class="chev" aria-hidden="true">›</span>'
+
+
+def _e(x) -> str:
+    return escape(str(x), quote=True)
+
+
+def _pts(x: float | None) -> str:
+    return "–" if x is None else f"{x:.1f}"
+
+
+def _proj_total(m: Matchup, side: int) -> float | None:
+    vals = [pair[side].projected for pair in m.starters if pair[side] is not None and pair[side].projected is not None]
+    return sum(vals) if vals else None
+
+
+def scoreboard_html(m: Matchup, first_game: str | None = None) -> str:
+    a = f'<span class="tm">{_e(m.team)}</span><span class="rec">{_e(m.team_record)}, you</span>'
+    if m.kind != "game":
+        msg = {
+            "bye": f"{m.team} has no game in week {m.week}. Pick another week to see a matchup.",
+            "season_over": f"{m.team}'s season is over: no game in week {m.week}.",
+            "playoff_bye": f"Bye: through to week {m.week + 1}",
+            "before_week_1": "Your matchup appears here once week 1 starts.",
+        }[m.kind]
+        return f'<section class="board solo" aria-label="Scoreboard"><div>{a}<p class="msg">{_e(msg)}</p></div></section>'
+    if m.status == "not_started":
+        mine, theirs = _proj_total(m, 0), _proj_total(m, 1)
+        status = "Not started" + (f" · first game {first_game}" if first_game else "")
+        cls_a = cls_b = "score"
+    else:
+        mine, theirs = m.score, m.opp_score
+        status = STATUS.get(m.status, "")
+        win_a = m.score is not None and m.opp_score is not None and round(m.score, 1) > round(m.opp_score, 1)
+        win_b = m.score is not None and m.opp_score is not None and round(m.opp_score, 1) > round(m.score, 1)
+        cls_a, cls_b = ("score win" if win_a else "score"), ("score win" if win_b else "score")
+    b = f'<span class="tm">{_e(m.opp)}</span><span class="rec">{_e(m.opp_record)}</span>'
+    return (f'<section class="board" aria-label="Scoreboard">'
+            f'<div class="side-a">{a}<span class="{cls_a}">{_pts(mine)}</span></div>'
+            f'<div class="mid"><div class="st">{_e(status)}</div><div class="res">{_e(m.result)}</div></div>'
+            f'<div class="side-b">{b}<span class="{cls_b}">{_pts(theirs)}</span></div></section>')
+
+
+def verdicts_html(m: Matchup, query: str = "") -> str:
+    rows = []
+    for q, v in (("Luck", m.luck), ("Lineup", m.lineup)):
+        if v is None:
+            continue
+        page, label = PAGES[q]
+        tag = "tag quiet" if v.quiet else "tag"
+        rows.append(f'<a class="vrow" href="{_e(page + query)}"><span class="q">{q}</span>'
+                    f'<span class="{tag}">{_e(v.tag)}</span>'
+                    f'<span class="line">{_e(v.line)} <small>more in {_e(label)}</small></span>{CHEVRON}</a>')
+    return f'<nav class="verdicts" aria-label="This week\'s verdicts">{"".join(rows)}</nav>' if rows else ""
+
+
+def _shown(p: PlayerLine | None, status: str) -> float | None:
+    if p is None:
+        return None
+    return p.projected if status == "not_started" else p.points
+
+
+def _who(p: PlayerLine | None, cls: str = "") -> str:
+    if p is None:
+        return f'<td class="{cls}"></td>'
+    if p.note == "Empty slot" and not p.name:
+        return f'<td class="{cls}"><span class="nm">Empty slot</span></td>'
+    sub = ", ".join(x for x in (p.position, p.note) if x)
+    return f'<td class="{cls}"><span class="nm">{_e(p.name)}</span><span class="ps">{_e(sub)}</span></td>'
+
+
+def lineup_table_html(m: Matchup, team: str, opp: str | None) -> str:
+    head = "Proj." if m.status == "not_started" else "Pts"
+    rows = []
+    for a, b in m.starters:
+        x, y = _shown(a, m.status), _shown(b, m.status)
+        wa = x is not None and y is not None and round(x, 1) > round(y, 1)
+        wb = x is not None and y is not None and round(y, 1) > round(x, 1)
+        rows.append(f'<tr>{_who(a)}<td class="pt{" win" if wa else ""}">{_pts(x)}</td>'
+                    f'<td class="sl">{_e(a.slot if a else b.slot)}</td>'
+                    f'<td class="pt{" win" if wb else ""}">{_pts(y)}</td>{_who(b, "r")}</tr>')
+    total = (_proj_total(m, 0), _proj_total(m, 1)) if m.status == "not_started" else (m.score, m.opp_score)
+    if opp is not None:
+        rows.append(f'<tr class="tot"><td>Starters</td><td class="pt">{_pts(total[0])}</td><td class="sl"></td>'
+                    f'<td class="pt">{_pts(total[1])}</td><td class="r">Starters</td></tr>')
+    return (f'<h3 class="sec">Starting lineups</h3><table><thead><tr><th scope="col">{_e(team)}</th>'
+            f'<th scope="col" class="n">{head}</th><th scope="col" class="c">Slot</th>'
+            f'<th scope="col" class="n">{head if opp else ""}</th><th scope="col" class="r">{_e(opp or "")}</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
+
+
+def bench_table_html(m: Matchup) -> str:
+    if not m.bench:
+        return ""
+    rows = "".join(f'<tr>{_who(p)}<td class="pt">{_pts(_shown(p, m.status))}</td><td class="sl">BN</td>'
+                   f'<td class="pt"></td><td class="r"></td></tr>' for p in m.bench)
+    return f'<h3 class="sec">Your bench</h3><table aria-label="Your bench"><tbody>{rows}</tbody></table>'
+
+
+def _vars() -> str:
+    t = THEME[theme_mode()]
+    return ".home{" + "".join(f"--h-{k}:{v};" for k, v in t.items()) + "}"
+
+
+def render_matchup(m: Matchup, query: str = "", first_game: str | None = None) -> None:
+    body = scoreboard_html(m, first_game) + verdicts_html(m, query)
+    if m.starters:
+        body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
+    body += bench_table_html(m)
+    st.html(f"<style>{_vars()}{CSS}</style><div class=\"home\">{body}</div>")

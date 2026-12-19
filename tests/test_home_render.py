@@ -1,0 +1,88 @@
+"""Home matchup HTML: escaped names, real table headers, copy-deck strings."""
+from dataclasses import replace
+
+from metrics.matchup import Matchup, PlayerLine, Verdict
+from ui.home import bench_table_html, lineup_table_html, scoreboard_html, verdicts_html
+
+
+def pl(name, pos, slot, pts, note=None, proj=None):
+    return PlayerLine(name, pos, slot, pts, proj, note)
+
+
+M = Matchup(
+    kind="game", week=14, phase="regular", status="final", team="davidt0ng", team_record="11–3",
+    opp="zoooowie", opp_record="7–7", score=152.7, opp_score=167.68, result="Lost by 15.0",
+    luck=Verdict("Unlucky loss", "152.7 was the 3rd-best score of week 14: against every team you'd have gone 13–2.", False),
+    lineup=Verdict("Perfect", "You started your best possible lineup.", True),
+    starters=[(pl("Anthony Richardson Sr.", "QB", "QB", 26.5), pl("Bryce Young", "QB", "QB", 28.18)),
+              (pl("Pat Bryant", "WR", "FLEX", 17.9), pl("Caleb Douglas", "WR", "FLEX", 12.4))],
+    bench=[pl("Harrison Wallace III", "WR", "BN", 0.0, "Bye")],
+)
+
+
+def test_winning_score_marked():
+    assert 'class="score win">167.7<' in scoreboard_html(M)
+
+
+def test_losing_score_not_marked():
+    assert 'class="score">152.7<' in scoreboard_html(M)
+
+
+def test_names_escaped():
+    m = replace(M, team="<b>&co</b>", starters=[(pl("O'Neil <x>", "QB", "QB", 1.0), pl("A&B", "QB", "QB", 2.0))])
+    out = scoreboard_html(m) + lineup_table_html(m, m.team, m.opp)
+    assert "&lt;b&gt;&amp;co&lt;/b&gt;" in out and "O&#x27;Neil &lt;x&gt;" in out and "A&amp;B" in out
+    assert "<b>&co" not in out and "<x>" not in out
+
+
+def test_lineup_table_has_header_cells():
+    out = lineup_table_html(M, M.team, M.opp)
+    assert out.count("<th scope=\"col\"") == 5 and "<table" in out
+
+
+def test_row_winner_bold():
+    out = lineup_table_html(M, M.team, M.opp)
+    assert '<td class="pt win">28.2</td>' in out and '<td class="pt win">17.9</td>' in out
+    assert '<td class="pt">26.5</td>' in out
+
+
+def test_yet_to_play_shown_instead_of_points():
+    m = replace(M, status="in_progress", starters=[(pl("Joe Burrow", "QB", "QB", None, "Yet to play"),
+                                                   pl("Bryce Young", "QB", "QB", 3.0))])
+    out = lineup_table_html(m, m.team, m.opp)
+    assert "Yet to play" in out and '<td class="pt">–</td>' in out
+
+
+def test_bench_note_shown():
+    assert "Bye" in bench_table_html(M) and "Harrison Wallace III" in bench_table_html(M)
+
+
+def test_verdict_link_names_destination():
+    out = verdicts_html(M, "?l=x")
+    assert 'href="scores?l=x"' in out and "more in Scores &amp; luck" in out
+    assert 'href="lineups?l=x"' in out and "more in Lineups" in out
+    assert 'class="tag quiet">Perfect<' in out and 'class="tag">Unlucky loss<' in out
+
+
+def test_bye_and_season_over_messages():
+    bye = replace(M, kind="bye", opp=None, luck=None, lineup=None)
+    over = replace(M, kind="season_over", week=16, opp=None, luck=None, lineup=None)
+    assert "davidt0ng has no game in week 14. Pick another week to see a matchup." in scoreboard_html(bye)
+    assert "davidt0ng&#x27;s season is over: no game in week 16." in scoreboard_html(over)
+    assert "Bye: through to week 15" in scoreboard_html(replace(M, kind="playoff_bye", opp=None))
+    assert "Your matchup appears here once week 1 starts." in scoreboard_html(replace(M, kind="before_week_1"))
+
+
+def test_not_started_column_head_is_proj():
+    m = replace(M, status="not_started", score=None, opp_score=None, result="",
+                starters=[(pl("Joe Burrow", "QB", "QB", None, proj=21.9), pl("Bryce Young", "QB", "QB", None, proj=18.5))])
+    out = lineup_table_html(m, m.team, m.opp)
+    assert "<th scope=\"col\" class=\"n\">Proj.</th>" in out and "21.9" in out
+
+
+def test_status_texts():
+    assert "Final<" in scoreboard_html(M)
+    assert "Final, stats may still change" in scoreboard_html(replace(M, status="stats_pending"))
+    assert "In progress" in scoreboard_html(replace(M, status="in_progress", result="Trailing by 4.0"))
+    ns = replace(M, status="not_started", score=None, opp_score=None, result="")
+    assert "Not started · first game Thursday" in scoreboard_html(ns, first_game="Thursday")
