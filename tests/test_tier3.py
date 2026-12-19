@@ -1,0 +1,143 @@
+"""Tier 3 metrics on hand-built cases."""
+import pandas as pd
+import pytest
+
+from core.positions import eligibility_for
+from metrics import acquisitions as aq
+from metrics import trades as tr
+from metrics import values as vl
+
+PLAYERS = pd.DataFrame({
+    "player_id": ["qb1", "rb1", "rb2", "wr1", "fa_rb1", "fa_rb2", "fa_wr", "qb2"],
+    "full_name": ["QB1", "RB1", "RB2", "WR1", "FA RB1", "FA RB2", "FA WR", "QB2"],
+    "position": ["QB", "RB", "RB", "WR", "RB", "RB", "WR", "QB"],
+    "eligible_positions": [["QB"], ["RB"], ["RB"], ["WR"], ["RB"], ["RB"], ["WR"], ["QB"]],
+})
+
+
+def test_waiver_baseline_excludes_rostered_and_pads_to_top_n():
+    proj = pd.DataFrame({"week": [1] * 4, "player_id": ["rb1", "fa_rb1", "fa_rb2", "fa_wr"],
+                         "projected_points": [20.0, 8.0, 6.0, 9.0]})
+    roster = pd.DataFrame({"week": [1], "team_id": [1], "player_id": ["rb1"], "points": [0.0],
+                           "is_starter": [True], "slot": ["RB"]})
+    b = aq.waiver_baseline(proj, roster, PLAYERS, [1], top_n=5).set_index("position").baseline
+    assert b["RB"] == pytest.approx((8 + 6) / 5)      # rb1 rostered; 3 more top-5 spots projected 0
+    assert b["WR"] == pytest.approx(9 / 5)
+    assert aq.waiver_baseline(proj, roster, PLAYERS, [1], top_n=2).set_index("position").baseline["RB"] == 7.0
+
+
+# --- trade impact ------------------------------------------------------------
+# Week 2: team 1 sends rb1 + wr1 to team 2 for qb1. Regular season = weeks 1-3.
+TX = pd.DataFrame([
+    ("t1", 2, "trade", "complete", 0, [1, 2], None),
+    ("t2", 1, "trade", "complete", 0, [1, 2], None),   # picks only
+], columns=["transaction_id", "week", "type", "status", "created", "team_ids", "waiver_bid"])
+MOVES = pd.DataFrame([
+    ("t1", 2, "trade", "complete", 0, None, "rb1", 2, "add"), ("t1", 2, "trade", "complete", 0, None, "wr1", 2, "add"),
+    ("t1", 2, "trade", "complete", 0, None, "qb1", 1, "add"),
+    ("t1", 2, "trade", "complete", 0, None, "rb1", 1, "drop"), ("t1", 2, "trade", "complete", 0, None, "wr1", 1, "drop"),
+    ("t1", 2, "trade", "complete", 0, None, "qb1", 2, "drop"),
+], columns=["transaction_id", "week", "type", "status", "created", "waiver_bid", "player_id", "team_id", "action"])
+PICKS = pd.DataFrame([("t2", 1, "2027", 2, 1, 1, 2)], columns=["transaction_id", "week", "pick_season", "round",
+                                                              "original_team_id", "from_team_id", "to_team_id"])
+FAAB = pd.DataFrame(columns=["transaction_id", "week", "from_team_id", "to_team_id", "amount"])
+PTS = pd.DataFrame([  # wk1 is before the trade and must not count; wr1 has no game in wk3 (=0)
+    (1, "qb1", 99.0), (2, "qb1", 20.0), (3, "qb1", 25.0),
+    (1, "rb1", 99.0), (2, "rb1", 15.0), (3, "rb1", 10.0),
+    (1, "wr1", 99.0), (2, "wr1", 4.0),
+], columns=["week", "player_id", "points"])
+BASE = pd.DataFrame({"week": [2, 3, 2, 3], "position": ["WR", "WR", "RB", "RB"], "baseline": [6.0, 5.0, 7.0, 7.0]})
+
+
+def test_trade_impact_locked_spec():
+    sides, detail = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
+    s = sides.set_index(["transaction_id", "team_id"])
+    # Team 2 received rb1 (15+10) + wr1 (4+0) = 29 over weeks 2-3.
+    assert s.loc[("t1", 2), "value"] == 29.0 and s.loc[("t1", 2), "fills"] == []
+    # Team 1 received qb1 (20+25) plus one empty slot. The extra player on the larger
+    # side is its lowest window scorer, wr1 (4) -> WR baseline 6 + 5 = 11.
+    assert s.loc[("t1", 1), "player_points"] == 45.0 and s.loc[("t1", 1), "fills"] == ["WR"]
+    assert s.loc[("t1", 1), "baseline_points"] == 11.0 and s.loc[("t1", 1), "value"] == 56.0
+    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 27.0
+    assert s.loc[("t1", 2), "margin"] == -27.0
+    assert detail[(detail.transaction_id == "t1")].points.sum() == 56.0 + 29.0
+    # picks-only trade is listed, not scored
+    assert not s.loc[("t2", 1), "won"] and "picks/FAAB only" in s.loc[("t2", 1), "note"]
+    assert s.loc[("t2", 2), "picks_received"] == ["2027 R2"]
+
+
+def test_paper_vs_reality_uses_value_source():
+    sides, _ = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
+    vals = pd.DataFrame({"player_id": ["qb1", "rb1", "wr1"], "value": [100.0, 80.0, 50.0]})
+    pvr = tr.paper_vs_reality(sides[sides.transaction_id == "t1"], TX, lambda d: (vals, "test"))
+    s = pvr.set_index("team_id")
+    assert (s.loc[1, "paper_value"], s.loc[2, "paper_value"]) == (100.0, 130.0)
+    # realized: team 1 wins 56-29; on paper team 2 wins 130-100 -> they disagree
+    assert bool(s.loc[2, "paper_won"]) and not bool(s.loc[1, "paper_won"])
+    assert not s.agree.any() and s.value_basis.eq("test").all()
+
+
+# --- acquisitions --------------------------------------------------------------
+def test_attribute_sources_uses_latest_route():
+    roster = pd.DataFrame([(w, 1, "rb1", 10.0, True, "RB") for w in (1, 2, 3)] + [(3, 1, "rb2", 5.0, True, "RB")],
+                          columns=["week", "team_id", "player_id", "points", "is_starter", "slot"])
+    moves = pd.DataFrame([("w1", 2, "waiver", "complete", 5, 12.0, "rb1", 1, "add"),
+                          ("x", 3, "free_agent", "failed", 0, None, "rb2", 1, "add")],
+                         columns=["transaction_id", "week", "type", "status", "created", "waiver_bid",
+                                  "player_id", "team_id", "action"])
+    draft = pd.DataFrame({"round": [1], "pick_no": [1], "draft_slot": [1], "team_id": [1], "player_id": ["rb1"],
+                          "is_keeper": [False], "amount": [None]})
+    a = aq.attribute_sources(roster, moves, draft, [1, 2, 3]).set_index(["week", "player_id"]).source
+    assert a[(1, "rb1")] == "draft" and a[(2, "rb1")] == "waiver" and a[(3, "rb1")] == "waiver"
+    assert a[(3, "rb2")] == "other"   # failed add doesn't count
+    att = aq.attribute_sources(roster, moves, draft, [1, 2, 3])
+    p = aq.pickups(att, moves, PLAYERS)
+    assert p.started_points.tolist() == [20.0] and p.points_per_dollar.tolist() == [20.0 / 12.0]
+
+
+def test_draft_retrospective_voe_sums_to_zero():
+    draft = pd.DataFrame({"round": [1, 1, 2, 2], "pick_no": [1, 2, 3, 4], "draft_slot": [1, 2, 2, 1],
+                          "team_id": [1, 2, 2, 1], "player_id": ["qb1", "rb1", "rb2", "wr1"],
+                          "is_keeper": False, "amount": None})
+    pts = pd.DataFrame({"week": [1] * 4, "player_id": ["qb1", "rb1", "rb2", "wr1"], "points": [50.0, 10.0, 30.0, 5.0]})
+    att = pd.DataFrame(columns=["team_id", "player_id", "points", "is_starter", "source"])
+    d, fit = aq.draft_retrospective(draft, pts, att, PLAYERS, [1])
+    assert d.voe.sum() == pytest.approx(0.0, abs=1e-9)   # least squares residuals sum to 0
+    assert d.set_index("player_id").season_points["rb2"] == 30.0
+
+
+# --- values --------------------------------------------------------------------
+def test_replacement_and_vor():
+    meta = {"num_teams": 2, "starter_slots": ["RB", "FLEX"], "slot_eligibility": eligibility_for(["RB", "FLEX"])}
+    shares = {"FLEX": {"RB": 0.5, "WR": 0.5}}
+    spp = vl.starters_per_position(meta, shares)
+    assert spp == {"RB": 3.0, "WR": 1.0}
+    vals = pd.DataFrame({"player_id": list("abcdef"), "fc_position": ["RB"] * 4 + ["WR"] * 2,
+                         "value": [100.0, 80.0, 60.0, 40.0, 90.0, 30.0]})
+    repl = vl.replacement_values(vals, spp)
+    assert repl == {"RB": 40.0, "WR": 30.0}   # 4th RB, 2nd WR = first non-starters
+    v = vl.add_vor(vals, repl).set_index("player_id").vor
+    assert (v["a"], v["d"], v["e"]) == (60.0, 0.0, 60.0)
+
+
+def test_trade_finder_finds_mutual_swap():
+    # Team 1 has two QBs and a weak RB; team 2 has two RBs and a weak QB. QB / RB slots.
+    meta = {"starter_slots": ["QB", "RB"], "slot_eligibility": eligibility_for(["QB", "RB"])}
+    rosters = pd.DataFrame({"team_id": [1, 1, 1, 2, 2, 2],
+                            "player_id": ["qb1", "qb2", "rb2", "rb1", "fa_rb1", "fa_wr"], "slot": "BN"})
+    players = pd.concat([PLAYERS, pd.DataFrame({"player_id": ["fa_wr"], "position": ["QB"],
+                                                "eligible_positions": [["QB"]]})]).drop_duplicates("player_id",
+                                                                                         keep="last")
+    ppg = pd.DataFrame({"ppg": {"qb1": 20.0, "qb2": 18.0, "rb2": 3.0, "rb1": 15.0, "fa_rb1": 14.0, "fa_wr": 5.0},
+                        "games": 10})
+    vals = pd.DataFrame({"player_id": ["qb2", "rb1", "fa_rb1"], "value": [100.0, 110.0, 95.0]})
+    f = vl.trade_finder(rosters, players, ppg, vals, meta, min_gain=0.5, fairness=0.2)
+    best = f.iloc[0]
+    assert {best.a_gives, best.b_gives} in ({"qb2", "rb1"}, {"qb2", "fa_rb1"})
+    assert best.a_gain > 0 and best.b_gain > 0
+
+
+def test_compare_sides():
+    vals = pd.DataFrame({"player_id": ["a", "b", "c"], "value": [10.0, 20.0, 5.0], "vor": [0.0, 15.0, 0.0]})
+    c = vl.compare_sides(vals, ["a", "b"], ["c", "zz"])
+    assert (c["a_value"], c["b_value"], c["diff"], c["a_vor"], c["unvalued"]) == (30.0, 5.0, 25.0, 15.0, ["zz"])

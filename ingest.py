@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field
 
 import config
+import fantasycalc
 from core import store
 from core.store import LeagueRef
 from platforms import PLATFORMS, get_adapter
@@ -42,8 +43,13 @@ def ingest(cfg: config.Config, refresh: bool = False, with_stats: bool = True) -
     out = adapter.fetch(league_id, cfg.season, with_stats=with_stats)
     ref = LeagueRef(cfg.platform, str(league_id), str(out.meta["season"]))
     store.save(cfg, ref, out.tables, out.meta)  # validates against core.schema
+    warnings = list(out.warnings)
+    try:  # FantasyCalc values: cached daily; each day's fetch is kept as a dated snapshot
+        fantasycalc.fetch(out.meta, cfg, refresh=refresh)
+    except Exception as e:  # noqa: BLE001 - values are optional; never block an ingest
+        warnings.append(f"FantasyCalc values unavailable ({e}); value features will be skipped.")
     h = adapter.http.stats
-    return IngestResult(ref, out.meta, {k: len(v) for k, v in out.tables.items()}, out.warnings,
+    return IngestResult(ref, out.meta, {k: len(v) for k, v in out.tables.items()}, warnings,
                         h["network"], h["cache"], round(h["bytes"] / 1e6, 1), round(time.time() - t0, 1))
 
 

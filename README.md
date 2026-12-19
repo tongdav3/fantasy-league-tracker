@@ -33,7 +33,11 @@ platforms/espn/         ESPN client and adapter
 ingest.py               CLI: adapter -> canonical tables -> store
 metrics/team_scores.py  Tier 1: pure functions over the canonical matchups table
 metrics/lineups.py      Tier 2: optimal lineups, efficiency, regret, dead slots, projections
-ui/                     Streamlit pages (tier1.py, tier2.py) and shared chart styling
+metrics/acquisitions.py Tier 3: waiver baseline, how teams were built, draft, waivers, FAAB
+metrics/trades.py       Tier 3: trade impact (locked spec), paper-vs-reality grades
+metrics/values.py       Tier 3: replacement-level values, roster value ranking, analyzer, trade finder
+fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
+ui/                     Streamlit pages (tier1.py, tier2.py, tier3.py) and shared chart styling
 app.py                  Streamlit entry point: league picker, settings, pages
 ```
 
@@ -115,6 +119,25 @@ Full definitions are in the module docstring and the Tier 2 **Method** tab.
   ESPN: no games-played stat (210); ESPN keeps empty stat lines for players who didn't
   play. Labeled bye vs. inactive by whether his NFL team had any stat lines that week.
 
+## Tier 3 metrics
+
+Full definitions are in each module's docstring and the Tier 3 **Method** tab.
+- **Waiver baseline** (locked spec): mean projection of the top 5 unrostered players at a
+  position that week. Missing (zero) projections count as 0.
+- **Trade impact** (locked spec, hindsight): each player's total points from the trade week
+  through the regular season. Empty slots on the smaller side are filled with the waiver
+  baseline at the position of the larger side's lowest-scoring player(s). Picks and FAAB
+  are listed, not valued. The **Trade inspector** tab shows every number week by week.
+- **Paper vs. reality:** FantasyCalc value of each side. Past trades use today's values
+  (approximate). Each ingest saves a dated snapshot under `data/fantasycalc/snapshots/`,
+  so trades after a snapshot are graded on the value from on or before the trade date.
+- **FantasyCalc:** tested 2026-12-19. `numTeams` 12 and 16 return identical values (10
+  differs), and `ppr` 1 and 0.5 are identical for redraft. So the tool sets its own
+  replacement level: teams × (dedicated slots + flex slots × this league's flex share per
+  position). Only ~190 players are valued; K and DEF aren't.
+- **Trade finder:** 1-for-1 swaps that raise both teams' optimal lineup (points per game)
+  within a FantasyCalc value tolerance.
+
 ## Data layout and caching
 - `data/raw/<platform>/...`: raw responses (the disk cache). ESPN responses are trimmed
   before saving (rankings and outlook text removed).
@@ -126,6 +149,7 @@ Full definitions are in the module docstring and the Tier 2 **Method** tab.
 | Week N matchups, rosters, transactions, stats, projections | every 15 min until final; once more when final; then never |
 | League settings, teams, rosters, drafts, brackets | every 6 h |
 | Player lists (`/players/nfl`, ESPN players) | at most daily |
+| FantasyCalc values | at most daily (+ a dated snapshot per day) |
 | NFL / ESPN state | hourly |
 
 A week is **final** once the NFL is at least 2 weeks past it (1 week of grace for stat
