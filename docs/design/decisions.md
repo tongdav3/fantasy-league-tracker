@@ -55,3 +55,15 @@
 - Why: The session's network does not reach the streamlit.app host. The local app ran the same commit as the live site, with the same two leagues.
 - Not covered: the hosted server's sleep and cold-start timing, and the `public_mode` form (the local form also shows "Ignore cache lifetimes"). Read from code instead: reopening bookmarked leagues shows a pull spinner.
 - Rests on: docs/design/evaluation-live-site.md.
+
+## 2026-12-19 · Home becomes the weekly summary once a league is open
+- Decided by: Owner (organize session)
+- Why: The weekly check took four pages (evaluation, first major finding). The first page a returning visitor sees should answer all four weekly questions.
+- Rejected: A seventh "This week" page, because the owner preferred not to add a nav item. A tab on Scores & luck, because the summary draws on four pages and would be hidden inside one.
+- Rests on: docs/design/ia-weekly-summary.md, docs/design/evaluation-live-site.md.
+
+## 2026-12-19 · Chosen team travels in the URL and is highlighted, not filtered
+- Decided by: Intent (default)
+- Why: The privacy model keeps visitor state out of the server, and detail pages exist for league-wide comparison.
+- Rejected: Filtering detail pages to one team, because it hides the comparison those pages are for.
+- Rests on: DEPLOY.md, Privacy section; docs/design/ia-weekly-summary.md.
