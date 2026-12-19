@@ -78,3 +78,34 @@ def test_played_flag_uses_games_played_stat():
                 ("star", player(3, {"210": 1.0, "42": 100.0}, 10.0))]}
     p, _ = build_points({}, seen)
     assert p.set_index("player_id").played.to_dict() == {"bye": False, "dud": True, "star": True}
+
+
+# ---------------------------------------------------------------- trades and FAAB, ESPN-shaped
+def _trade(tid, week, legs, status="EXECUTED"):
+    return {"id": tid, "type": "TRADE_ACCEPT", "status": status, "teamId": legs[0][1], "scoringPeriodId": week,
+            "proposedDate": 1000, "items": [{"type": "TRADE", "playerId": p, "fromTeamId": f, "toTeamId": t}
+                                            for p, f, t in legs]}
+
+
+def test_trade_repeated_across_weeks_counts_once():
+    tx = _trade("x", 4, [(8, 1, 2), (9, 2, 1)])
+    t, mv = build_transactions({4: {"transactions": [tx]}, 5: {"transactions": [tx]}}, [])
+    assert len(t) == 1
+    assert sorted(mv[["player_id", "team_id", "action"]].values.tolist()) == [
+        ["8", 1, "drop"], ["8", 2, "add"], ["9", 1, "add"], ["9", 2, "drop"]]
+
+
+def test_three_team_trade_sides():
+    t, mv = build_transactions({6: {"transactions": [_trade("y", 6, [(1, 1, 2), (2, 2, 3), (3, 3, 1)])]}}, [])
+    assert t.iloc[0].team_ids == [1, 2, 3]
+    adds = mv[mv.action == "add"].set_index("team_id").player_id.to_dict()
+    assert adds == {2: "1", 3: "2", 1: "3"}
+
+
+def test_failed_waiver_spends_nothing():
+    from metrics.acquisitions import acquisition_routes
+    w = {"id": "w", "type": "WAIVER", "status": "FAILED_INVALIDPLAYERSOURCE", "teamId": 3, "bidAmount": 12,
+         "scoringPeriodId": 5, "items": [{"type": "ADD", "playerId": 5, "fromTeamId": 0, "toTeamId": 3}]}
+    t, mv = build_transactions({5: {"transactions": [w]}}, [])
+    assert t.iloc[0].status == "failed"
+    assert acquisition_routes(mv).empty

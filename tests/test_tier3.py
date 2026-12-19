@@ -190,3 +190,18 @@ def test_pick_only_trade_row():
     assert (row["A received"], row["B received"]) == ("2027 round 2", "$15 FAAB")
     assert row["Winner"] == "Picks or FAAB only: not scored"
     assert pd.isna(row["Margin"])
+
+
+def test_espn_trade_through_trade_impact():
+    from platforms.espn.adapter import build_transactions
+    feed = {2: {"transactions": [{"id": "t1", "type": "TRADE_ACCEPT", "status": "EXECUTED", "teamId": 1,
+                                  "scoringPeriodId": 2, "proposedDate": 0, "items": [
+                                      {"type": "TRADE", "playerId": "rb1", "fromTeamId": 1, "toTeamId": 2},
+                                      {"type": "TRADE", "playerId": "wr1", "fromTeamId": 1, "toTeamId": 2},
+                                      {"type": "TRADE", "playerId": "qb1", "fromTeamId": 2, "toTeamId": 1}]}]},
+            3: {"transactions": []}}
+    tx, mv = build_transactions(feed, [])
+    sides, _ = tr.trade_impact(tx, mv, PICKS.iloc[0:0], FAAB, PTS, BASE, PLAYERS, [1, 2, 3])
+    s = sides.set_index("team_id")
+    assert (s.loc[2, "value"], s.loc[1, "value"]) == (29.0, 53.25)     # same as the Sleeper-shaped locked spec
+    assert bool(s.loc[1, "won"]) and s.loc[1, "margin"] == 24.25

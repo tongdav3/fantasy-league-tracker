@@ -272,7 +272,10 @@ def build_transactions(weekly: dict[int, dict], warnings: list[str]):
                 if it in ("DROP", "TRADE") and i.get("fromTeamId"):
                     mv_rows.append({**base, "player_id": pid, "team_id": int(i["fromTeamId"]), "action": "drop"})
     t = pd.DataFrame(t_rows, columns=TX_COLS).drop_duplicates("transaction_id")
-    return t, pd.DataFrame(mv_rows, columns=MOVE_COLS)
+    # ESPN can list one transaction in several weekly feeds (proposed one week, executed the next).
+    mv = pd.DataFrame(mv_rows, columns=MOVE_COLS).drop_duplicates(
+        ["transaction_id", "player_id", "team_id", "action"]).reset_index(drop=True)
+    return t, mv
 
 
 def build_draft(draft: dict, auction: bool) -> pd.DataFrame:
