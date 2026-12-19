@@ -124,12 +124,13 @@ Full definitions are in the module docstring and the Tier 2 **Method** tab.
 Full definitions are in each module's docstring and the Tier 3 **Method** tab.
 - **Waiver baseline** (locked spec): mean projection of the top 5 unrostered players at a
   position that week. Missing (zero) projections count as 0.
-- **Trade impact** (locked spec, hindsight): each player's total points from the trade week
-  through the regular season. Empty slots on the smaller side are filled with the waiver
+- **Trade impact** (locked spec, hindsight): each player's total points from games played
+  after the trade through the regular season. Trade-week games count only if they kicked off
+  after the trade (ESPN's public NFL schedule, `core/nfl_schedule.py`). Empty slots on the smaller side are filled with the waiver
   baseline. *Revised 2026-12-19:* RB/WR/TE are one interchangeable group and every other
   position is its own. The fill uses the position of a larger-side player with no counterpart
   in its group (QB + WR for QB fills a WR; 2 QB for 1 QB fills a QB), and fills count at
-  0.5× their projection (`trade_fill_factor`). Picks and FAAB are listed, not valued. The
+  0.75× their projection (`trade_fill_factor`). Picks and FAAB are listed, not valued. The
   **Trade inspector** tab shows every number week by week.
 - **Paper vs. reality:** FantasyCalc value of each side. Past trades use today's values
   (approximate). Each ingest saves a dated snapshot under `data/fantasycalc/snapshots/`,

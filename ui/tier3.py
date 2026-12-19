@@ -44,7 +44,10 @@ and re-added, each add only gets credit for its own stretch. Points per dollar i
 for bids of $1 or more.
 
 **Trade impact** (locked spec, *a hindsight result, not a measure of trade skill*).
-- **Window:** the trade week through the last regular-season week.
+- **Window:** games played *after* the trade, through the last regular-season week.
+  *Revised 2026-12-19:* in the trade week, a player's game counts only if it kicked off after
+  the trade went through (NFL kickoff times). A baseline fill counts in the trade week only
+  if the trade came before that week's first game.
 - **Player value:** each player's total points over the window, started or not, even if later
   dropped or traded again. Weeks with no game count as 0.
 - **Uneven trades:** the side receiving fewer players gets the waiver baseline each week for
@@ -53,7 +56,7 @@ for bids of $1 or more.
   position (QB, K, DEF) is its own group. Extras come only from groups where the larger side
   has more players. QB + WR for QB fills a WR (an even QB + WR vs QB + WR trade). 2 QB for 1 QB
   fills a QB. Within a group, the larger side's lowest scorers are the extras. **Fills count at
-  half their projection** (0.5×, `trade_fill_factor` in config.py), because projections ignore
+  75% of their projection** (`trade_fill_factor` in config.py), because projections ignore
   the injuries and byes a real fill-in would suffer.
 - **Picks and FAAB** are listed but not valued. Trades that moved no players aren't scored.
 
@@ -88,7 +91,8 @@ def compute(league_key: str, _tables: dict, meta: dict, weeks: tuple[int, ...]) 
     out["pickups"] = aq.pickups(att, t["transaction_moves"], t["players"])
     sides, detail = tr.trade_impact(t["transactions"], t["transaction_moves"], t["transaction_picks"],
                                     t["transaction_faab"], t["player_points"], base, t["players"], wk,
-                                    fill_factor=cfg.metrics.trade_fill_factor)
+                                    fill_factor=cfg.metrics.trade_fill_factor,
+                                    schedule=t.get("nfl_schedule"))
     out["detail"] = detail
     try:
         vals, label = fc.load_values(meta, cfg)
@@ -345,6 +349,10 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
             st.dataframe(piv.round(2), use_container_width=True, height=table_height(len(piv)))
             st.caption(f"Players {row.player_points:.2f} + baseline {row.baseline_points:.2f} = "
                        f"**{row.value:.2f}** · margin {row.margin:+.2f}")
+    if "before_trade_points" in d and (d.before_trade_points != 0).any():
+        pre = d[d.before_trade_points != 0]
+        st.caption("Not counted (game kicked off before the trade): " + "; ".join(
+            f"{name(p)} week {w}: {v:.2f}" for p, w, v in zip(pre.player_id, pre.week, pre.before_trade_points)))
     b = r["baseline"]
     used = sorted({p for fs in s.fills for p in fs})
     if used:

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 import config
 import fantasycalc
-from core import store
+from core import nfl_schedule, store
 from core.store import LeagueRef
 from platforms import PLATFORMS, get_adapter
 
@@ -42,8 +42,10 @@ def ingest(cfg: config.Config, refresh: bool = False, with_stats: bool = True) -
     league_id = adapter.resolve_league(cfg.league, cfg.season)
     out = adapter.fetch(league_id, cfg.season, with_stats=with_stats)
     ref = LeagueRef(cfg.platform, str(league_id), str(out.meta["season"]))
-    store.save(cfg, ref, out.tables, out.meta)  # validates against core.schema
     warnings = list(out.warnings)
+    out.tables["nfl_schedule"], sched_warn = nfl_schedule.load(str(out.meta["season"]), cfg)
+    warnings += sched_warn
+    store.save(cfg, ref, out.tables, out.meta)  # validates against core.schema
     try:  # FantasyCalc values: cached daily; each day's fetch is kept as a dated snapshot
         fantasycalc.fetch(out.meta, cfg, refresh=refresh)
     except Exception as e:  # noqa: BLE001 - values are optional; never block an ingest

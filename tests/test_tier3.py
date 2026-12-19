@@ -12,6 +12,7 @@ PLAYERS = pd.DataFrame({
     "full_name": ["QB1", "RB1", "RB2", "WR1", "FA RB1", "FA RB2", "FA WR", "QB2"],
     "position": ["QB", "RB", "RB", "WR", "RB", "RB", "WR", "QB"],
     "eligible_positions": [["QB"], ["RB"], ["RB"], ["WR"], ["RB"], ["RB"], ["WR"], ["QB"]],
+    "nfl_team": ["AAA", "BBB", "BBB", "BBB", "CCC", "CCC", "CCC", "AAA"],
 })
 
 
@@ -55,18 +56,35 @@ def test_trade_impact_locked_spec():
     # Team 2 received rb1 (15+10) + wr1 (4+0) = 29 over weeks 2-3.
     assert s.loc[("t1", 2), "value"] == 29.0 and s.loc[("t1", 2), "fills"] == []
     # Team 1 received qb1 (20+25) plus one empty slot. RB+WR for QB: the surplus is in the
-    # flex group, lowest scorer there is wr1 -> WR baseline (6 + 5) x 0.5 = 5.5.
+    # flex group, lowest scorer there is wr1 -> WR baseline (6 + 5) x 0.75 = 8.25.
     assert s.loc[("t1", 1), "player_points"] == 45.0 and s.loc[("t1", 1), "fills"] == ["WR"]
-    assert s.loc[("t1", 1), "baseline_points"] == 5.5 and s.loc[("t1", 1), "value"] == 50.5
-    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 21.5
-    assert s.loc[("t1", 2), "margin"] == -21.5
-    assert detail[(detail.transaction_id == "t1")].points.sum() == 50.5 + 29.0
+    assert s.loc[("t1", 1), "baseline_points"] == 8.25 and s.loc[("t1", 1), "value"] == 53.25
+    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 24.25
+    assert s.loc[("t1", 2), "margin"] == -24.25
+    assert detail[(detail.transaction_id == "t1")].points.sum() == 53.25 + 29.0
     # picks-only trade is listed, not scored
     assert not s.loc[("t2", 1), "won"] and "picks/FAAB only" in s.loc[("t2", 1), "note"]
     assert s.loc[("t2", 2), "picks_received"] == ["2027 R2"]
     # full baseline when the factor is 1
     s1 = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3], fill_factor=1.0)[0]
     assert s1.set_index(["transaction_id", "team_id"]).loc[("t1", 1), "baseline_points"] == 11.0
+
+
+def test_only_games_after_the_trade_count():
+    # Trade t1 (week 2) goes through at t=1000. In week 2, qb1's team (AAA) kicked off at
+    # 500 (before: not counted); rb1/wr1's team (BBB) at 2000 (after: counted). The week's
+    # first kickoff (500) was before the trade, so the WR fill starts in week 3.
+    tx = TX.copy()
+    tx.loc[tx.transaction_id == "t1", "created"] = 1000
+    sched = pd.DataFrame({"week": [2, 2, 3, 3], "team": ["AAA", "BBB", "AAA", "BBB"],
+                          "kickoff_ms": [500, 2000, 9000, 9000], "source": "test"})
+    sides, detail = tr.trade_impact(tx, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3], schedule=sched)
+    s = sides.set_index(["transaction_id", "team_id"])
+    assert s.loc[("t1", 1), "player_points"] == 25.0          # qb1 week 3 only
+    assert s.loc[("t1", 1), "baseline_points"] == 0.75 * 5.0   # WR fill week 3 only
+    assert s.loc[("t1", 2), "player_points"] == 29.0          # BBB played after the trade
+    pre = detail[detail.before_trade_points > 0]
+    assert pre[["player_id", "week", "before_trade_points"]].values.tolist() == [["qb1", 2, 20.0]]
 
 
 def test_extras_respect_special_positions():

@@ -1,8 +1,11 @@
 """Tier 3 trade metrics: trade impact (locked spec) and paper-vs-reality grades.
 
 Trade impact (locked spec, a HINDSIGHT result, not a measure of trade skill):
-- Scope: every completed trade. Window: the trade week through the last
-  regular-season week (completed weeks only).
+- Scope: every completed trade. Window: games played after the trade, through
+  the last regular-season week (completed weeks only). Revision 2026-12-19: in
+  the trade week, a player's game counts only if it kicked off after the trade
+  (kickoff times from core.nfl_schedule); a baseline fill counts in the trade
+  week only if the trade came before that week's first kickoff.
 - Each player's value = his total fantasy points (league scoring) over the
   window, whether or not he was started, dropped or traded again. Weeks with
   no game count as 0.
@@ -18,7 +21,7 @@ Trade impact (locked spec, a HINDSIGHT result, not a measure of trade skill):
     2 QB for 1 QB -> the fill is a QB. Within a surplus group the extras are the
     larger side's lowest scorers over the window (ties by player id); if the
     surplus groups hold more candidates than empty slots, the lowest scorers win.
-  * Fills count at ``fill_factor`` (default 0.5) x the baseline projection,
+  * Fills count at ``fill_factor`` (default 0.75) x the baseline projection,
     because projections ignore the injuries and byes a real fill-in suffers.
 - Side value = its players' window points + its baseline fills. Winner = the
   higher side; margin = the difference.
@@ -36,6 +39,7 @@ import datetime as dt
 
 import pandas as pd
 
+from core.nfl_schedule import canon_team
 from metrics.acquisitions import baseline_lookup
 
 FLEX_GROUP = {"RB", "WR", "TE"}  # interchangeable flex positions; every other position is its own group
@@ -79,11 +83,24 @@ def trade_sides(trade_id: str, moves: pd.DataFrame) -> dict[int, list[str]]:
 
 def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.DataFrame, faab: pd.DataFrame,
                  player_points: pd.DataFrame, baseline: pd.DataFrame, players: pd.DataFrame,
-                 reg_weeks: list[int], fill_factor: float = 0.5) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(one row per trade side, per-week detail rows for the trade inspector)."""
+                 reg_weeks: list[int], fill_factor: float = 0.75,
+                 schedule: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(one row per trade side, per-week detail rows for the trade inspector).
+
+    schedule (week, team, kickoff_ms): when given, only games that kicked off
+    after the trade count. In the trade week a player's game counts only if it
+    kicked off after the trade; a baseline fill counts in the trade week only if
+    the trade came before that week's first kickoff. Without a schedule (or a
+    trade timestamp) every game of the trade week counts.
+    """
     pts = player_points.set_index(["week", "player_id"]).points
     base = baseline_lookup(baseline)
     pos = players.set_index("player_id").position
+    team_of = players.set_index("player_id").nfl_team.map(canon_team)
+    kick = {} if schedule is None or schedule.empty else \
+        {(int(w), tm): int(k) for w, tm, k in zip(schedule.week, schedule.team, schedule.kickoff_ms)}
+    first_kick = {} if schedule is None or schedule.empty else \
+        schedule.groupby("week").kickoff_ms.min().astype(int).to_dict()
     last = max(reg_weeks) if reg_weeks else 0
     sides_out, detail = [], []
     for t in completed_trades(transactions, moves).itertuples():
@@ -106,12 +123,30 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
                                   "player_points": 0.0, "baseline_points": 0.0, "value": 0.0,
                                   "fills": [], "note": f"traded after week {last}: no regular-season window"})
             continue
-        wp = {p: sum(float(pts.get((w, p), 0.0)) for w in window) for ps in received.values() for p in ps}
+        ts_ms = int(t.created) if pd.notna(t.created) and t.created else None
+
+        def counts(w, p):
+            """Did player p's week-w game kick off after the trade?"""
+            if w > int(t.week) or ts_ms is None:
+                return True
+            ko = kick.get((w, team_of.get(p)))
+            return True if ko is None else ko > ts_ms
+
+        def fill_counts(w):
+            if w > int(t.week) or ts_ms is None or w not in first_kick:
+                return True
+            return first_kick[w] > ts_ms
+
+        wp = {p: sum(float(pts.get((w, p), 0.0)) for w in window if counts(w, p))
+              for ps in received.values() for p in ps}
         for w in window:
             for tm, ps in received.items():
                 for p in ps:
+                    raw = float(pts.get((w, p), 0.0))
+                    ok = counts(w, p)
                     detail.append({"transaction_id": t.transaction_id, "team_id": tm, "week": w, "kind": "player",
-                                   "player_id": p, "position": pos.get(p), "points": float(pts.get((w, p), 0.0))})
+                                   "player_id": p, "position": pos.get(p), "points": raw if ok else 0.0,
+                                   "before_trade_points": 0.0 if ok else raw})
         n_max = max(len(ps) for ps in received.values())
         for tm in teams:
             ps = received[tm]
@@ -122,7 +157,7 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
                 fills = [pos.get(p) for p in extra]
             fill_pts = 0.0
             for k, fp in enumerate(fills):
-                for w in window:
+                for w in [w for w in window if fill_counts(w)]:
                     raw = base.get((w, fp), 0.0)
                     b = fill_factor * raw
                     fill_pts += b

@@ -52,10 +52,13 @@ TABLES: dict[str, list[str]] = {
     # data). played=False marks a stat line for a player who did not play.
     "player_points": ["week", "player_id", "points", "played", "source"],
     "player_projections": ["week", "player_id", "projected_points", "source"],
+    # NFL kickoff times (platform-neutral, see core/nfl_schedule.py). team uses
+    # normalized abbreviations (WAS, LAR, JAX, LV, LAC).
+    "nfl_schedule": ["week", "team", "kickoff_ms", "source"],
 }
 
 # Tables a platform may legitimately leave empty this run (e.g. no stats yet).
-OPTIONAL_TABLES = {"player_points", "player_projections", "transaction_picks", "transaction_faab",
+OPTIONAL_TABLES = {"player_points", "player_projections", "transaction_picks", "transaction_faab", "nfl_schedule",
                    "draft_picks"}
 
 META_KEYS = [
