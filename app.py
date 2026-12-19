@@ -394,9 +394,9 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
         st.caption(f"{md_escape(meta['name'])}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
         show_settings_note(params)
     if label in ss.get("linked_teams", set()):
-        line, change = st.columns([4, 1], vertical_alignment="center")
-        line.caption(f"Showing {md_escape(m.team)}'s matchup. Not your team?")
-        if change.button("Change team", type="tertiary"):
+        row = st.container(horizontal=True, vertical_alignment="center", gap="small")
+        row.caption(f"Showing {md_escape(m.team)}'s matchup. Not your team?", width="content")
+        if row.button("Change team", type="tertiary"):
             my_teams().pop(label, None)
             ss["linked_teams"].discard(label)
             sync_url()

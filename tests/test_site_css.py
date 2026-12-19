@@ -62,3 +62,8 @@ def test_app_injects_the_stylesheet():
     assert not at.exception
     styles = " ".join(h.proto.body for h in at.get("html"))
     assert "--fl-ink" in styles and "--fl-page" in styles
+
+
+def test_nav_label_inherits_the_link_colour():
+    """Streamlit 1.68 sets an explicit colour on the label span; the link's colour must reach it."""
+    assert '[data-testid="stTopNavLink"] * { color: inherit; }' in CSS

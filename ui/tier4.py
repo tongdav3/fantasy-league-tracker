@@ -102,7 +102,7 @@ def playoff_cells(tb: pd.DataFrame, scen: pd.DataFrame, labels: dict, n_po: int,
         return []
     t = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)
     if ((t.p_playoffs == 0) | (t.p_playoffs == 1)).all():
-        cells = [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())} teams in")]
+        cells = [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())}", detail="teams in", tiles=True)]
         if "p_top_seed" in t and (t.p_top_seed == 1).any():
             cells.append(Cell("1 seed", str(labels.get(t.p_top_seed.idxmax(), t.p_top_seed.idxmax()))))
         return cells
@@ -196,12 +196,12 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
     if ch is None or ch.empty:
         st.info("No playoff bracket yet: it appears once the platform has set the playoff seeds.")
         return
-    st.subheader("Championship odds")
-    st.caption(f"{N_SIMS:,} simulations of the winners bracket from its current state "
-               f"(playoffs start in week {meta['playoff_week_start']}).")
     d = ch.reset_index().rename(columns={"index": "team_id"})
     d["team"] = d.team_id.map(labels)
     render_board(title_cells(d), "Championship odds headline")
+    st.subheader("Championship odds")
+    st.caption(f"{N_SIMS:,} simulations of the winners bracket from its current state "
+               f"(playoffs start in week {meta['playoff_week_start']}).")
     bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=P.series[0]).encode(
         x=alt.X("p_title:Q", title="Chance to win the title", axis=alt.Axis(format="%")),
         y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),

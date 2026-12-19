@@ -105,3 +105,15 @@ def test_long_names_stay_escaped_everywhere():
     out = (board_html([Cell(name, name, detail=name, back=name, sub=name)], "B")
            + board_html([Cell(name, "1.0", tiles=True), Cell(name, "2.0", tiles=True)], "B", halves=True))
     assert "<Extremely>" not in out and "&lt;Extremely&gt; Long &amp; Winding" in out
+
+
+def test_hinge_notches_only_on_the_front_face():
+    assert ".fl-bw .flap .face.back { transform: rotateX(180deg); background-color: var(--hot); color: var(--hotink);\n  background-image: none; }" in BOARD_CSS
+
+
+def test_halves_stay_side_by_side_on_a_laptop_beside_the_sidebar():
+    """At 1024 px with the sidebar open the board is ~560 px wide: halves and rows must not restack there."""
+    import re
+    restack = ".fl-bw .fl-board.halves { grid-template-columns: minmax(0, 1fr); }"
+    blocks = re.findall(r"@container \(([^)]*)\)[^{]*\{((?:[^{}]|\{[^}]*\})*)\}", BOARD_CSS)
+    assert [q for q, body in blocks if restack in body] == ["max-width: 480px"]

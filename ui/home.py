@@ -1,6 +1,6 @@
 """Home matchup rendered as escaped HTML (st.html; no JavaScript).
 
-Layout and colours: docs/design/visual-direction.md. Strings: the copy deck's Home sections.
+Layout and colours: DESIGN.md. Strings: the copy deck's Home sections.
 """
 from __future__ import annotations
 

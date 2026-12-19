@@ -122,8 +122,8 @@ def efficiency_cells(s: pd.DataFrame) -> list[Cell]:
 
 def inspector_cells(e) -> list[Cell]:
     """Team-week headline for the Lineup inspector (team-focused)."""
-    return [Cell("Actual", f"{e.actual:.2f}"), Cell("Optimal", f"{e.optimal:.2f}"),
-            Cell("Left on bench", f"{e.bench_left:.2f}"),
+    return [Cell("Actual", f"{e.actual:.2f}", tiles=True), Cell("Optimal", f"{e.optimal:.2f}", tiles=True),
+            Cell("Left on bench", f"{e.bench_left:.2f}", tiles=True),
             Cell("Result", f"{e.result} vs {e.opp_points:.2f}",
                  detail="Optimal would have won" if e.optimal_would_win else "")]
 

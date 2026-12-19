@@ -5,7 +5,7 @@
 /* Top navigation: a line-colour dot per page instead of an icon; the current page underlined in its colour. */
 [data-testid="stTopNavLink"] { font-weight: 500; color: var(--fl-ink2); border-bottom: 3px solid transparent;
   border-radius: 0; transition: color .15s; }
-[data-testid="stTopNavLink"] p { color: inherit; }
+[data-testid="stTopNavLink"] * { color: inherit; }
 [data-testid="stTopNavLink"] > span:has([data-testid="stIconMaterial"]) { display: none; }
 [data-testid="stTopNavLink"], [data-testid="stTopNavLink"]:hover { background: transparent; }
 [data-testid="stTopNavLink"]:hover, [data-testid="stTopNavLink"][aria-current="page"] { color: var(--fl-ink); }

@@ -62,6 +62,7 @@ def test_inspector_cells():
     c = inspector_cells(e)
     assert [x.label for x in c] == ["Actual", "Optimal", "Left on bench", "Result"]
     assert [x.value for x in c] == ["101.23", "120.00", "18.77", "L vs 110.50"]
+    assert [x.tiles for x in c] == [True, True, True, False]
     assert c[3].detail == "Optimal would have won"
     assert inspector_cells(e.copy().replace({True: False}))[3].detail == ""
 
@@ -83,6 +84,7 @@ def test_draft_overview_cells():
                                     "Biggest steal"]
     assert [x.value for x in c] == ["Charlie", "50%", "25%", "D"]
     assert c[0].detail == "+252 pts" and c[0].back == "5 hits, 2 busts"
+    assert [x.tiles for x in c] == [False, True, True, False]
     assert c[3].detail == "Round 9 · 201 points over par"
 
 
@@ -91,7 +93,9 @@ def test_draft_profile_cells():
                    "points_missed": 340.2})
     c = draft_profile_cells(s, 16)
     assert [x.value for x in c] == ["3 of 16", "-13", "4 / 3", "1210", "340"]
-    assert c[0].tiles is False and draft_profile_cells(s.drop("started_for_drafter"), 16)[3].value == "—"
+    assert [x.tiles for x in c] == [False, True, False, True, True]
+    assert draft_profile_cells(s.drop("started_for_drafter"), 16)[3].value == "—"
+    assert draft_profile_cells(s.drop("started_for_drafter"), 16)[3].tiles is False
 
 
 def _sides():
@@ -146,7 +150,8 @@ def test_playoff_bye_next_week_never_prints_nan():
 def test_playoff_cells_when_the_field_is_set():
     tb = _odds([1.0, 1.0, 0.0, 0.0]).assign(p_top_seed=[0.0, 1.0, 0.0, 0.0])
     c = playoff_cells(tb, _scen(), LABELS, n_po=2, left=0)
-    assert [(x.label, x.value) for x in c] == [("Playoff field set", "2 teams in"), ("1 seed", "Bravo")]
+    assert [(x.label, x.value, x.detail) for x in c] == [("Playoff field set", "2", "teams in"), ("1 seed", "Bravo", "")]
+    assert c[0].tiles is True
 
 
 def test_playoff_cells_without_playoff_spots():

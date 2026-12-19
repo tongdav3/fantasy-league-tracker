@@ -225,3 +225,10 @@ def test_not_started_status_matches_the_deck():
 def test_lineup_points_centred_in_their_columns():
     from ui.home import CSS
     assert "td.pt { text-align: center" in CSS
+
+
+def test_verdict_rows_restack_by_container_width():
+    """Beside the sidebar at 1024 px the content is ~560 px wide: verdict rows must restack there too."""
+    from ui.home import CSS
+    i = CSS.index("@container (max-width: 760px)")
+    assert ".home .vrow { grid-template-columns: 1fr auto;" in CSS[i:]

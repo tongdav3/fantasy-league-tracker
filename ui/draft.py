@@ -118,8 +118,8 @@ def draft_overview_cells(g: pd.DataFrame, teams: pd.DataFrame, labels: dict) -> 
     best = teams.iloc[0]
     cells = [Cell("Best draft (points over par)", str(labels.get(best.name, best.name)), detail=f"{best.vop:+.0f} pts",
                   back=f"{int(best.hits)} hits, {int(best.busts)} busts"),
-             Cell("League hit rate", f"{(g.verdict == 'Hit').mean():.0%}"),
-             Cell("League bust rate", f"{(g.verdict == 'Bust').mean():.0%}")]
+             Cell("League hit rate", f"{(g.verdict == 'Hit').mean():.0%}", tiles=True),
+             Cell("League bust rate", f"{(g.verdict == 'Bust').mean():.0%}", tiles=True)]
     if g.steal_score.notna().any():
         steal = g.loc[g.steal_score.idxmax()]
         cells.append(Cell("Biggest steal", str(steal.player),
@@ -130,10 +130,11 @@ def draft_overview_cells(g: pd.DataFrame, teams: pd.DataFrame, labels: dict) -> 
 def draft_profile_cells(s: pd.Series, n_teams: int) -> list[Cell]:
     """Team headline for Team profiles (team-focused)."""
     started = s.get("started_for_drafter")
-    return [Cell("Draft rank", f"{int(s.vop_rank)} of {n_teams}"), Cell("+/- par", f"{s.vop:+.0f}"),
+    missing = started is None or pd.isna(started)
+    return [Cell("Draft rank", f"{int(s.vop_rank)} of {n_teams}"), Cell("+/- par", f"{s.vop:+.0f}", tiles=True),
             Cell("Hits / busts", f"{int(s.hits)} / {int(s.busts)}"),
-            Cell("Started pts from draft", "—" if started is None or pd.isna(started) else f"{started:.0f}"),
-            Cell("Points missed (hindsight)", f"{s.points_missed:.0f}")]
+            Cell("Started pts from draft", "—" if missing else f"{started:.0f}", tiles=not missing),
+            Cell("Points missed (hindsight)", f"{s.points_missed:.0f}", tiles=True)]
 
 
 def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:

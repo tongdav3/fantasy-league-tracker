@@ -1,0 +1,952 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T20:05:31+00:00",
+  "title": "Design System: Fantasy League Tracker",
+  "extensions": {
+    "colorMeta": {
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Timetable Sheet",
+        "canonical": "#f3f3f0",
+        "oklch": "oklch(96.3% 0.004 106.5)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424240",
+          "#61615f",
+          "#828280",
+          "#a5a5a3",
+          "#c9c9c7",
+          "#eeeeed"
+        ]
+      },
+      "sheet-dark": {
+        "role": "neutral",
+        "displayName": "Timetable Sheet (dark theme)",
+        "canonical": "#0d1118",
+        "oklch": "oklch(17.7% 0.016 261.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#22252a",
+          "#3e4249",
+          "#5c616a",
+          "#7d838c",
+          "#a0a5ae",
+          "#c6c9d0",
+          "#edeef2"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "#ebebe6",
+        "oklch": "oklch(93.9% 0.007 106.5)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#42423f",
+          "#61615d",
+          "#83837e",
+          "#a5a5a1",
+          "#c9c9c6",
+          "#eeeeed"
+        ]
+      },
+      "rail-dark": {
+        "role": "neutral",
+        "displayName": "Rail (dark theme)",
+        "canonical": "#0a0d13",
+        "oklch": "oklch(15.9% 0.014 264.1)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232529",
+          "#3f4248",
+          "#5d6169",
+          "#7e828b",
+          "#a1a5ad",
+          "#c6c9cf",
+          "#edeef1"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#ebebe6",
+        "oklch": "oklch(93.9% 0.007 106.5)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#42423f",
+          "#61615d",
+          "#83837e",
+          "#a5a5a1",
+          "#c9c9c6",
+          "#eeeeed"
+        ]
+      },
+      "panel-dark": {
+        "role": "neutral",
+        "displayName": "Panel (dark theme)",
+        "canonical": "#141a24",
+        "oklch": "oklch(21.7% 0.022 260.5)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#21252c",
+          "#3c424c",
+          "#5a626e",
+          "#7b8390",
+          "#9ea5b1",
+          "#c4c9d2",
+          "#eceff3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#121417",
+        "oklch": "oklch(19.0% 0.007 258.4)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a9",
+          "#c7c9cc",
+          "#edeef0"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark theme)",
+        "canonical": "#e8ebef",
+        "oklch": "oklch(93.9% 0.006 255.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a8",
+          "#c7c9cc",
+          "#edeef0"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#5a6068",
+        "oklch": "oklch(48.7% 0.015 255.6)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#22252a",
+          "#3e4249",
+          "#5c626a",
+          "#7d838b",
+          "#a0a6ad",
+          "#c5c9cf",
+          "#eceff2"
+        ]
+      },
+      "ink-secondary-dark": {
+        "role": "neutral",
+        "displayName": "Ink Secondary (dark theme)",
+        "canonical": "#929cab",
+        "oklch": "oklch(69.0% 0.025 258.4)",
+        "tonalRamp": [
+          "#090b0e",
+          "#20252d",
+          "#3b424e",
+          "#59626f",
+          "#7a8391",
+          "#9da6b3",
+          "#c3cad3",
+          "#ebeff4"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d8d9d3",
+        "oklch": "oklch(88.3% 0.008 114.2)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#42423e",
+          "#61625d",
+          "#82837d",
+          "#a5a6a1",
+          "#c9c9c6",
+          "#eeefed"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark theme)",
+        "canonical": "#232a36",
+        "oklch": "oklch(28.4% 0.024 261.1)",
+        "tonalRamp": [
+          "#090b0e",
+          "#21252d",
+          "#3c424d",
+          "#5a626f",
+          "#7a8391",
+          "#9ea5b3",
+          "#c4c9d3",
+          "#eceff4"
+        ]
+      },
+      "board": {
+        "role": "primary",
+        "displayName": "Departure Navy",
+        "canonical": "#0e1a2e",
+        "oklch": "oklch(21.8% 0.043 260.1)",
+        "tonalRamp": [
+          "#080b11",
+          "#1d2532",
+          "#374256",
+          "#53627a",
+          "#74839c",
+          "#98a6bd",
+          "#bfcadb",
+          "#e9eff8"
+        ]
+      },
+      "board-dark": {
+        "role": "primary",
+        "displayName": "Departure Navy (dark theme)",
+        "canonical": "#05080d",
+        "oklch": "oklch(13.3% 0.013 255.5)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222529",
+          "#3e4248",
+          "#5c6269",
+          "#7d838a",
+          "#a0a5ac",
+          "#c6c9cf",
+          "#edeff1"
+        ]
+      },
+      "board-ink": {
+        "role": "primary",
+        "displayName": "Board Ink",
+        "canonical": "#f1f0ea",
+        "oklch": "oklch(95.4% 0.008 98.9)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a0",
+          "#cac9c6",
+          "#efeeed"
+        ],
+        "note": "Same value in both themes."
+      },
+      "board-ink-secondary": {
+        "role": "primary",
+        "displayName": "Board Ink Secondary",
+        "canonical": "#8f9bb0",
+        "oklch": "oklch(68.7% 0.034 261.7)",
+        "tonalRamp": [
+          "#090b10",
+          "#1f2530",
+          "#394252",
+          "#576275",
+          "#778397",
+          "#9ba6b8",
+          "#c2cad7",
+          "#ebeff6"
+        ]
+      },
+      "board-ink-secondary-dark": {
+        "role": "primary",
+        "displayName": "Board Ink Secondary (dark theme)",
+        "canonical": "#7d899c",
+        "oklch": "oklch(62.7% 0.032 259.6)",
+        "tonalRamp": [
+          "#090b0f",
+          "#1f252f",
+          "#394251",
+          "#576273",
+          "#778396",
+          "#9ba6b7",
+          "#c2cad6",
+          "#ebeff5"
+        ]
+      },
+      "tile": {
+        "role": "primary",
+        "displayName": "Tile Navy",
+        "canonical": "#16243c",
+        "oklch": "oklch(26.1% 0.049 260.7)",
+        "tonalRamp": [
+          "#080b12",
+          "#1c2534",
+          "#354259",
+          "#51627d",
+          "#7283a0",
+          "#96a6c0",
+          "#becade",
+          "#e9eff9"
+        ]
+      },
+      "tile-dark": {
+        "role": "primary",
+        "displayName": "Tile Navy (dark theme)",
+        "canonical": "#101824",
+        "oklch": "oklch(20.7% 0.027 258.3)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20252d",
+          "#3b434e",
+          "#586271",
+          "#798393",
+          "#9ca6b4",
+          "#c3cad4",
+          "#ebeff4"
+        ]
+      },
+      "seam": {
+        "role": "primary",
+        "displayName": "Seam",
+        "canonical": "#0a1322",
+        "oklch": "oklch(18.7% 0.034 260.2)",
+        "tonalRamp": [
+          "#090b10",
+          "#1f252f",
+          "#394252",
+          "#566274",
+          "#778397",
+          "#9ba6b8",
+          "#c1cad7",
+          "#eaeff6"
+        ]
+      },
+      "seam-dark": {
+        "role": "primary",
+        "displayName": "Seam (dark theme)",
+        "canonical": "#020407",
+        "oklch": "oklch(10.5% 0.013 250.2)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222529",
+          "#3e4348",
+          "#5c6268",
+          "#7d838a",
+          "#a0a6ac",
+          "#c5cace",
+          "#eceff1"
+        ]
+      },
+      "signal-yellow": {
+        "role": "secondary",
+        "displayName": "Signal Yellow",
+        "canonical": "#ffd45c",
+        "oklch": "oklch(88.5% 0.144 89.3)",
+        "tonalRamp": [
+          "#100a00",
+          "#2f2300",
+          "#523f05",
+          "#785e05",
+          "#9f7e0a",
+          "#c4a13c",
+          "#e0c784",
+          "#faeecd"
+        ],
+        "note": "Same value in both themes."
+      },
+      "signal-ink": {
+        "role": "secondary",
+        "displayName": "Signal Ink",
+        "canonical": "#1b1500",
+        "oklch": "oklch(19.7% 0.041 95.6)",
+        "tonalRamp": [
+          "#0d0b06",
+          "#292517",
+          "#47422d",
+          "#686147",
+          "#898368",
+          "#aba58d",
+          "#cec9b7",
+          "#f1efe5"
+        ],
+        "note": "Same value in both themes."
+      },
+      "accent": {
+        "role": "tertiary",
+        "displayName": "Accent",
+        "canonical": "#2a62d6",
+        "oklch": "oklch(52.9% 0.188 262.5)",
+        "tonalRamp": [
+          "#010923",
+          "#021e5d",
+          "#0a3896",
+          "#2157c8",
+          "#427bef",
+          "#75a3fc",
+          "#aecafd",
+          "#e6efff"
+        ]
+      },
+      "accent-dark": {
+        "role": "tertiary",
+        "displayName": "Accent (dark theme)",
+        "canonical": "#5b8cff",
+        "oklch": "oklch(66.2% 0.179 264.6)",
+        "tonalRamp": [
+          "#020922",
+          "#091e5a",
+          "#173892",
+          "#2d57c3",
+          "#4c7bea",
+          "#7aa2fc",
+          "#b0c9fd",
+          "#e7efff"
+        ]
+      },
+      "warn": {
+        "role": "neutral",
+        "displayName": "Warn",
+        "canonical": "#8a5a00",
+        "oklch": "oklch(50.8% 0.108 73.3)",
+        "tonalRamp": [
+          "#130900",
+          "#352001",
+          "#5b3a02",
+          "#83570a",
+          "#a87730",
+          "#c89c61",
+          "#e4c399",
+          "#fdecd7"
+        ]
+      },
+      "warn-dark": {
+        "role": "neutral",
+        "displayName": "Warn (dark theme)",
+        "canonical": "#e3b341",
+        "oklch": "oklch(79.0% 0.139 85.2)",
+        "tonalRamp": [
+          "#110a00",
+          "#312200",
+          "#543e04",
+          "#7b5c02",
+          "#a47b05",
+          "#c79f43",
+          "#e3c587",
+          "#fcedcf"
+        ]
+      },
+      "out": {
+        "role": "neutral",
+        "displayName": "Out",
+        "canonical": "#b42318",
+        "oklch": "oklch(50.0% 0.182 29.5)",
+        "tonalRamp": [
+          "#1d0101",
+          "#4d0000",
+          "#7f0a04",
+          "#b02217",
+          "#d94c3c",
+          "#f77a69",
+          "#fdb4a8",
+          "#ffe9e5"
+        ]
+      },
+      "out-dark": {
+        "role": "neutral",
+        "displayName": "Out (dark theme)",
+        "canonical": "#ff7b72",
+        "oklch": "oklch(73.4% 0.163 25.8)",
+        "tonalRamp": [
+          "#1c0202",
+          "#4b0407",
+          "#7c1215",
+          "#a92e2d",
+          "#d1544d",
+          "#f07f77",
+          "#fdb4ac",
+          "#ffe9e6"
+        ]
+      },
+      "line-home": {
+        "role": "tertiary",
+        "displayName": "Home Line Blue",
+        "canonical": "#2a62d6",
+        "oklch": "oklch(52.9% 0.188 262.5)",
+        "tonalRamp": [
+          "#010923",
+          "#021e5d",
+          "#0a3896",
+          "#2157c8",
+          "#427bef",
+          "#75a3fc",
+          "#aecafd",
+          "#e6efff"
+        ]
+      },
+      "line-home-dark": {
+        "role": "tertiary",
+        "displayName": "Home Line Blue (dark theme)",
+        "canonical": "#5b8cff",
+        "oklch": "oklch(66.2% 0.179 264.6)",
+        "tonalRamp": [
+          "#020922",
+          "#091e5a",
+          "#173892",
+          "#2d57c3",
+          "#4c7bea",
+          "#7aa2fc",
+          "#b0c9fd",
+          "#e7efff"
+        ]
+      },
+      "line-scores": {
+        "role": "tertiary",
+        "displayName": "Scores Line Teal",
+        "canonical": "#0f8b8d",
+        "oklch": "oklch(57.9% 0.096 196.7)",
+        "tonalRamp": [
+          "#000e0f",
+          "#012b2c",
+          "#024c4d",
+          "#0d6f71",
+          "#259495",
+          "#61b5b6",
+          "#9bd6d6",
+          "#d9f5f5"
+        ]
+      },
+      "line-scores-dark": {
+        "role": "tertiary",
+        "displayName": "Scores Line Teal (dark theme)",
+        "canonical": "#2bb3b5",
+        "oklch": "oklch(69.9% 0.110 196.5)",
+        "tonalRamp": [
+          "#000e0f",
+          "#022b2c",
+          "#054c4d",
+          "#007071",
+          "#039597",
+          "#51b7b9",
+          "#93d8d8",
+          "#d5f6f6"
+        ]
+      },
+      "line-lineups": {
+        "role": "tertiary",
+        "displayName": "Lineups Line Green",
+        "canonical": "#4b8f2f",
+        "oklch": "oklch(58.4% 0.147 137.9)",
+        "tonalRamp": [
+          "#030f00",
+          "#0e2d02",
+          "#1e4f03",
+          "#31730d",
+          "#539638",
+          "#7cb867",
+          "#acd89d",
+          "#e0f6d9"
+        ]
+      },
+      "line-lineups-dark": {
+        "role": "tertiary",
+        "displayName": "Lineups Line Green (dark theme)",
+        "canonical": "#6db34a",
+        "oklch": "oklch(69.7% 0.157 136.5)",
+        "tonalRamp": [
+          "#030f00",
+          "#102d00",
+          "#234e05",
+          "#347303",
+          "#53962e",
+          "#7cb861",
+          "#acd899",
+          "#e0f7d7"
+        ]
+      },
+      "line-draft": {
+        "role": "tertiary",
+        "displayName": "Draft Line Violet",
+        "canonical": "#7350d8",
+        "oklch": "oklch(54.3% 0.198 290.1)",
+        "tonalRamp": [
+          "#0c0522",
+          "#280f5b",
+          "#462393",
+          "#6540c5",
+          "#8565ec",
+          "#a592fe",
+          "#c8c0fe",
+          "#eeecfe"
+        ]
+      },
+      "line-draft-dark": {
+        "role": "tertiary",
+        "displayName": "Draft Line Violet (dark theme)",
+        "canonical": "#977cff",
+        "oklch": "oklch(67.2% 0.187 289.9)",
+        "tonalRamp": [
+          "#0c0521",
+          "#271258",
+          "#45278f",
+          "#6444c0",
+          "#8468e7",
+          "#a592fd",
+          "#c8c0fe",
+          "#eeecff"
+        ]
+      },
+      "line-moves": {
+        "role": "tertiary",
+        "displayName": "Moves Line Orange",
+        "canonical": "#e0662b",
+        "oklch": "oklch(65.1% 0.168 43.4)",
+        "tonalRamp": [
+          "#1a0400",
+          "#421500",
+          "#702800",
+          "#a03f06",
+          "#d0591c",
+          "#ee8456",
+          "#feb697",
+          "#feeae1"
+        ]
+      },
+      "line-moves-dark": {
+        "role": "tertiary",
+        "displayName": "Moves Line Orange (dark theme)",
+        "canonical": "#f08650",
+        "oklch": "oklch(72.6% 0.147 46.4)",
+        "tonalRamp": [
+          "#190500",
+          "#401702",
+          "#6c2c04",
+          "#9d4201",
+          "#c6622b",
+          "#e58a5e",
+          "#fcb796",
+          "#feeae0"
+        ]
+      },
+      "line-odds": {
+        "role": "tertiary",
+        "displayName": "Odds Line Magenta",
+        "canonical": "#c2407e",
+        "oklch": "oklch(57.3% 0.175 354.7)",
+        "tonalRamp": [
+          "#1b010c",
+          "#470328",
+          "#780646",
+          "#a52667",
+          "#cd4d88",
+          "#ec7aaa",
+          "#fdafcd",
+          "#ffe7ef"
+        ]
+      },
+      "line-odds-dark": {
+        "role": "tertiary",
+        "displayName": "Odds Line Magenta (dark theme)",
+        "canonical": "#e0679f",
+        "oklch": "oklch(67.6% 0.162 353.3)",
+        "tonalRamp": [
+          "#1a020d",
+          "#460529",
+          "#741348",
+          "#a02e68",
+          "#c7538a",
+          "#e77eac",
+          "#fdaece",
+          "#fee7f0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home's scores, one character per split-flap tile; 60px at 761-1000px board width, 44px at 760px and under."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page title, at Streamlit's own h1 size."
+      },
+      "board-figure": {
+        "displayName": "Board figure",
+        "purpose": "An untiled figure in a board cell."
+      },
+      "board-row-figure": {
+        "displayName": "Board row figure",
+        "purpose": "The name or number in a headline row."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Team names on Home's board."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Verdict backing lines; Streamlit text keeps its default size."
+      },
+      "flap": {
+        "displayName": "Flap",
+        "purpose": "Flip-cell faces."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Board row labels, records, details, captions, status strip."
+      },
+      "section-label": {
+        "displayName": "Section label",
+        "purpose": "Streamlit subheaders and Home's section headings."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Table heads, positions, slots, the result pill, the time-zone note."
+      }
+    },
+    "colorFormat": "Every themed token ships as a CSS light-dark(light, dark) pair from ui/theme.py; *-dark keys are the dark half.",
+    "shadows": [
+      {
+        "name": "board-row-rule",
+        "value": "inset 0 1px 0 var(--seam)",
+        "purpose": "Rule between two headline rows on a board."
+      },
+      {
+        "name": "quiet-outline",
+        "value": "inset 0 0 0 1px var(--line)",
+        "purpose": "Outline of a quiet verdict tag or quiet flip cell."
+      },
+      {
+        "name": "flap-focus-ring",
+        "value": "0 0 0 2px var(--bg), 0 0 0 4px var(--fl-page)",
+        "purpose": "Focus ring on a flip cell: 2px sheet gap, 2px page line colour."
+      }
+    ],
+    "outlines": [
+      {
+        "name": "board-edge",
+        "value": "1.5px solid var(--fl-page); outline-offset: -1.5px",
+        "purpose": "The board's edge in the page's line colour."
+      },
+      {
+        "name": "nav-focus",
+        "value": "2px solid var(--fl-page); outline-offset: 2px",
+        "purpose": "Top navigation focus."
+      },
+      {
+        "name": "link-focus",
+        "value": "2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Home's destination links."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-flap",
+        "value": "cubic-bezier(.22,1,.36,1)",
+        "purpose": "Every movement: tile lift, flip, nav dot."
+      },
+      {
+        "name": "tile-lift",
+        "value": "transform .25s ease-flap; translateY(-3px); stagger 0 / 30 / 60 / 90ms",
+        "purpose": "Split-flap tiles on hover."
+      },
+      {
+        "name": "flap-flip",
+        "value": "transform .45s ease-flap; rotateX(-180deg); perspective 500px",
+        "purpose": "Flip cell on hover, focus or tap."
+      },
+      {
+        "name": "nav-dot",
+        "value": "transform .25s ease-flap; scale(1.4)",
+        "purpose": "Nav dot on hover."
+      },
+      {
+        "name": "destination-nudge",
+        "value": "transform .2s; translateX(4px)",
+        "purpose": "Destination link's trailing mark on row hover or focus."
+      },
+      {
+        "name": "colour",
+        "value": "color .15s; background .15s",
+        "purpose": "Nav, tabs, lineup row hover tint."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transitions off; flips become an opacity swap of the two faces",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "board-narrow",
+        "value": "@container (max-width: 760px)",
+        "purpose": "Halves stack; tiles 44px; row label and tail on their own lines."
+      },
+      {
+        "name": "board-mid",
+        "value": "@container (min-width: 761px) and (max-width: 1000px)",
+        "purpose": "Tiles 60px."
+      },
+      {
+        "name": "home-phone",
+        "value": "@media (max-width: 640px)",
+        "purpose": "Verdict rows wrap; lineup points 44px, slot 40px."
+      }
+    ],
+    "fonts": [
+      {
+        "family": "Barlow",
+        "weights": [
+          400,
+          500,
+          600,
+          700
+        ],
+        "source": "static/fonts/Barlow-*.ttf (OFL), via [[theme.fontFaces]]"
+      },
+      {
+        "family": "Barlow Semi Condensed",
+        "weights": [
+          600
+        ],
+        "source": "static/fonts/BarlowSemiCondensed-SemiBold.ttf (OFL)"
+      }
+    ],
+    "streamlit": {
+      "version": "1.68 (pinned)",
+      "baseRadius": "0.375rem",
+      "showSidebarBorder": false,
+      "pinnedTestIds": "ui/site.py TESTIDS",
+      "javascript": "none; CSS through st.html only"
+    }
+  },
+  "components": [
+    {
+      "name": "Headline Row Board",
+      "kind": "card",
+      "refersTo": "board-rows",
+      "description": "The focal board on every page but Home: one headline per row, label, figure, detail or flip cell.",
+      "html": "<div class=\"ds-wrap\"><section class=\"ds-board ds-rows\" aria-label=\"Luck headline\"><div class=\"ds-row\"><span class=\"ds-lbl\">Luckiest team</span><span class=\"ds-val\">ayuayu</span><span class=\"ds-tail\"><span class=\"ds-flap\" tabindex=\"0\"><span class=\"ds-card\"><span class=\"ds-face\">+2.67 wins vs. all-play</span><span class=\"ds-face ds-back\">10 wins, 7.3 expected</span></span></span></span></div><div class=\"ds-row\"><span class=\"ds-lbl\">Best all-play</span><span class=\"ds-val\">chenleon</span><span class=\"ds-tail\">76.2% all-play win%</span></div></section></div>",
+      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;font-feature-settings:'tnum' 1;--page:light-dark(#0f8b8d,#2bb3b5)}.ds-board{background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;border-radius:10px;overflow:hidden;outline:1.5px solid var(--page);outline-offset:-1.5px}.ds-rows{padding:6px 0}.ds-row{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:14px 28px}.ds-row+.ds-row{box-shadow:inset 0 1px 0 light-dark(#0a1322,#020407)}.ds-lbl{font-size:13px;font-weight:500;color:light-dark(#8f9bb0,#7d899c)}.ds-val{font:600 26px/1.15 'Barlow Semi Condensed',Barlow,sans-serif}.ds-tail{justify-self:end;font-size:13px;color:light-dark(#8f9bb0,#7d899c)}.ds-flap{display:inline-block;perspective:500px;height:34px;min-width:170px;border-radius:5px;outline:none;text-align:left}.ds-card{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1)}.ds-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:5px;display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap;background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;background-image:linear-gradient(light-dark(#0a1322,#020407),light-dark(#0a1322,#020407)),linear-gradient(light-dark(#0a1322,#020407),light-dark(#0a1322,#020407));background-size:5px 2px;background-position:left center,right center;background-repeat:no-repeat}.ds-back{transform:rotateX(180deg);background-color:#ffd45c;color:#1b1500}.ds-flap:hover .ds-card,.ds-flap:focus-visible .ds-card,.ds-flap:active .ds-card{transform:rotateX(-180deg)}.ds-flap:focus-visible{box-shadow:0 0 0 2px light-dark(#f3f3f0,#0d1118),0 0 0 4px var(--page)}"
+    },
+    {
+      "name": "Matchup Board (halves)",
+      "kind": "card",
+      "refersTo": "board-halves",
+      "description": "Home's matchup: two mirrored halves around a fixed centre seam, scores in split-flap tiles, result pill on your side.",
+      "html": "<div class=\"ds-wrap\"><section class=\"ds-board ds-halves\" aria-label=\"Scoreboard\"><div class=\"ds-cell\"><span class=\"ds-team\">davidt0ng</span><span class=\"ds-sub\">11-3 · you</span><span class=\"ds-tiles ds-lose\" role=\"img\" aria-label=\"152.7\"><span class=\"ds-d\">1</span><span class=\"ds-d\">5</span><span class=\"ds-d\">2</span><span class=\"ds-d ds-pt\">.</span><span class=\"ds-d\">7</span></span><span class=\"ds-stat\"><span class=\"ds-pill\">Lost by 15.0</span></span></div><div class=\"ds-seamline\"></div><div class=\"ds-cell ds-right\"><span class=\"ds-team\">zooooowie</span><span class=\"ds-sub\">7-7</span><span class=\"ds-tiles\" role=\"img\" aria-label=\"167.7\"><span class=\"ds-d\">1</span><span class=\"ds-d\">6</span><span class=\"ds-d\">7</span><span class=\"ds-d ds-pt\">.</span><span class=\"ds-d\">7</span></span></div></section></div>",
+      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;font-feature-settings:'tnum' 1;container-type:inline-size;--page:light-dark(#2a62d6,#5b8cff)}.ds-board{background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;border-radius:10px;overflow:hidden;outline:1.5px solid var(--page);outline-offset:-1.5px}.ds-halves{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr)}.ds-seamline{background:light-dark(#0a1322,#020407)}.ds-cell{padding:26px 32px 28px;min-width:0}.ds-right{text-align:right}.ds-right .ds-tiles{justify-content:flex-end}.ds-team{display:block;font-size:17px;font-weight:600}.ds-sub{display:block;font-size:13px;color:light-dark(#8f9bb0,#7d899c)}.ds-tiles{display:flex;gap:5px;margin-top:16px}.ds-d{flex:none;font:600 44px/1 'Barlow Semi Condensed',Barlow,sans-serif;width:34px;height:56px;display:grid;place-items:center;background:light-dark(#16243c,#101824);border-radius:6px;position:relative;transition:transform .25s cubic-bezier(.22,1,.36,1)}.ds-d::after{content:'';position:absolute;left:0;right:0;top:50%;height:2px;background:light-dark(#0a1322,#020407)}.ds-pt{width:14px;background:none}.ds-pt::after{display:none}.ds-lose .ds-d{color:light-dark(#8f9bb0,#7d899c)}.ds-tiles:hover .ds-d{transform:translateY(-3px)}.ds-tiles:hover .ds-d:nth-child(2){transition-delay:.03s}.ds-tiles:hover .ds-d:nth-child(3){transition-delay:.06s}.ds-tiles:hover .ds-d:nth-child(n+4){transition-delay:.09s}.ds-stat{display:flex;margin-top:16px}.ds-pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:4px;background:#ffd45c;color:#1b1500}@container (max-width:520px){.ds-halves{grid-template-columns:1fr}.ds-seamline{height:2px}.ds-right{text-align:left}.ds-right .ds-tiles{justify-content:flex-start}}@media (prefers-reduced-motion:reduce){.ds-d{transition:none}.ds-tiles:hover .ds-d{transform:none}}"
+    },
+    {
+      "name": "Split-flap Tiles",
+      "kind": "custom",
+      "refersTo": "split-flap-tile",
+      "description": "A number drawn one character per tile with a seam at mid-height; read by screen readers as the whole number.",
+      "html": "<span class=\"ds-tiles\" role=\"img\" aria-label=\"10.0\"><span class=\"ds-d\" aria-hidden=\"true\">1</span><span class=\"ds-d\" aria-hidden=\"true\">0</span><span class=\"ds-d ds-pt\" aria-hidden=\"true\">.</span><span class=\"ds-d\" aria-hidden=\"true\">0</span></span>",
+      "css": ".ds-tiles{color-scheme: light dark;display:inline-flex;gap:5px;padding:16px;background:light-dark(#0e1a2e,#05080d);border-radius:10px;color:#f1f0ea;font-feature-settings:'tnum' 1}.ds-d{flex:none;font:600 76px/1 'Barlow Semi Condensed',Barlow,sans-serif;width:58px;height:96px;display:grid;place-items:center;background:light-dark(#16243c,#101824);border-radius:6px;position:relative;transition:transform .25s cubic-bezier(.22,1,.36,1)}.ds-d::after{content:'';position:absolute;left:0;right:0;top:50%;height:2px;background:light-dark(#0a1322,#020407)}.ds-pt{width:22px;background:none}.ds-pt::after{display:none}.ds-tiles:hover .ds-d{transform:translateY(-3px)}.ds-tiles:hover .ds-d:nth-child(2){transition-delay:.03s}.ds-tiles:hover .ds-d:nth-child(3){transition-delay:.06s}.ds-tiles:hover .ds-d:nth-child(n+4){transition-delay:.09s}@media (prefers-reduced-motion:reduce){.ds-d{transition:none}.ds-tiles:hover .ds-d{transform:none}}"
+    },
+    {
+      "name": "Flip Cell",
+      "kind": "chip",
+      "refersTo": "flip-cell",
+      "description": "A focusable verdict cell; hover, focus or tap flips it to the signal-yellow number behind it. Quiet variant for neutral verdicts.",
+      "html": "<span class=\"ds-wrap\"><span class=\"ds-flap\" tabindex=\"0\"><span class=\"ds-card\"><span class=\"ds-face\">Unlucky loss</span><span class=\"ds-face ds-back\">3rd-best score of the week</span></span></span> <span class=\"ds-flap ds-quiet\" tabindex=\"0\"><span class=\"ds-card\"><span class=\"ds-face\">Perfect</span><span class=\"ds-face ds-back\">0.0 on the bench</span></span></span></span>",
+      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;display:inline-flex;gap:16px;--page:light-dark(#2a62d6,#5b8cff)}.ds-flap{display:inline-block;perspective:500px;height:34px;width:210px;border-radius:5px;outline:none}.ds-card{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1)}.ds-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:5px;display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;background-image:linear-gradient(light-dark(#0a1322,#020407),light-dark(#0a1322,#020407)),linear-gradient(light-dark(#0a1322,#020407),light-dark(#0a1322,#020407));background-size:5px 2px;background-position:left center,right center;background-repeat:no-repeat}.ds-back{transform:rotateX(180deg);background-color:#ffd45c;color:#1b1500}.ds-quiet .ds-face:not(.ds-back){background-color:transparent;background-image:none;color:light-dark(#121417,#e8ebef);box-shadow:inset 0 0 0 1px light-dark(#d8d9d3,#232a36)}.ds-flap:hover .ds-card,.ds-flap:focus-visible .ds-card,.ds-flap:active .ds-card{transform:rotateX(-180deg)}.ds-flap:focus-visible{box-shadow:0 0 0 2px light-dark(#f3f3f0,#0d1118),0 0 0 4px var(--page)}@media (prefers-reduced-motion:reduce){.ds-card,.ds-flap:hover .ds-card,.ds-flap:focus-visible .ds-card{transition:none;transform:none}.ds-back{transform:none;opacity:0}.ds-flap:hover .ds-back,.ds-flap:focus-visible .ds-back{opacity:1}.ds-flap:hover .ds-face:not(.ds-back),.ds-flap:focus-visible .ds-face:not(.ds-back){opacity:0}}"
+    },
+    {
+      "name": "Verdict Row with Destination Link",
+      "kind": "custom",
+      "refersTo": "verdict-tag",
+      "description": "One row of Home's verdict timetable: question, tag, backing line, and a link dotted in the destination page's line colour.",
+      "html": "<div class=\"ds-wrap\"><div class=\"ds-vrow\"><span class=\"ds-q\">Luck</span><span class=\"ds-tag\">Unlucky loss</span><span class=\"ds-line\">152.7 was the 3rd-best score of week 14.</span><a class=\"ds-go\" href=\"#\" style=\"--c:light-dark(#0f8b8d,#2bb3b5)\"><i aria-hidden=\"true\"></i>More in Scores &amp; luck</a></div></div>",
+      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;color:light-dark(#121417,#e8ebef);background:light-dark(#f3f3f0,#0d1118);padding:8px 16px}.ds-vrow{display:grid;grid-template-columns:96px 190px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid light-dark(#d8d9d3,#232a36);border-bottom:1px solid light-dark(#d8d9d3,#232a36)}.ds-q{font-size:14px;color:light-dark(#5a6068,#929cab)}.ds-line{font-size:15px}.ds-tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:5px;background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;justify-self:start}.ds-go{display:inline-flex;align-items:center;gap:8px;justify-self:end;font-size:13px;font-weight:600;color:inherit;text-decoration:none;white-space:nowrap;border-radius:4px}.ds-go i{width:8px;height:8px;border-radius:50%;background:var(--c)}.ds-go:hover{text-decoration:underline;text-decoration-color:var(--c);text-underline-offset:3px}.ds-go:focus-visible{outline:2px solid light-dark(#2a62d6,#5b8cff);outline-offset:2px}.ds-go:active{text-decoration-thickness:3px}"
+    },
+    {
+      "name": "Result Pill",
+      "kind": "chip",
+      "refersTo": "result-pill",
+      "description": "The result in words, in signal yellow, at the bottom left of your half of the board.",
+      "html": "<div class=\"ds-wrap\"><span class=\"ds-pill\">Leading by 10.0</span></div>",
+      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;background:light-dark(#0e1a2e,#05080d);padding:16px;border-radius:10px;display:inline-block}.ds-pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:4px;background:#ffd45c;color:#1b1500}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Text links, each led by its page's line-colour dot; the current page underlined in its colour.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-link\" href=\"#\" aria-current=\"page\" style=\"--dot:light-dark(#2a62d6,#5b8cff)\">Home</a><a class=\"ds-link\" href=\"#\" style=\"--dot:light-dark(#0f8b8d,#2bb3b5)\">Scores &amp; luck</a><a class=\"ds-link\" href=\"#\" style=\"--dot:light-dark(#4b8f2f,#6db34a)\">Lineups</a><a class=\"ds-link\" href=\"#\" style=\"--dot:light-dark(#7350d8,#977cff)\">Draft</a><a class=\"ds-link\" href=\"#\" style=\"--dot:light-dark(#e0662b,#f08650)\">Trades &amp; moves</a><a class=\"ds-link\" href=\"#\" style=\"--dot:light-dark(#c2407e,#e0679f)\">Odds &amp; history</a></nav>",
+      "css": ".ds-nav{color-scheme: light dark;font-family:Barlow,sans-serif;display:flex;gap:20px;background:light-dark(#f3f3f0,#0d1118);padding:12px 16px;--page:light-dark(#2a62d6,#5b8cff)}.ds-link{display:inline-flex;align-items:center;font-weight:500;font-size:15px;padding:4px 0;color:light-dark(#5a6068,#929cab);text-decoration:none;border-bottom:3px solid transparent;transition:color .15s}.ds-link::before{content:'';width:10px;height:10px;border-radius:50%;flex:none;margin-right:8px;background:var(--dot);transition:transform .25s cubic-bezier(.22,1,.36,1)}.ds-link:hover,.ds-link[aria-current=page]{color:light-dark(#121417,#e8ebef)}.ds-link:hover::before{transform:scale(1.4)}.ds-link:active::before{transform:scale(1.2)}.ds-link[aria-current=page]{border-bottom-color:var(--dot)}.ds-link:focus-visible{outline:2px solid var(--page);outline-offset:2px}@media (prefers-reduced-motion:reduce){.ds-link,.ds-link::before{transition:none}}"
+    },
+    {
+      "name": "Mirrored Lineup Table",
+      "kind": "custom",
+      "description": "Home's starting lineups, mirrored about the slot column on hairlines; the higher score in each pair in ink at 700.",
+      "html": "<div class=\"ds-wrap\"><table class=\"ds-t\"><thead><tr><th>davidt0ng</th><th class=\"ds-n\">Pts</th><th class=\"ds-n\">Slot</th><th class=\"ds-n\">Pts</th><th class=\"ds-r\">zooooowie</th></tr></thead><tbody><tr><td><span class=\"ds-nm\">Anthony Richardson Sr. <span class=\"ds-inj\">Q</span></span><span class=\"ds-ps\">QB · @ PHI</span></td><td class=\"ds-pt\">26.5</td><td class=\"ds-sl\">QB</td><td class=\"ds-pt ds-win\">28.2</td><td class=\"ds-r\"><span class=\"ds-nm\">Bryce Young</span><span class=\"ds-ps\">QB · vs NO</span></td></tr></tbody></table></div>",
+      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;font-feature-settings:'tnum' 1;color:light-dark(#121417,#e8ebef);background:light-dark(#f3f3f0,#0d1118);padding:8px 16px;--page:light-dark(#2a62d6,#5b8cff)}.ds-t{width:100%;border-collapse:collapse;table-layout:fixed}.ds-t th{font-size:12px;font-weight:500;color:light-dark(#5a6068,#929cab);text-align:left;padding:10px 0;border-bottom:1px solid light-dark(#d8d9d3,#232a36)}.ds-t td{padding:11px 0;border-bottom:1px solid light-dark(#d8d9d3,#232a36)}.ds-n,.ds-pt,.ds-sl{text-align:center!important;width:64px}.ds-r{text-align:right!important}.ds-t tbody tr{transition:background .15s}.ds-t tbody tr:hover{background:color-mix(in srgb,var(--page) 7%,transparent)}.ds-nm{display:block;font-weight:500}.ds-ps{display:block;font-size:12px;color:light-dark(#5a6068,#929cab)}.ds-pt{font-size:16px;color:light-dark(#5a6068,#929cab)}.ds-win{color:light-dark(#121417,#e8ebef);font-weight:700}.ds-sl{font-size:12px;color:light-dark(#5a6068,#929cab)}.ds-inj{font-size:11px;font-weight:700;letter-spacing:.02em;color:light-dark(#8a5a00,#e3b341)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Departures Board",
+    "overview": "The site reads like a station departures board. Each page puts its one focal fact on a dark navy board: this week's score in split-flap tiles on Home, a short list of headline rows everywhere else. Everything around the board stays a quiet timetable: hairlines, small secondary labels and tabular figures on an off-white sheet in light, or blue-black night in dark. The board is the only loud object, so the eye lands there first, then follows the timetable down.\n\nPages are lines on a transit map. Each of the six pages owns one line colour, which appears only as a mark: the dot before its name in the navigation, the edge of its board, the indicator under its selected tab, the underline of its links. Signal yellow is the one remark colour: the result pill and the back face of a flip cell, the place where the board answers \"so what was the number?\". Motion is mechanical and small: tiles lift a few pixels in a staggered ripple, verdict cells flip on their hinge to show the number behind them, and both become a plain swap when the visitor asks for reduced motion.\n\nThe world refuses the category default for sports dashboards: white cards, KPI tiles, coloured chips, team-logo gamification and stadium gradients. It is also not the old Geist minimal look it replaced; hierarchy now comes from the one dark board against a pale sheet, not from type size alone.",
+    "keyCharacteristics": [
+      "One dark board per page or tab, carrying that page's focal headline; the rest is hairline timetable.",
+      "Split-flap number tiles with a seam across the middle, read by screen readers as the whole number.",
+      "Flip cells: a verdict on the front, the number behind it on a signal-yellow back, flipped by hover, focus or tap.",
+      "Six line colours, one per page, used only as marks, never as text or fills.",
+      "Barlow throughout, self-hosted; figures in Barlow Semi Condensed; tabular figures everywhere.",
+      "CSS and `st.html` only; no JavaScript. Colours are `light-dark()` pairs, so a theme switch recolours without a rerun."
+    ],
+    "rules": [
+      {
+        "name": "The Line Colour Rule",
+        "body": "A page's line colour is a mark, never a fill and never text: the nav dot, the board's 1.5px edge, the 3px tab indicator, the link underline, the focus ring and the 7% row-hover tint. Text stays ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signal Yellow Rule",
+        "body": "Yellow is the board's remark: a result, or the number behind a verdict. It never decorates, never fills a board and never marks a page.",
+        "section": "colors"
+      },
+      {
+        "name": "The Condensed Figure Rule",
+        "body": "A figure on a board is Barlow Semi Condensed 600 with tabular figures; words on the board stay Barlow. Off the board, figures are Barlow and line up by tabular spacing, not by a second face.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Board Rule",
+        "body": "A page shows one dark board, at the top of its focal tab, before any chart or table. A tab focused on one team shows that team's headline; a tab focused on the league shows the league's headline.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Station Rule",
+        "body": "Nothing floats. If an element needs to stand out it moves onto the board; it never gains a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Seam Rule",
+        "body": "Board objects are split-flap hardware and show their seam: a 2px seam across every tile at mid-height, 5px hinge notches at both ends of every flip cell, a 2px seam between Home's halves, a 1px seam between board rows. Punctuation in a tiled number (the decimal point, a comma) is a narrow blank slot with no seam.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** give each page or tab exactly one board, at the top of its focal tab: a team's headline when the tab is about one team, the league's when it is about the league.",
+      "**Do** build boards, tiles and flip cells through `ui/board.py` and colour them from `ui/theme.py` tokens emitted as `light-dark()` pairs; never hard-code a hex in CSS.",
+      "**Do** set board figures in Barlow Semi Condensed 600 with tabular figures, and give every tiled number an `aria-label` of the whole value.",
+      "**Do** put the number behind a verdict on a flip cell's signal-yellow back, keep both faces in the DOM, and make the cell focusable.",
+      "**Do** use a page's line colour only as a mark: nav dot, 1.5px board edge, 3px tab indicator, link underline, focus ring, 7% row tint.",
+      "**Do** keep every motion under 0.5s on `cubic-bezier(.22,1,.36,1)` and give it a `prefers-reduced-motion` fallback that swaps instead of moving.",
+      "**Do** let the board's own width drive its layout with container queries (760px and 1000px)."
+    ],
+    "donts": [
+      "**Don't** use white cards, KPI tiles, coloured chips or stat badges: the category default this world refuses.",
+      "**Don't** put a second dark board on a page, or a board below a chart.",
+      "**Don't** set text in a line colour, fill a surface with one, or use signal yellow for anything but a result or the number behind a verdict.",
+      "**Don't** add drop shadows or gradients; `box-shadow` draws only inset hairlines and focus rings.",
+      "**Don't** add JavaScript or a font service; styling is CSS through `st.html` and fonts come from `static/fonts/`.",
+      "**Don't** let win or loss rest on colour alone: pair it with words (the result pill) or weight (700 for the higher lineup score).",
+      "**Don't** target a Streamlit `data-testid` without adding it to `TESTIDS` in `ui/site.py`."
+    ]
+  }
+}
