@@ -5,12 +5,15 @@ import config
 
 CFG = config.PROJECT_ROOT / ".streamlit" / "config.toml"
 PALETTE = {
-    "light": {"backgroundColor": "#f6f7f8", "secondaryBackgroundColor": "#eceef1", "textColor": "#15181c",
-              "borderColor": "#dfe2e6", "primaryColor": "#2d5bd7", "linkColor": "#2d5bd7"},
-    "dark": {"backgroundColor": "#12151a", "secondaryBackgroundColor": "#1a1e25", "textColor": "#e7eaee",
-             "borderColor": "#272c34", "primaryColor": "#3f6be0", "linkColor": "#7da2ff"},
+    "light": {"backgroundColor": "#f3f3f0", "secondaryBackgroundColor": "#ebebe6", "textColor": "#121417",
+              "borderColor": "#d8d9d3", "primaryColor": "#2f6fe4", "linkColor": "#2f6fe4"},
+    "dark": {"backgroundColor": "#0d1118", "secondaryBackgroundColor": "#141a24", "textColor": "#e8ebef",
+             "borderColor": "#232a36", "primaryColor": "#5b8cff", "linkColor": "#5b8cff"},
 }
-SIDEBAR = {"light": "#eff1f3", "dark": "#0e1115"}
+SIDEBAR = {"light": "#ebebe6", "dark": "#0a0d13"}
+FONTS = [("Barlow", "Barlow-Regular.ttf", "400"), ("Barlow", "Barlow-Medium.ttf", "500"),
+         ("Barlow", "Barlow-SemiBold.ttf", "600"), ("Barlow", "Barlow-Bold.ttf", "700"),
+         ("Barlow Semi Condensed", "BarlowSemiCondensed-SemiBold.ttf", "600")]
 
 
 def test_theme_matches_visual_direction():
@@ -18,8 +21,8 @@ def test_theme_matches_visual_direction():
     assert c["server"]["enableStaticServing"] is True
     assert c["browser"]["gatherUsageStats"] is False
     t = c["theme"]
-    assert t["font"] == "Geist, sans-serif"
-    assert t["fontFaces"] == [{"family": "Geist", "url": "app/static/fonts/Geist-Variable.ttf", "weight": "100 900"}]
+    assert t["font"] == "Barlow, sans-serif"
+    assert t["fontFaces"] == [{"family": f, "url": f"app/static/fonts/{n}", "weight": w} for f, n, w in FONTS]
     for mode, colours in PALETTE.items():
         for key, value in colours.items():
             assert t[mode][key] == value, (mode, key)
@@ -27,4 +30,6 @@ def test_theme_matches_visual_direction():
 
 
 def test_font_file_is_in_the_repo():
-    assert (config.PROJECT_ROOT / "static" / "fonts" / "Geist-Variable.ttf").stat().st_size > 100_000
+    for _, n, _ in FONTS:
+        assert (config.PROJECT_ROOT / "static" / "fonts" / n).stat().st_size > 50_000, n
+    assert (config.PROJECT_ROOT / "static" / "fonts" / "OFL-Barlow.txt").exists()

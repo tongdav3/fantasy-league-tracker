@@ -5,40 +5,60 @@ gatherUsageStats = false
 [server]
 enableStaticServing = true
 
-# Minimal theme (docs/design/visual-direction.md): cool off-white light, blue-black slate dark.
+# Departure board theme (DESIGN.md; tokens in ui/theme.py): off-white timetable light, blue-black night dark.
 # Visitors switch with the menu (top right ⋮ → Settings → Theme); "Use system setting" follows their device.
 [theme]
-font = "Geist, sans-serif"
-baseRadius = "0.5rem"
+font = "Barlow, sans-serif"
+baseRadius = "0.375rem"
 showSidebarBorder = false
 
 [[theme.fontFaces]]
-family = "Geist"
-url = "app/static/fonts/Geist-Variable.ttf"
-weight = "100 900"
+family = "Barlow"
+url = "app/static/fonts/Barlow-Regular.ttf"
+weight = "400"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Medium.ttf"
+weight = "500"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-SemiBold.ttf"
+weight = "600"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Bold.ttf"
+weight = "700"
+
+[[theme.fontFaces]]
+family = "Barlow Semi Condensed"
+url = "app/static/fonts/BarlowSemiCondensed-SemiBold.ttf"
+weight = "600"
 
 [theme.light]
-primaryColor = "#2d5bd7"
-backgroundColor = "#f6f7f8"
-secondaryBackgroundColor = "#eceef1"
-textColor = "#15181c"
-borderColor = "#dfe2e6"
-dataframeHeaderBackgroundColor = "#eceef1"
-linkColor = "#2d5bd7"
+primaryColor = "#2f6fe4"
+backgroundColor = "#f3f3f0"
+secondaryBackgroundColor = "#ebebe6"
+textColor = "#121417"
+borderColor = "#d8d9d3"
+dataframeHeaderBackgroundColor = "#ebebe6"
+linkColor = "#2f6fe4"
 
 [theme.light.sidebar]
-backgroundColor = "#eff1f3"
-secondaryBackgroundColor = "#e6e9ed"
+backgroundColor = "#ebebe6"
+secondaryBackgroundColor = "#e2e2dc"
 
 [theme.dark]
-primaryColor = "#3f6be0"
-backgroundColor = "#12151a"
-secondaryBackgroundColor = "#1a1e25"
-textColor = "#e7eaee"
-borderColor = "#272c34"
-dataframeHeaderBackgroundColor = "#1a1e25"
-linkColor = "#7da2ff"
+primaryColor = "#5b8cff"
+backgroundColor = "#0d1118"
+secondaryBackgroundColor = "#141a24"
+textColor = "#e8ebef"
+borderColor = "#232a36"
+dataframeHeaderBackgroundColor = "#141a24"
+linkColor = "#5b8cff"
 
 [theme.dark.sidebar]
-backgroundColor = "#0e1115"
-secondaryBackgroundColor = "#1a1e25"
+backgroundColor = "#0a0d13"
+secondaryBackgroundColor = "#141a24"

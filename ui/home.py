@@ -14,15 +14,9 @@ import pandas as pd
 import streamlit as st
 
 from metrics.matchup import Matchup, PlayerLine
-from ui.common import theme_mode
+from ui.theme import css_vars
 
 CSS = (Path(__file__).with_name("home.css")).read_text()
-THEME = {
-    "light": {"bg": "#f6f7f8", "panel": "#eceef1", "ink": "#15181c", "ink2": "#5b636d", "line": "#dfe2e6",
-              "accent": "#2d5bd7", "link": "#2d5bd7", "warn": "#8a5a00", "out": "#b42318"},
-    "dark": {"bg": "#12151a", "panel": "#1a1e25", "ink": "#e7eaee", "ink2": "#98a1ac", "line": "#272c34",
-             "accent": "#3f6be0", "link": "#7da2ff", "warn": "#e3b341", "out": "#ff7b72"},
-}
 STATUS = {"final": "Final", "stats_pending": "Final, stats may still change", "in_progress": "In progress"}
 PAGES = {"Luck": ("scores", "Scores & luck"), "Lineup": ("lineups", "Lineups")}
 DISPLAY_TZ = ZoneInfo("America/New_York")   # the NFL's own clock; the server runs in UTC and there's no JS
@@ -176,8 +170,7 @@ def bench_table_html(m: Matchup, now_ms: int | None = None) -> str:
 
 
 def _vars() -> str:
-    t = THEME[theme_mode()]
-    return ".home{" + "".join(f"--h-{k}:{v};" for k, v in t.items()) + "}"
+    return css_vars(".home", prefix="h-")
 
 
 def render_matchup(m: Matchup, query: str = "", first_game: str | None = None) -> None:

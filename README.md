@@ -47,7 +47,7 @@ metrics/draft.py        Draft grading: drafted-as vs finished-as, par (misses fr
 metrics/matchup.py      Home: one team's week (status, scores, luck and lineup verdicts, lineups, bench marks)
 ui/                     Streamlit pages (home, tier1-4, draft), theme-aware palette, compact tables, site settings
 app.py                  Streamlit entry point: Home is your weekly matchup; your team travels in the URL (t=)
-static/fonts/           Self-hosted Geist (SIL OFL), served at app/static/ so no font service is contacted
+static/fonts/           Self-hosted Barlow (SIL OFL), served at app/static/ so no font service is contacted
 ```
 
 Every adapter produces the same canonical tables (`core/schema.py`), and they are
