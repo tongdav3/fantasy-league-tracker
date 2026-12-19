@@ -257,3 +257,40 @@ def win_probabilities(schedule: pd.DataFrame, week: int, elo_now: pd.Series, dis
                      "p_a_elo": p_elo, "p_a_score": p_score,
                      "phase": pair.phase.iloc[0]})
     return pd.DataFrame(rows)
+
+
+# ----------------------------------------------------------------------------
+# Home: one matchup's win probability (pre-game and live)
+# ----------------------------------------------------------------------------
+def _normal_p(diff: float, spread: float) -> float:
+    if spread <= 0:
+        return 1.0 if diff > 0 else (0.0 if diff < 0 else 0.5)
+    return 0.5 * (1 + math.erf(diff / spread / math.sqrt(2)))
+
+
+def history_before(matchups: pd.DataFrame, week: int) -> pd.DataFrame:
+    """Regular-season games played before `week` (the score model's evidence)."""
+    m = matchups[matchups.week < week]
+    return m[m.phase == "regular"] if "phase" in m else m
+
+
+def pregame_win_prob(matchups: pd.DataFrame, team_a: int, team_b: int, week: int) -> float | None:
+    """P(team_a outscores team_b) from each team's earlier scoring (the Odds page's score model).
+    None when either team has no earlier game."""
+    m = history_before(matchups, week)
+    weeks = sorted(int(w) for w in m.week.unique())
+    if not weeks:
+        return None
+    dist = team_distributions(m, weeks)
+    if team_a not in dist.index or team_b not in dist.index:
+        return None
+    a, b = dist.loc[team_a], dist.loc[team_b]
+    return _normal_p(float(a["mean"] - b["mean"]), math.sqrt(a["sd"] ** 2 + b["sd"] ** 2))
+
+
+def live_win_prob(now_a: float, left_a: float, now_b: float, left_b: float,
+                  sd_a: float, sd_b: float, frac_a: float, frac_b: float) -> float:
+    """P(A wins) mid-week: expected finals = points so far + remaining starters' projections; each team's
+    weekly spread shrinks with the share of its starters still to play (sd · √frac)."""
+    spread = math.sqrt((sd_a * math.sqrt(max(frac_a, 0))) ** 2 + (sd_b * math.sqrt(max(frac_b, 0))) ** 2)
+    return _normal_p((now_a + left_a) - (now_b + left_b), spread)

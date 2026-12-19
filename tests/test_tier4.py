@@ -163,3 +163,35 @@ def test_history_with_espn_member_ids():
     rows = pd.concat([hi.season_rows(*s25), hi.season_rows(*s26)])
     at = hi.all_time(rows).loc["{A1}"]
     assert (at.seasons, at.W, at.L) == (2, 3, 3)
+
+
+# ---------------------------------------------------------------- win probability on Home
+def _wp_matchups():
+    rows = []
+    for w, (a, b) in enumerate([(110, 90), (130, 95), (120, 100)], 1):
+        rows += [(w, w, 1, 1, float(a), True, "regular"), (w, w, 2, 1, float(b), True, "regular")]
+    rows += [(4, 4, 1, 1, 0.0, False, "regular"), (4, 4, 2, 1, 0.0, False, "regular")]
+    return pd.DataFrame(rows, columns=["week", "matchup_period", "team_id", "matchup_id", "points", "is_final", "phase"])
+
+
+def test_pregame_win_prob_matches_score_model():
+    m = _wp_matchups()
+    dist = od.team_distributions(m, [1, 2, 3])
+    import math
+    spread = math.sqrt(dist.loc[1, "sd"] ** 2 + dist.loc[2, "sd"] ** 2)
+    expected = 0.5 * (1 + math.erf((dist.loc[1, "mean"] - dist.loc[2, "mean"]) / spread / math.sqrt(2)))
+    assert od.pregame_win_prob(m, 1, 2, 4) == pytest.approx(expected)
+    assert od.pregame_win_prob(m, 2, 1, 4) == pytest.approx(1 - expected)
+
+
+def test_pregame_win_prob_none_in_week_1():
+    assert od.pregame_win_prob(_wp_matchups(), 1, 2, 1) is None
+
+
+def test_live_win_prob_all_played_is_certain():
+    assert od.live_win_prob(100, 0, 90, 0, 20, 20, 0.0, 0.0) == 1.0
+    assert od.live_win_prob(90, 0, 100, 0, 20, 20, 0.0, 0.0) == 0.0
+
+
+def test_live_win_prob_even():
+    assert od.live_win_prob(50, 50, 60, 40, 20, 20, 0.5, 0.5) == pytest.approx(0.5)

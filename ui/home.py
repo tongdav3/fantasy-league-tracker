@@ -68,8 +68,18 @@ def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") 
     b = f'<span class="tm">{_e(m.opp)}</span><span class="rec">{_e(m.opp_record)}</span>'
     return (f'<section class="board" aria-label="Scoreboard">'
             f'<div class="side-a">{a}<span class="{cls_a}">{_pts(mine)}</span></div>'
-            f'<div class="mid"><div class="st">{_e(status)}</div><div class="res">{_e(m.result)}</div></div>'
+            f'<div class="mid"><div class="st">{_e(status)}</div><div class="res">{_e(m.result)}</div>'
+            f'{_win_chance(m)}</div>'
             f'<div class="side-b">{b}<span class="{cls_b}">{_pts(theirs)}</span></div></section>')
+
+
+def _win_chance(m: Matchup) -> str:
+    if m.win_prob is None:
+        return ""
+    pct = f"{round(m.win_prob * 100):.0f}%"
+    label = ("Live win chance" if m.win_prob_kind == "live" else
+             "Win chance" if m.status == "not_started" else "Win chance before kickoff")
+    return f'<div class="wp">{_e(label)}: {pct}</div>'
 
 
 def verdicts_html(m: Matchup, query: str = "") -> str:

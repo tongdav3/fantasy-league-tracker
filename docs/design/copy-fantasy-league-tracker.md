@@ -144,6 +144,9 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Trigger | Copy |
 |---|---|
 | Upcoming week status | Not started · first game ⟨day⟩ |
+| Win chance, not started | Win chance: ⟨p⟩% |
+| Win chance, in progress | Live win chance: ⟨p⟩% |
+| Win chance, final | Win chance before kickoff: ⟨p⟩% |
 | Upcoming week verdict | Not started |
 | Upcoming week verdict line | Last week: ⟨verdict⟩. |
 | Projected points column | Proj. |

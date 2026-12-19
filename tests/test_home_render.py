@@ -131,3 +131,11 @@ def test_before_week_1_links_to_draft():
 
 def test_verdict_link_capitalised():
     assert "More in Scores &amp; luck" in verdicts_html(M, "")
+
+
+def test_scoreboard_shows_win_chance():
+    assert "Win chance before kickoff: 38%" in scoreboard_html(replace(M, win_prob=0.38, win_prob_kind="pregame"))
+    live = replace(M, status="in_progress", win_prob=0.641, win_prob_kind="live", result="Leading by 4.0")
+    assert "Live win chance: 64%" in scoreboard_html(live)
+    ns = replace(M, status="not_started", score=None, opp_score=None, result="", win_prob=0.5, win_prob_kind="pregame")
+    assert "Win chance: 50%" in scoreboard_html(ns)

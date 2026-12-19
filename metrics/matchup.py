@@ -51,6 +51,8 @@ class Matchup:
     bench: list[PlayerLine]
     next_round_week: int | None = None    # playoff bye: the week this team plays next
     has_draft: bool = False               # the league's draft is stored (Home links to Draft before week 1)
+    win_prob: float | None = None         # this team's chance to win (odds.pregame_win_prob / live_win_prob)
+    win_prob_kind: str | None = None      # "pregame" or "live"
 
 
 LUCK_VERDICTS = {"Expected win", "Lucky win", "Unlucky loss", "Expected loss", "Tie"}
@@ -236,6 +238,23 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
     starters = list(zip(pad(a, b), pad(b, a)))
     bench = _bench(tables, meta, team_id, week, status, now_ms, my_rows)
 
+    from metrics import odds
+    pre = odds.pregame_win_prob(m, int(team_id), int(opp_id), week)
+    win_prob, win_kind = (pre, "pregame") if pre is not None else (None, None)
+    if status == "in_progress":
+        dist_m = odds.history_before(m, week)
+        dist = odds.team_distributions(dist_m, sorted(dist_m.week.unique())) if len(dist_m) else None
+        league_sd = 20.0
+
+        def side(lines_, pts_now):
+            left = sum(p.projected or 0.0 for p in lines_ if p.points is None and p.note != "Empty slot")
+            todo = sum(1 for p in lines_ if p.points is None and p.note != "Empty slot")
+            return float(pts_now), float(left), todo / max(len(lines_), 1)
+        na, la, fa = side([p for p, _ in starters if p is not None], me.points)
+        nb, lb, fb = side([q for _, q in starters if q is not None], me.opp_points)
+        sda = float(dist.loc[team_id, "sd"]) if dist is not None and team_id in dist.index else league_sd
+        sdb = float(dist.loc[opp_id, "sd"]) if dist is not None and opp_id in dist.index else league_sd
+        win_prob, win_kind = odds.live_win_prob(na, la, nb, lb, sda, sdb, fa, fb), "live"
     margin = abs(float(me.margin))
     if status == "not_started":
         score = opp_score = None
@@ -248,7 +267,8 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
                 if phase == "playoff" else Verdict("Not started", f"Last week: {last_tag[0]}." if last_tag[0] else "", True))
         lineup = Verdict("Not started", f"Last week: {last_tag[1]}." if last_tag[1] else "", True)
         return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
-                       luck, lineup, starters, bench, has_draft=has_draft)
+                       luck, lineup, starters, bench, has_draft=has_draft,
+                       win_prob=win_prob, win_prob_kind=win_kind)
 
     score, opp_score = float(me.points), float(me.opp_points)
     playoff_luck = Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
@@ -262,4 +282,5 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         luck = (playoff_luck if phase == "playoff" else _luck(games(m[m.phase == "regular"] if "phase" in m else m, [week]), team_id, week))
         lineup = _lineup(tables, meta, team_id, week, me, opp)
     return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
-                   luck, lineup, starters, bench, has_draft=has_draft)
+                   luck, lineup, starters, bench, has_draft=has_draft,
+                       win_prob=win_prob, win_prob_kind=win_kind)

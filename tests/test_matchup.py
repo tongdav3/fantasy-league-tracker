@@ -253,3 +253,11 @@ def test_has_draft_flag(league):
     t = {**league.tables, "draft_picks": pd.DataFrame({"pick_no": [1], "team_id": [1], "player_id": ["11"]})}
     assert build_matchup(t, league.meta, 1, 1, now_ms=0).has_draft is True
     assert build_matchup(league.tables, league.meta, 1, 1, now_ms=0).has_draft is False
+
+
+def test_matchup_carries_win_prob(league):
+    final = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
+    assert final.win_prob_kind == "pregame" and 0.0 <= final.win_prob <= 1.0
+    live = build_matchup(league.tables, league.meta, team_id=1, week=3, now_ms=KICK + 1)
+    assert live.win_prob_kind == "live" and 0.0 <= live.win_prob <= 1.0
+    assert build_matchup(league.tables, league.meta, team_id=1, week=1, now_ms=LATE).win_prob is None
