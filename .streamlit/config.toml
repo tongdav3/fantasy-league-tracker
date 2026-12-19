@@ -1,36 +1,44 @@
 [browser]
 gatherUsageStats = false
 
-# Light and dark themes from the same reference palette as the charts.
-# Visitors switch with the menu (top right ⋮ → Settings → Theme); "Use system setting"
-# follows their device.
+# Self-hosted font: static/ is served at app/static/, so visitors never contact a font service.
+[server]
+enableStaticServing = true
+
+# Minimal theme (docs/design/visual-direction.md): cool off-white light, blue-black slate dark.
+# Visitors switch with the menu (top right ⋮ → Settings → Theme); "Use system setting" follows their device.
 [theme]
-font = "sans serif"
+font = "Geist, sans-serif"
 baseRadius = "0.5rem"
-showSidebarBorder = true
+showSidebarBorder = false
+
+[[theme.fontFaces]]
+family = "Geist"
+url = "app/static/fonts/Geist-Variable.ttf"
+weight = "100 900"
 
 [theme.light]
-primaryColor = "#257de0"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f5f5f5"
-textColor = "#191919"
-borderColor = "#e2e2e2"
-dataframeHeaderBackgroundColor = "#f5f5f5"
-linkColor = "#1b64be"
+primaryColor = "#2d5bd7"
+backgroundColor = "#f6f7f8"
+secondaryBackgroundColor = "#eceef1"
+textColor = "#15181c"
+borderColor = "#dfe2e6"
+dataframeHeaderBackgroundColor = "#eceef1"
+linkColor = "#2d5bd7"
 
 [theme.light.sidebar]
-backgroundColor = "#f9f9f9"
-secondaryBackgroundColor = "#efefef"
+backgroundColor = "#eff1f3"
+secondaryBackgroundColor = "#e6e9ed"
 
 [theme.dark]
-primaryColor = "#338ced"
-backgroundColor = "#191919"
-secondaryBackgroundColor = "#232323"
-textColor = "#efefef"
-borderColor = "#333333"
-dataframeHeaderBackgroundColor = "#232323"
-linkColor = "#84b9f3"
+primaryColor = "#3f6be0"
+backgroundColor = "#12151a"
+secondaryBackgroundColor = "#1a1e25"
+textColor = "#e7eaee"
+borderColor = "#272c34"
+dataframeHeaderBackgroundColor = "#1a1e25"
+linkColor = "#7da2ff"
 
 [theme.dark.sidebar]
-backgroundColor = "#111111"
-secondaryBackgroundColor = "#232323"
+backgroundColor = "#0e1115"
+secondaryBackgroundColor = "#1a1e25"
