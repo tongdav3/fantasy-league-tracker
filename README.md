@@ -198,6 +198,10 @@ Rate limits: Sleeper 240/min (their cap is 1000), ESPN 60/min.
 - **ESPN's whole API is undocumented.** It is isolated in `platforms/espn/client.py`.
 - **ESPN trades:** the transaction feed can leave out the players in trades the viewer
   isn't part of. Executed trades with no players listed produce a warning.
+- **ESPN repeated transactions:** one transaction can appear in several weekly feeds;
+  it is counted once (moves are de-duplicated). Trades, failed waiver bids and
+  multi-season history are tested on ESPN-shaped fixtures, not yet on a real ESPN league
+  that has them.
 - **ESPN multi-week matchups:** a playoff matchup can span two weeks. Tables are
   per week, and `matchup_period` keeps ESPN's grouping.
 - **ESPN unusual slots:** DT/DE/CB/S slots are treated as DL/DB. Head coach, team QB
