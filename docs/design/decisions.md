@@ -86,3 +86,8 @@
 - Why: The owner wants Home to open on the week's head-to-head: scoreboard, both starting lineups with player points, and the bench, as fantasy platforms' matchup screens do. Luck and lineup verdicts stay because the matchup answers them.
 - Rejected: The verdict checklist with trades, playoffs and draft rows, because those questions belong to their own pages.
 - Rests on: docs/design/wireframes-weekly-summary.html. Replaces the checklist entry above.
+
+## 2026-12-19 · Home wireframes approved
+- Decided by: Owner
+- Why: The matchup structure is right. Visual polish (it "could be jazzed up") is deferred to the visual-direction step (frontend-design with dataviz), after wording, edge cases and accessibility.
+- Rests on: docs/design/wireframes-weekly-summary.html.
