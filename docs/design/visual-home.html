@@ -1,63 +1,59 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home visual direction</title>
 <style>
-@font-face{font-family:Barlow;src:url(../../static/fonts/Barlow-Regular.ttf);font-weight:400}
-@font-face{font-family:Barlow;src:url(../../static/fonts/Barlow-Medium.ttf);font-weight:500}
-@font-face{font-family:Barlow;src:url(../../static/fonts/Barlow-SemiBold.ttf);font-weight:600}
-@font-face{font-family:"Barlow Condensed";src:url(../../static/fonts/BarlowCondensed-Medium.ttf);font-weight:500}
-@font-face{font-family:"Barlow Condensed";src:url(../../static/fonts/BarlowCondensed-SemiBold.ttf);font-weight:600}
-@font-face{font-family:"Barlow Condensed";src:url(../../static/fonts/BarlowCondensed-Bold.ttf);font-weight:700}
-:root{--bg:#ffffff;--panel:#f2f5f1;--ink:#17211c;--ink2:#56625b;--line:#dde3dd;--turf:#1e7a4c;--board:#123d2b;--board-edge:#123d2b;--board-ink:#ffffff;--board-dim:#a9c4b4;--yard:#f2c230;--side:#f7f9f6}
-@media (prefers-color-scheme:dark){:root{--bg:#121614;--panel:#1b211e;--ink:#eaf0ec;--ink2:#9eaca4;--line:#2a332e;--turf:#4fb682;--board:#0d2c1f;--board-edge:#2e6b4c;--board-ink:#ffffff;--board-dim:#8fb19d;--yard:#f2c230;--side:#0e1210}}
-*{box-sizing:border-box}body{margin:0;font-family:Barlow,system-ui,sans-serif;font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg)}
-.app{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
-.side{background:var(--side);border-right:1px solid var(--line);padding:32px 24px;font-size:15px}
-.side h2{font:600 20px/1.2 "Barlow Condensed";margin:0 0 20px}
-label{display:block;font-size:14px;font-weight:500;margin:16px 0 4px}
-select{width:100%;height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:400 15px Barlow;padding:0 10px}
-.side .ghost{display:block;margin-top:20px;color:var(--turf);font-weight:500;text-decoration:none}
-.nav{display:flex;gap:4px;padding:12px 40px;border-bottom:1px solid var(--line)}
-.nav a{font:500 15px Barlow;color:var(--ink2);text-decoration:none;padding:6px 12px;border-radius:6px}
-.nav a[aria-current]{color:var(--ink);background:var(--panel);font-weight:600}
-.nav a:focus-visible,select:focus-visible,.vrow:focus-visible{outline:2px solid var(--turf);outline-offset:2px}
-main{padding:40px 64px 64px;max-width:1040px}
-.head{display:grid;grid-template-columns:1fr 180px 160px;gap:16px;align-items:end}
-h1{font:600 44px/1 "Barlow Condensed";letter-spacing:-.01em;margin:0}
-.sub{color:var(--ink2);font-size:15px;margin:8px 0 0}
+@font-face{font-family:Geist;src:url(../../static/fonts/Geist-Variable.ttf);font-weight:100 900}
+:root{--bg:#f6f7f8;--side:#eff1f3;--panel:#eceef1;--field:#ffffff;--ink:#15181c;--ink2:#5b636d;--line:#dfe2e6;--accent:#2d5bd7}
+@media (prefers-color-scheme:dark){:root{--bg:#12151a;--side:#0e1115;--panel:#1a1e25;--field:#1a1e25;--ink:#e7eaee;--ink2:#98a1ac;--line:#272c34;--accent:#7da2ff}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Geist,system-ui,sans-serif;font-size:15px;line-height:1.55;color:var(--ink);background:var(--bg);font-feature-settings:"tnum" 1}
+.app{display:grid;grid-template-columns:256px 1fr;min-height:100vh}
+.side{background:var(--side);padding:32px 24px;font-size:14px}
+.side h2{font-size:13px;font-weight:500;color:var(--ink2);margin:0 0 16px}
+label{display:block;font-size:13px;font-weight:500;color:var(--ink2);margin:16px 0 6px}
+select{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:400 14px Geist,system-ui;padding:0 10px}
+.side .ghost{display:block;margin-top:18px;color:var(--ink);text-decoration:none;font-weight:450}
+.nav{display:flex;gap:28px;padding:18px 64px;border-bottom:1px solid var(--line)}
+.nav a{font-size:14px;color:var(--ink2);text-decoration:none;padding:2px 0}
+.nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -1px 0 var(--ink)}
+a:focus-visible,select:focus-visible,.vrow:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+main{padding:48px 64px 72px;max-width:1000px}
+.head{display:grid;grid-template-columns:1fr 168px 140px;gap:12px;align-items:end}
+h1{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:0}
+.sub{color:var(--ink2);font-size:14px;margin:6px 0 0}
 .head label{margin-top:0}
-.board{margin-top:28px;border:1px solid var(--board-edge);background:var(--board);color:var(--board-ink);border-radius:10px;padding:24px 32px;display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:32px}
-.team b{display:block;font:600 22px/1.1 "Barlow Condensed"}.team span{color:var(--board-dim);font-size:14px}
-.team.r{text-align:right}
-.score{font:600 76px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;padding-bottom:8px;border-bottom:4px solid transparent;color:var(--board-dim)}
-.score.win{color:var(--board-ink);border-bottom-color:var(--yard)}
-.mid{text-align:center}.mid .st{color:var(--board-dim);font-size:14px}.mid .res{font:600 20px/1.2 "Barlow Condensed"}
-.verdicts{margin-top:20px;border-top:1px solid var(--line)}
-.vrow{display:grid;grid-template-columns:120px 150px 1fr 20px;gap:16px;align-items:baseline;padding:14px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
-.vrow:hover{background:var(--panel)}
-.q{font-weight:600}.tag{font:600 17px/1 "Barlow Condensed";padding:4px 8px;border:1.5px solid var(--ink);border-radius:4px;justify-self:start}
-.tag.quiet{border-color:var(--line);color:var(--ink2)}
-.line{font-size:15px}.line small{color:var(--turf);font-weight:500;font-size:14px;margin-left:6px}.chev{color:var(--ink2)}
-h2.sec{font:600 24px/1.2 "Barlow Condensed";margin:40px 0 8px}
+.board{margin-top:40px;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.side-a,.side-b{display:flex;flex-direction:column;gap:2px}.side-b{text-align:right}
+.tm{font-size:15px;font-weight:500}.rec{font-size:13px;color:var(--ink2)}
+.score{font-size:72px;line-height:1;letter-spacing:-.04em;margin-top:14px;font-weight:300;color:var(--ink2)}
+.score.win{font-weight:600;color:var(--ink)}
+.mid{text-align:center;padding:0 32px 10px}.mid .st{font-size:13px;color:var(--ink2)}.mid .res{font-size:15px;font-weight:500}
+.verdicts{margin-top:8px}
+.vrow{display:grid;grid-template-columns:96px 132px 1fr 16px;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.vrow:hover .line small{text-decoration:underline}
+.q{font-size:14px;color:var(--ink2)}
+.tag{font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg);justify-self:start}
+.tag.quiet{background:var(--panel);color:var(--ink)}
+.line{font-size:15px}.line small{color:var(--accent);font-size:13px;margin-left:8px}.chev{color:var(--ink2)}
+.nw{white-space:nowrap}
+h2.sec{font-size:13px;font-weight:500;color:var(--ink2);margin:48px 0 4px}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th{font:500 14px Barlow;color:var(--ink2);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
-th.n,td.pt{text-align:right;width:72px}th.c,td.sl{text-align:center;width:64px}th.r,td.r{text-align:right}
-td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
-.nw{white-space:nowrap}.nm{display:block;font-weight:500}.ps{display:block;font-size:13px;color:var(--ink2)}
-td.pt{font:500 20px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;color:var(--ink2)}td.pt.win{color:var(--ink);font-weight:700}
-td.sl{font:600 14px "Barlow Condensed";color:var(--ink2);background:var(--panel)}
-tr.tot td{border-bottom:none;font-weight:600}tr.tot td.pt{color:var(--ink);font-weight:700;font-size:22px}
-@media (max-width:600px){.app{grid-template-columns:1fr}.side{display:none}main{padding:24px 16px}.head{grid-template-columns:1fr 1fr}.head>div:first-child{grid-column:1/-1}h1{font-size:34px}
-.board{grid-template-columns:1fr auto 1fr;gap:8px 12px;padding:16px}.board .mid{grid-column:1/-1;order:-1}.score{font-size:52px}.board .team{grid-row:2}.board .score{grid-row:3}.score.l{justify-self:start}.score.rr{justify-self:end;grid-column:3}.team.r{grid-column:3}
-.vrow{grid-template-columns:1fr auto 16px}.vrow .line{grid-column:1/-1;grid-row:2}
-th.n,td.pt{width:48px}th.c,td.sl{width:44px}td,th{padding:8px 4px}.nav{display:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+th{font-size:12px;font-weight:500;color:var(--ink2);text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+th.n,td.pt{text-align:right;width:64px}th.c,td.sl{text-align:center;width:72px}th.r,td.r{text-align:right}
+td{padding:11px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.nm{display:block;font-weight:450}.ps{display:block;font-size:12px;color:var(--ink2)}
+td.pt{font-size:16px;color:var(--ink2);font-weight:400}td.pt.win{color:var(--ink);font-weight:600}
+td.sl{font-size:12px;color:var(--ink2)}
+tr.tot td{border-bottom:none;font-weight:500}tr.tot td.pt{color:var(--ink);font-size:17px}
+@media (max-width:600px){.app{grid-template-columns:1fr}.side{display:none}.nav{display:none}main{padding:28px 16px}.head{grid-template-columns:1fr 1fr}.head>div:first-child{grid-column:1/-1}h1{font-size:26px}
+.board{grid-template-columns:1fr 1fr;row-gap:8px}.board .mid{grid-column:1/-1;order:3;text-align:left;padding:0}.score{font-size:52px}
+.vrow{grid-template-columns:1fr auto 12px}.vrow .line{grid-column:1/-1;grid-row:2}th.n,td.pt{width:44px}th.c,td.sl{width:44px}}
 </style></head><body><div class="app">
-<aside class="side"><h2>Your leagues</h2><label for="l">League</label><select id="l"><option>Yards of Fun, Sleeper 2026</option></select><label for="t">Your team</label><select id="t"><option>davidt0ng</option></select><a class="ghost" href="#">Open another league</a><a class="ghost" href="#">Settings</a></aside>
+<aside class="side"><h2>Leagues</h2><label for="l">League</label><select id="l"><option>Yards of Fun, Sleeper 2026</option></select><label for="t">Your team</label><select id="t"><option>davidt0ng</option></select><a class="ghost" href="#">Open another league</a><a class="ghost" href="#">Settings</a></aside>
 <div><nav class="nav" aria-label="Pages"><a href="#" aria-current="page">Home</a><a href="#">Scores &amp; luck</a><a href="#">Lineups</a><a href="#">Draft</a><a href="#">Trades &amp; moves</a><a href="#">Odds &amp; history</a></nav>
 <main>
 <div class="head"><div><h1>Week 14 matchup</h1><p class="sub">Yards of Fun, final scores, data from today at 3:13 AM</p></div>
 <div><label for="ht">Your team</label><select id="ht"><option>davidt0ng</option></select></div><div><label for="hw">Week</label><select id="hw"><option>Week 14</option></select></div></div>
-<section class="board" aria-label="Scoreboard"><div class="team"><b>davidt0ng</b><span>11–3, you</span></div><div class="score l">152.7</div><div class="mid"><div class="st">Final</div><div class="res">Lost by 15.0</div></div><div class="score rr win">167.7</div><div class="team r"><b>zoooowie</b><span>7–7</span></div></section>
+<section class="board" aria-label="Scoreboard"><div class="side-a"><span class="tm">davidt0ng</span><span class="rec">11–3, you</span><span class="score">152.7</span></div><div class="mid"><div class="st">Final</div><div class="res">Lost by 15.0</div></div><div class="side-b"><span class="tm">zoooowie</span><span class="rec">7–7</span><span class="score win">167.7</span></div></section>
 <div class="verdicts">
 <a class="vrow" href="#"><span class="q">Luck</span><span class="tag">Unlucky loss</span><span class="line">152.7 was the 3rd-best score of week 14: against every team you'd have gone <span class="nw">13–2</span>.<small>Scores &amp; luck</small></span><span class="chev" aria-hidden="true">›</span></a>
 <a class="vrow" href="#"><span class="q">Lineup</span><span class="tag quiet">Perfect</span><span class="line">You started your best possible lineup.<small>Lineups</small></span><span class="chev" aria-hidden="true">›</span></a>

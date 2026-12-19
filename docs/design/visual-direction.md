@@ -1,47 +1,44 @@
 # Fantasy League Tracker: visual direction
 
-## Subject and the one bold element
+## Direction
 
-Weekly fantasy-football matchups. The vernacular is the stadium scoreboard and the broadcast's yellow first-down line, on turf green. The scoreboard on Home is the only bold element: a green slab with large condensed numerals and a yellow rule under the winning score. Everything else stays quiet: white page, rows separated by hairlines, no shadows and no card grid.
+Minimal and sleek, with no sports styling. Hierarchy comes from type size and weight on a calm background, not from colour, panels or decoration. Two themes: a cool off-white light theme and a blue-black slate dark theme. The scoreboard is the one large moment: the two scores set big, the winning score heavy and the losing score light.
 
-Reference mock: `visual-home.html` (open it with the repository checked out so the fonts load; it follows the OS light or dark setting).
+Reference mock: `visual-home.html` (open it with the repository checked out so the font loads; it follows the OS light or dark setting).
 
 ## Palette
 
 | Role | Light | Dark | Used for |
 |---|---|---|---|
-| Page | `#ffffff` | `#121614` | Background |
-| Panel | `#f2f5f1` | `#1b211e` | Slot column, hover rows, sidebar inputs |
-| Sidebar | `#f7f9f6` | `#0e1210` | Sidebar background |
-| Ink | `#17211c` | `#eaf0ec` | Text |
-| Ink, secondary | `#56625b` (6.4:1) | `#9eaca4` (7.7:1) | Captions, positions, losing scores in the table |
-| Line | `#dde3dd` | `#2a332e` | Row dividers, input borders |
-| Turf | `#1e7a4c` (5.3:1) | `#4fb682` (7.3:1) | Primary colour: links, buttons, focus ring |
-| Scoreboard | `#123d2b` | `#0d2c1f` with a `#2e6b4c` 1 px edge | The scoreboard slab only |
-| Scoreboard ink | `#ffffff` (12.2:1) / dim `#a9c4b4` (6.5:1) | same / dim `#8fb19d` (6.4:1) | Winning score / losing score and sub-lines |
-| First-down yellow | `#f2c230` (7.3:1 on the slab) | same | The 4 px rule under the winning score, nowhere else |
+| Page | `#f6f7f8` | `#12151a` | Background |
+| Sidebar | `#eff1f3` | `#0e1115` | Sidebar background |
+| Panel | `#eceef1` | `#1a1e25` | Quiet tags, inputs in dark |
+| Field | `#ffffff` | `#1a1e25` | Inputs and selects |
+| Ink | `#15181c` (16.6:1) | `#e7eaee` (15.2:1) | Text, winning scores, the result tag's fill |
+| Ink, secondary | `#5b636d` (5.7:1) | `#98a1ac` (7.0:1) | Labels, captions, positions, losing scores |
+| Line | `#dfe2e6` | `#272c34` | Row dividers, input borders, the nav's bottom edge |
+| Accent | `#2d5bd7` (5.5:1) | `#7da2ff` (7.4:1) | Links and the focus ring only |
 
-Charts keep the validated data palette in `ui/common.py` (blue and red series, diverging and sequential ramps). Turf is the interface colour, not a data colour, so a chart never needs to choose between them.
+Contrast ratios are against the page colour. Charts keep the validated data palette in `ui/common.py`; its blue sits close to the accent, so links and the first data series read as one family.
 
 ## Type
 
-- Barlow for body text and controls: Regular 400, Medium 500, SemiBold 600. 16 px body, 15 px secondary, 13–14 px captions.
-- Barlow Condensed for headings and every number: SemiBold 600 for headings (page 44 px, section 24 px), 600–700 for scores. Numerals use tabular figures (`font-variant-numeric: tabular-nums`) so scores line up.
-- Scale: 13 · 15 · 16 · 20 · 24 · 44 · 76 (scoreboard).
-- Fonts are self-hosted from `static/fonts/` (SIL Open Font License, `OFL-Barlow.txt`), so visitors' browsers never contact Google: this keeps the no-third-party privacy model.
-- Sentence case everywhere. No all-caps labels, no monospace labels.
+- Geist for everything (variable font, weights 300–600 in use), self-hosted from `static/fonts/` under the SIL Open Font License (`OFL-Geist.txt`), so visitors' browsers never contact a font service.
+- Tabular figures on (`font-feature-settings: "tnum"`), so scores and points line up.
+- Scale: 12 (table heads, positions) · 13 (labels, tags) · 15 (body) · 16 (table points) · 30 (page heading, 600, −0.02em) · 72 (scores; winner 600, loser 300, −0.04em).
+- Section labels are small secondary text (13 px, 500), not headings in a display size. Sentence case everywhere; no all-caps.
 
 ## Layout
 
-- Content column max 1040 px, left-aligned, 64 px side padding on a laptop, 16 px on a phone.
-- Scoreboard: `team | score | status | score | team` on a laptop; on a phone the status moves above and the scores sit under the team names.
-- Lineup table: your player and points left, the slot in a narrow tinted centre column, the opponent's points and player right. In each row the higher score is ink and bold, the lower one secondary ink; the slot column and the bold weight carry the comparison, not colour alone.
-- Verdict rows: question, tag, backing line with the destination page in turf, chevron. A result verdict ("Unlucky loss") has an ink-bordered tag; a neutral one ("Perfect") a quiet line-bordered tag.
-- Captions on Home use commas, not middle dots.
+- Content column max 1000 px, left-aligned, 64 px side padding on a laptop, 16 px on a phone.
+- Top navigation is text only; the current page has a 1 px underline in ink.
+- Scoreboard: no box. Team and record above each score, the status and result centred between them, a hairline below. On a phone the result moves under the scores.
+- Verdict rows: secondary-ink question, a pill tag, the backing line, and the destination page in accent. A result verdict ("Unlucky loss") is a filled ink pill; a neutral one ("Perfect") a panel-coloured pill.
+- Lineup table: no tinted columns. Positions and slots in 12 px secondary ink; in each row the higher score is ink at 600, the lower one secondary ink at 400.
+- No shadows, no cards, no gradients, no motion.
 
 ## How it maps onto Streamlit
 
-- `.streamlit/config.toml`: `primaryColor`, `backgroundColor`, `secondaryBackgroundColor`, `textColor`, `borderColor`, sidebar colours, for both `[theme.light]` and `[theme.dark]`, from the palette above. `[[theme.fontFaces]]` entries for the Barlow files, served with `server.enableStaticServing = true`; `font` and `headingFont` set to Barlow and Barlow Condensed. The build step confirms these keys against Streamlit 1.68.
+- `.streamlit/config.toml`: `backgroundColor`, `secondaryBackgroundColor`, `textColor`, `borderColor`, `primaryColor` (the accent) and sidebar colours for `[theme.light]` and `[theme.dark]` from the palette above. `[[theme.fontFaces]]` for `Geist-Variable.ttf` with `server.enableStaticServing = true`, and `font = "Geist"`. The build step confirms these keys against Streamlit 1.68.
 - The scoreboard and the lineup tables are HTML with a scoped stylesheet, rendered with `st.html`. No JavaScript.
-- The accessibility audit's focus rule uses Turf as its outline colour.
-- Motion: none. Hover on verdict rows changes the background only; `prefers-reduced-motion` is respected by having no transitions.
+- The accessibility audit's focus rule uses the accent as its outline colour.

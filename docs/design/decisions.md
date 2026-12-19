@@ -130,3 +130,9 @@
 - Why: Streamlit 1.68's top-nav links show no focus indicator (WCAG 2.4.7). A CSS rule through st.html fixes it without JavaScript, which keeps within the "Streamlit components only, no custom JavaScript" constraint.
 - Rejected: Leaving it, because keyboard users can't see which page link is focused.
 - Rests on: docs/design/accessibility-fantasy-league-tracker.md.
+
+## 2026-12-19 · Visual direction: minimal, Geist, off-white and slate
+- Decided by: Owner (visual review)
+- Why: The owner found the scoreboard-and-turf direction too football-coded and asked for minimalism, an off-white light theme and a blue-black dark theme.
+- Rejected: Turf green, first-down yellow and Barlow Condensed (the first proposal, removed from static/fonts).
+- Rests on: docs/design/visual-direction.md, docs/design/visual-home.html.
