@@ -36,8 +36,11 @@ metrics/lineups.py      Tier 2: optimal lineups, efficiency, regret, dead slots,
 metrics/acquisitions.py Tier 3: waiver baseline, how teams were built, draft, waivers, FAAB
 metrics/trades.py       Tier 3: trade impact (locked spec), paper-vs-reality grades
 metrics/values.py       Tier 3: replacement-level values, roster value ranking, analyzer, trade finder
+metrics/odds.py         Tier 4: playoff / championship odds (Monte Carlo), clinch bounds, win probability
+metrics/history.py      Tier 4: multi-season records, finishes, head-to-head by manager
+core/nfl_schedule.py    NFL kickoff times (trade windows)
 fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
-ui/                     Streamlit pages (tier1.py, tier2.py, tier3.py) and shared chart styling
+ui/                     Streamlit pages (tier1.py … tier4.py) and shared chart styling
 app.py                  Streamlit entry point: league picker, settings, pages
 ```
 
@@ -141,6 +144,23 @@ Full definitions are in each module's docstring and the Tier 3 **Method** tab.
   position). Only ~190 players are valued; K and DEF aren't.
 - **Trade finder:** 1-for-1 swaps that raise both teams' optimal lineup (points per game)
   within a FantasyCalc value tolerance.
+
+## Tier 4 (`metrics/odds.py`, `metrics/history.py`)
+
+- **Score model:** each team's weekly score ~ Normal(mean, SD) over the regular-season
+  weeks played. With fewer than 3 games, the league-wide SD is used.
+- **Playoff odds:** 10,000 simulations of the remaining real schedule. Standings = wins
+  (+ median game if the league has one), then points for. Divisions aren't modeled (the
+  app warns when a league has them). Also: week-by-week replay, guaranteed clinch and
+  elimination bounds, and win/lose-next-week what-ifs.
+- **Championship odds:** the winners bracket is played out (Sleeper's own bracket; ESPN's
+  is rebuilt from the seeds as a fixed bracket). Played games use real results.
+- **Win probability:** Elo next to the score model, for the upcoming week.
+- **History:** `python ingest.py ... --history` pulls earlier seasons (team scores only)
+  via Sleeper's `previous_league_id` or ESPN's `previousSeasons`. Managers are keyed by
+  user id. Shows all-time standings, manager by season, and head-to-head. Tested on
+  synthetic data only; neither test league has an earlier season.
+- **Not built:** the LLM weekly recap (left out by request).
 
 ## Data layout and caching
 - `data/raw/<platform>/...`: raw responses (the disk cache). ESPN responses are trimmed

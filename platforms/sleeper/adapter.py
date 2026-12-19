@@ -200,6 +200,28 @@ def score_players(stats: pd.DataFrame, proj: pd.DataFrame, scoring: dict, roster
     return points.reset_index(drop=True), projections.reset_index(drop=True), summary
 
 
+def build_schedule(weekly: dict[int, list[dict]], pws: int) -> pd.DataFrame:
+    rows = [{"week": w, "matchup_period": w, "team_id": int(e["roster_id"]), "matchup_id": e.get("matchup_id"),
+             "phase": "regular" if w < pws else "playoff"}
+            for w, entries in sorted(weekly.items()) for e in entries if e.get("matchup_id") is not None]
+    return pd.DataFrame(rows, columns=["week", "matchup_period", "team_id", "matchup_id", "phase"])
+
+
+BRACKET_COLS = ["round", "game", "t1", "t2", "t1_from", "t1_from_game", "t2_from", "t2_from_game",
+                "winner", "loser", "place"]
+
+
+def build_bracket(games: list[dict]) -> pd.DataFrame:
+    rows = []
+    for g in games:
+        f1, f2 = g.get("t1_from") or {}, g.get("t2_from") or {}
+        rows.append({"round": g["r"], "game": g["m"], "t1": g.get("t1"), "t2": g.get("t2"),
+                     "t1_from": next(iter(f1), None), "t1_from_game": next(iter(f1.values()), None),
+                     "t2_from": next(iter(f2), None), "t2_from_game": next(iter(f2.values()), None),
+                     "winner": g.get("w"), "loser": g.get("l"), "place": g.get("p")})
+    return pd.DataFrame(rows, columns=BRACKET_COLS)
+
+
 # ----------------------------------------------------------------------------
 class SleeperAdapter(PlatformAdapter):
     name = "sleeper"
@@ -260,6 +282,9 @@ class SleeperAdapter(PlatformAdapter):
         players = c.players()
 
         matchups = {w: d for w in window.weeks if (d := c.matchups(league_id, w, window.is_final(w)))}
+        # Future regular-season weeks: pairings are set in advance (points are 0).
+        future = {w: d for w in range(window.last_week + 1, window.regular_season_end + 1)
+                  if (d := c.matchups(league_id, w, final=False))}
         txns = {w: (c.transactions(league_id, w, window.is_final(w)) or []) for w in window.weeks}
 
         draft_rows = []
@@ -306,6 +331,8 @@ class SleeperAdapter(PlatformAdapter):
             "sleeper_projection_stats": proj_df,
             "sleeper_traded_picks": pd.DataFrame(c.traded_picks(league_id) or []),
             "sleeper_brackets": pd.concat(brackets, ignore_index=True),
+            "schedule": build_schedule({**matchups, **future}, pws),
+            "playoff_bracket": build_bracket(c.bracket(league_id, "winners") or []),
         }
         meta = {
             "platform": self.name, "league_id": league_id, "season": str(league.get("season")),
@@ -319,6 +346,10 @@ class SleeperAdapter(PlatformAdapter):
             "current_week": window.current_week,
             "uses_faab": s.get("waiver_type") == 2, "faab_budget": s.get("waiver_budget"),
             "trade_deadline": s.get("trade_deadline"), "is_redraft": s.get("type") == 0,
+            "playoff_teams": int(s.get("playoff_teams") or 0),
+            "playoff_round_weeks": 1 if not s.get("playoff_round_type") else 2,
+            "median_game": bool(s.get("league_average_match")),
+            "num_divisions": int(s.get("divisions") or 1),
             "ppr": float(scoring.get("rec", 0.0)), "num_qbs": positions.qb_slot_count(starter_slots),
             "scoring_settings": scoring, "previous_league_id": league.get("previous_league_id"),
             "scoring_validation": validation, "nfl_state": state, "warnings": sorted(set(warnings)),

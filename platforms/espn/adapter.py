@@ -114,8 +114,73 @@ def build_teams(league: dict) -> pd.DataFrame:
             "wins": rec.get("wins"), "losses": rec.get("losses"), "ties": rec.get("ties"),
             "points_for": rec.get("pointsFor"), "points_against": rec.get("pointsAgainst"),
             "faab_used": (t.get("transactionCounter") or {}).get("acquisitionBudgetSpent"),
+            "playoff_seed": t.get("playoffSeed") or None,
+            "final_rank": t.get("rankCalculatedFinal") or t.get("rankFinal") or None,
         })
     return pd.DataFrame(rows).sort_values("team_id").reset_index(drop=True)
+
+
+def build_schedule(league: dict) -> pd.DataFrame:
+    """Every scheduled pairing (past and future) from the league schedule."""
+    sched = league["settings"]["scheduleSettings"]
+    periods = {int(k): v for k, v in sched["matchupPeriods"].items()}
+    reg = int(sched["matchupPeriodCount"])
+    rows = []
+    for g in league.get("schedule") or []:
+        mp = int(g["matchupPeriodId"])
+        for side in ("home", "away"):
+            t = g.get(side)
+            if t:
+                rows += [{"week": int(w), "matchup_period": mp, "team_id": int(t["teamId"]), "matchup_id": int(g["id"]),
+                          "phase": "regular" if mp <= reg else "playoff"} for w in periods.get(mp, [])]
+    return pd.DataFrame(rows, columns=["week", "matchup_period", "team_id", "matchup_id", "phase"])
+
+
+def seeded_bracket(seeds: dict[int, int]) -> pd.DataFrame:
+    """Standard fixed (no reseed) single-elimination bracket from seeds {seed: team_id}.
+
+    Bracket size = next power of two; the top seeds get byes. Pairing order for 8:
+    1v8, 4v5, 2v7, 3v6 (so with 6 teams: 1 and 2 have byes, 1 meets the 4/5 winner).
+    Byes are resolved directly into round 2.
+    """
+    from platforms.sleeper.adapter import BRACKET_COLS
+    n = len(seeds)
+    if n < 2:
+        return pd.DataFrame(columns=BRACKET_COLS)
+    size = 1 << (n - 1).bit_length()
+    order = [1]
+    while len(order) < size:
+        m = len(order) * 2 + 1
+        order = [x for s in order for x in (s, m - s)]
+    slots = [seeds.get(sd) for sd in order]  # None = bye
+    rows, game, prev = [], 0, []
+    rnd = 1
+    for i in range(0, size, 2):
+        a, b = slots[i], slots[i + 1]
+        if a is not None and b is not None:
+            game += 1
+            rows.append({"round": rnd, "game": game, "t1": a, "t2": b, "t1_from": None, "t1_from_game": None,
+                         "t2_from": None, "t2_from_game": None, "winner": None, "loser": None, "place": None})
+            prev.append(("w", game))
+        else:
+            prev.append(("team", a if a is not None else b))
+    while len(prev) > 1:
+        rnd += 1
+        nxt = []
+        for i in range(0, len(prev), 2):
+            game += 1
+            (k1, v1), (k2, v2) = prev[i], prev[i + 1]
+            rows.append({"round": rnd, "game": game,
+                         "t1": v1 if k1 == "team" else None, "t2": v2 if k2 == "team" else None,
+                         "t1_from": None if k1 == "team" else "w", "t1_from_game": None if k1 == "team" else v1,
+                         "t2_from": None if k2 == "team" else "w", "t2_from_game": None if k2 == "team" else v2,
+                         "winner": None, "loser": None, "place": 1 if len(prev) == 2 else None})
+            nxt.append(("w", game))
+        prev = nxt
+    # renumber rounds so round 1 is the first round actually played
+    df = pd.DataFrame(rows, columns=BRACKET_COLS)
+    df["round"] = df["round"] - df["round"].min() + 1
+    return df
 
 
 def build_matchups(league: dict, window: WeekWindow) -> pd.DataFrame:
@@ -320,7 +385,12 @@ class EspnAdapter(PlatformAdapter):
         p_pts, p_proj = build_points(pool, seen_by_week)
 
         tables = {
-            "teams": build_teams(league), "matchups": matchups, "lineups": lineups,
+            "teams": (teams_df := build_teams(league)), "matchups": matchups, "lineups": lineups,
+            "schedule": build_schedule(league),
+            "playoff_bracket": seeded_bracket(
+                {int(sd): int(tid) for sd, tid in zip(teams_df.playoff_seed, teams_df.team_id)
+                 if pd.notna(sd) and 0 < sd <= int(s["scheduleSettings"].get("playoffTeamCount") or 0)}
+                if window.current_week is None or window.current_week > window.regular_season_end else {}),
             "roster_players": roster_players, "transactions": t, "transaction_moves": mv,
             "transaction_picks": pd.DataFrame(columns=PICK_COLS),   # redraft ESPN: no pick trading
             "transaction_faab": pd.DataFrame(columns=FAAB_COLS),
@@ -344,6 +414,10 @@ class EspnAdapter(PlatformAdapter):
             "final_through_week": window.final_through, "current_week": window.current_week,
             "uses_faab": bool(acq.get("isUsingAcquisitionBudget")), "faab_budget": acq.get("acquisitionBudget"),
             "trade_deadline": (s.get("tradeSettings") or {}).get("deadlineDate"),
+            "playoff_teams": int(s["scheduleSettings"].get("playoffTeamCount") or 0),
+            "playoff_round_weeks": int(s["scheduleSettings"].get("playoffMatchupPeriodLength") or 1),
+            "median_game": False,  # ESPN has no league-median game option in this API data
+            "num_divisions": len(s["scheduleSettings"].get("divisions") or [1]),
             "is_redraft": not (s.get("draftSettings") or {}).get("keeperCount"),
             "ppr": ppr, "num_qbs": positions.qb_slot_count(starter_slots),
             "scoring_settings": {"scoringItems": items},

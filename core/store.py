@@ -66,3 +66,31 @@ def list_ingested(cfg: config.Config) -> list[dict]:
                     "name": m.get("name"), "num_teams": m.get("num_teams"),
                     "ingested_at": m.get("ingested_at")})
     return out
+
+
+def lineage(cfg: config.Config, ref: LeagueRef) -> list[LeagueRef]:
+    """All stored seasons of the same league, oldest first.
+
+    Sleeper: follows previous_league_id links in both directions among stored
+    leagues. ESPN: the same league id in every stored season.
+    """
+    metas = {}
+    for meta_path in (cfg.data_dir / "leagues").glob(f"{ref.platform}/*/*/meta.json"):
+        m = json.loads(meta_path.read_text())
+        metas[(str(m["league_id"]), str(m["season"]))] = m
+    if ref.platform == "espn":
+        refs = [LeagueRef("espn", lid, s) for (lid, s) in metas if lid == str(ref.league_id)]
+        return sorted(refs, key=lambda r: r.season)
+    prev = {lid: str(m.get("previous_league_id")) for (lid, _), m in metas.items() if m.get("previous_league_id")}
+    nxt = {v: k for k, v in prev.items()}
+    chain, cur = [], str(ref.league_id)
+    while cur in prev and cur not in chain:   # walk back
+        cur = prev[cur]
+    seen = set()
+    while cur and cur not in seen:            # walk forward
+        seen.add(cur)
+        season = next((s for (lid, s) in metas if lid == cur), None)
+        if season is not None:
+            chain.append(LeagueRef(ref.platform, cur, season))
+        cur = nxt.get(cur)
+    return sorted(chain, key=lambda r: r.season) or [ref]

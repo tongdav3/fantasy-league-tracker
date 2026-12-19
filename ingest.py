@@ -36,7 +36,8 @@ class IngestResult:
     seconds: float = 0.0
 
 
-def ingest(cfg: config.Config, refresh: bool = False, with_stats: bool = True) -> IngestResult:
+def ingest(cfg: config.Config, refresh: bool = False, with_stats: bool = True,
+           fetch_values: bool = True) -> IngestResult:
     t0 = time.time()
     adapter = get_adapter(cfg.platform, cfg, refresh)
     league_id = adapter.resolve_league(cfg.league, cfg.season)
@@ -46,13 +47,42 @@ def ingest(cfg: config.Config, refresh: bool = False, with_stats: bool = True) -
     out.tables["nfl_schedule"], sched_warn = nfl_schedule.load(str(out.meta["season"]), cfg)
     warnings += sched_warn
     store.save(cfg, ref, out.tables, out.meta)  # validates against core.schema
-    try:  # FantasyCalc values: cached daily; each day's fetch is kept as a dated snapshot
-        fantasycalc.fetch(out.meta, cfg, refresh=refresh)
-    except Exception as e:  # noqa: BLE001 - values are optional; never block an ingest
-        warnings.append(f"FantasyCalc values unavailable ({e}); value features will be skipped.")
+    if fetch_values:
+        try:  # FantasyCalc values: cached daily; each day's fetch is kept as a dated snapshot
+            fantasycalc.fetch(out.meta, cfg, refresh=refresh)
+        except Exception as e:  # noqa: BLE001 - values are optional; never block an ingest
+            warnings.append(f"FantasyCalc values unavailable ({e}); value features will be skipped.")
     h = adapter.http.stats
     return IngestResult(ref, out.meta, {k: len(v) for k, v in out.tables.items()}, warnings,
                         h["network"], h["cache"], round(h["bytes"] / 1e6, 1), round(time.time() - t0, 1))
+
+
+def previous_seasons(cfg: config.Config, meta: dict) -> list[tuple[str, str]]:
+    """(league_id, season) of every earlier season of this league, newest first."""
+    out = []
+    if meta["platform"] == "sleeper":
+        from platforms.sleeper.adapter import SleeperAdapter
+        client = SleeperAdapter(cfg).client
+        lid = meta.get("previous_league_id")
+        seen = set()
+        while lid and lid not in seen and lid != "0":
+            seen.add(lid)
+            lg = client.league(str(lid))
+            out.append((str(lid), str(lg["season"])))
+            lid = lg.get("previous_league_id")
+    elif meta["platform"] == "espn":
+        out = [(meta["league_id"], str(s)) for s in sorted(meta.get("previous_seasons") or [], reverse=True)
+               if int(s) >= 2018]
+    return out
+
+
+def ingest_history(cfg: config.Config, meta: dict, refresh: bool = False) -> list[IngestResult]:
+    """Ingest every earlier season (team scores only: no player stats or values)."""
+    results = []
+    for lid, season in previous_seasons(cfg, meta):
+        c = config.Config(platform=meta["platform"], league=lid, season=season, data_dir=cfg.data_dir)
+        results.append(ingest(c, refresh=refresh, with_stats=False, fetch_values=False))
+    return results
 
 
 def main() -> None:
@@ -63,6 +93,8 @@ def main() -> None:
     ap.add_argument("--season", default=config.DEFAULT_SEASON)
     ap.add_argument("--refresh", action="store_true", help="ignore TTLs for non-final data")
     ap.add_argument("--no-stats", action="store_true", help="skip player stats/projections pulls")
+    ap.add_argument("--history", action="store_true",
+                    help="also pull every earlier season of this league (previous_league_id / ESPN previousSeasons)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -83,6 +115,10 @@ def main() -> None:
         print(f"  {k:<26} {v:>9,} rows")
     for w in r.warnings:
         print("WARNING:", w)
+    if args.history:
+        hist = ingest_history(cfg, m, refresh=args.refresh)
+        print(f"History: {len(hist)} earlier season(s) pulled: " +
+              (", ".join(f"{h.meta['season']} ({h.meta['league_id']})" for h in hist) or "none found"))
 
 
 if __name__ == "__main__":
