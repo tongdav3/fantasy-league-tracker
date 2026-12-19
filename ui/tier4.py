@@ -11,7 +11,6 @@ from core.store import LeagueRef
 from metrics import history as hi
 from metrics import odds as od
 from metrics import team_scores as ts
-from ui.board import Cell, render_board
 from ui.common import P, chart, load_league, table, table_height, team_labels
 
 N_SIMS = 10000
@@ -96,47 +95,10 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
 
 # ----------------------------------------------------------------------------
-def playoff_cells(tb: pd.DataFrame, scen: pd.DataFrame, labels: dict, n_po: int, left: int) -> list[Cell]:
-    """League headline for Playoff odds: the playoff line, and the favorite when it isn't the bubble team."""
-    if n_po <= 0 or tb.empty:
-        return []
-    t = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)
-    if ((t.p_playoffs == 0) | (t.p_playoffs == 1)).all():
-        cells = [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())}", unit="teams in", tiles=True)]
-        if "p_top_seed" in t and (t.p_top_seed == 1).any():
-            cells.append(Cell("1 seed", str(labels.get(t.p_top_seed.idxmax(), t.p_top_seed.idxmax()))))
-        return cells
-
-    def cell(label: str, tid) -> Cell:
-        back = ""
-        if left > 0 and tid in scen.index:
-            win, lose = scen.p_if_win[tid], scen.p_if_lose[tid]
-            back = ("No game next week" if pd.isna(win) or pd.isna(lose)
-                    else f"{win:.0%} if they win next, {lose:.0%} if they lose")
-        return Cell(label, str(labels.get(tid, tid)), detail=f"{t.p_playoffs[tid]:.0%} to make the playoffs",
-                    back=back)
-    line = [t.index[n_po - 1]] if len(t) >= n_po else []
-    out = [t.index[n_po]] if len(t) > n_po else []
-    open_ = [tid for tid in t[t.p_playoffs < 1].index if tid not in line]
-    cells = [cell("Playoff favorite", open_[0])] if open_ and open_[0] not in out else []
-    cells += [cell("Last team in", tid) for tid in line] + [cell("First team out", tid) for tid in out]
-    return cells
-
-
-def title_cells(d: pd.DataFrame) -> list[Cell]:
-    """League headline for Championship odds."""
-    if d.empty:
-        return []
-    fav, fin = d.loc[d.p_title.idxmax()], d.loc[d.p_final.idxmax()]
-    return [Cell("Title favorite", str(fav.team), detail=f"{fav.p_title:.0%} to win the title"),
-            Cell("Most likely in the title game", str(fin.team), detail=f"{fin.p_final:.0%}")]
-
-
 def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     sim, tb = r["sim"], r["sim"]["table"].copy()
     n_po = int(meta.get("playoff_teams") or 0)
     left = int(tb.games_left.max())
-    render_board(playoff_cells(tb, r["scenarios"], labels, n_po, left), "Playoff odds headline")
     st.subheader(f"Playoff odds ({n_po} of {len(tb)} teams make it)")
     st.caption(f"After week {sim['through_week']} · {left} regular-season week(s) left · "
                f"{sim['n_sims']:,} simulations"
@@ -198,7 +160,6 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
         return
     d = ch.reset_index().rename(columns={"index": "team_id"})
     d["team"] = d.team_id.map(labels)
-    render_board(title_cells(d), "Championship odds headline")
     st.subheader("Championship odds")
     st.caption(f"{N_SIMS:,} simulations of the winners bracket from its current state "
                f"(playoffs start in week {meta['playoff_week_start']}).")

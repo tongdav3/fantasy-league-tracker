@@ -9,7 +9,6 @@ from metrics import acquisitions as aq
 from metrics import draft as dr
 from metrics import team_scores as ts
 from metrics import values as vl
-from ui.board import Cell, render_board
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 METHOD = """
@@ -111,35 +110,8 @@ def verdict_scale():
 
 
 # ----------------------------------------------------------------------------
-def draft_overview_cells(g: pd.DataFrame, teams: pd.DataFrame, labels: dict) -> list[Cell]:
-    """League headline for Overview: teams is sorted best draft first (metrics.draft)."""
-    if g.empty or teams.empty:
-        return []
-    best = teams.iloc[0]
-    cells = [Cell("Best draft (points over par)", str(labels.get(best.name, best.name)), detail=f"{best.vop:+.0f} pts",
-                  back=f"{int(best.hits)} hits, {int(best.busts)} busts"),
-             Cell("League hit rate", f"{(g.verdict == 'Hit').mean():.0%}", tiles=True),
-             Cell("League bust rate", f"{(g.verdict == 'Bust').mean():.0%}", tiles=True)]
-    if g.steal_score.notna().any():
-        steal = g.loc[g.steal_score.idxmax()]
-        cells.append(Cell("Biggest steal", str(steal.player),
-                          detail=f"Round {steal['round']} · {steal.vop:.0f} points over par"))
-    return cells
-
-
-def draft_profile_cells(s: pd.Series, n_teams: int) -> list[Cell]:
-    """Team headline for Team profiles (team-focused)."""
-    started = s.get("started_for_drafter")
-    missing = started is None or pd.isna(started)
-    return [Cell("Draft rank", f"{int(s.vop_rank)} of {n_teams}"), Cell("+/- par", f"{s.vop:+.0f}", tiles=True),
-            Cell("Hits / busts", f"{int(s.hits)} / {int(s.busts)}"),
-            Cell("Started pts from draft", "—" if missing else f"{started:.0f}", tiles=not missing),
-            Cell("Points missed (hindsight)", f"{s.points_missed:.0f}", tiles=True)]
-
-
 def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     ts_ = r["teams"].copy()
-    render_board(draft_overview_cells(g, ts_, labels), "Draft headline")
 
     st.subheader("Every pick: season points vs. draft slot")
     pts = alt.Chart(g).mark_point(size=70, opacity=0.9, filled=True, stroke=P.surface, strokeWidth=1).encode(
@@ -196,7 +168,6 @@ def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     tid = inv[team]
     t = g[g.team_id == tid].sort_values("pick_no")
     s = r["teams"].loc[tid]
-    render_board(draft_profile_cells(s, len(r["teams"])), f"{team}: draft headline")
 
     st.subheader(f"Every pick: {md_escape(team)}")
     t = t.assign(**{

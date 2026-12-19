@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T20:05:31+00:00",
+  "generatedAt": "2026-12-19T20:46:04+00:00",
   "title": "Design System: Fantasy League Tracker",
   "extensions": {
     "colorMeta": {
@@ -677,10 +677,6 @@
         "displayName": "Board figure",
         "purpose": "An untiled figure in a board cell."
       },
-      "board-row-figure": {
-        "displayName": "Board row figure",
-        "purpose": "The name or number in a headline row."
-      },
       "title": {
         "displayName": "Title",
         "purpose": "Team names on Home's board."
@@ -708,11 +704,6 @@
     },
     "colorFormat": "Every themed token ships as a CSS light-dark(light, dark) pair from ui/theme.py; *-dark keys are the dark half.",
     "shadows": [
-      {
-        "name": "board-row-rule",
-        "value": "inset 0 1px 0 var(--seam)",
-        "purpose": "Rule between two headline rows on a board."
-      },
       {
         "name": "quiet-outline",
         "value": "inset 0 0 0 1px var(--line)",
@@ -780,9 +771,14 @@
     ],
     "breakpoints": [
       {
+        "name": "board-stack",
+        "value": "@container (max-width: 480px)",
+        "purpose": "Home's halves stack."
+      },
+      {
         "name": "board-narrow",
         "value": "@container (max-width: 760px)",
-        "purpose": "Halves stack; tiles 44px; row label and tail on their own lines."
+        "purpose": "Tiles 44px; Home's verdict rows restack."
       },
       {
         "name": "board-mid",
@@ -823,14 +819,6 @@
     }
   },
   "components": [
-    {
-      "name": "Headline Row Board",
-      "kind": "card",
-      "refersTo": "board-rows",
-      "description": "The focal board on every page but Home: one headline per row, label, figure, detail or flip cell.",
-      "html": "<div class=\"ds-wrap\"><section class=\"ds-board ds-rows\" aria-label=\"Luck headline\"><div class=\"ds-row\"><span class=\"ds-lbl\">Luckiest team</span><span class=\"ds-val\">ayuayu</span><span class=\"ds-tail\"><span class=\"ds-flap\" tabindex=\"0\"><span class=\"ds-card\"><span class=\"ds-face\">+2.67 wins vs. all-play</span><span class=\"ds-face ds-back\">10 wins, 7.3 expected</span></span></span></span></div><div class=\"ds-row\"><span class=\"ds-lbl\">Best all-play</span><span class=\"ds-val\">chenleon</span><span class=\"ds-tail\">76.2% all-play win%</span></div></section></div>",
-      "css": ".ds-wrap{color-scheme: light dark;font-family:Barlow,sans-serif;font-feature-settings:'tnum' 1;--page:light-dark(#0f8b8d,#2bb3b5)}.ds-board{background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;border-radius:10px;overflow:hidden;outline:1.5px solid var(--page);outline-offset:-1.5px}.ds-rows{padding:6px 0}.ds-row{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:14px 28px}.ds-row+.ds-row{box-shadow:inset 0 1px 0 light-dark(#0a1322,#020407)}.ds-lbl{font-size:13px;font-weight:500;color:light-dark(#8f9bb0,#7d899c)}.ds-val{font:600 26px/1.15 'Barlow Semi Condensed',Barlow,sans-serif}.ds-tail{justify-self:end;font-size:13px;color:light-dark(#8f9bb0,#7d899c)}.ds-flap{display:inline-block;perspective:500px;height:34px;min-width:170px;border-radius:5px;outline:none;text-align:left}.ds-card{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1)}.ds-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:5px;display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap;background:light-dark(#0e1a2e,#05080d);color:#f1f0ea;background-image:linear-gradient(light-dark(#0a1322,#020407),light-dark(#0a1322,#020407)),linear-gradient(light-dark(#0a1322,#020407),light-dark(#0a1322,#020407));background-size:5px 2px;background-position:left center,right center;background-repeat:no-repeat}.ds-back{transform:rotateX(180deg);background-color:#ffd45c;color:#1b1500}.ds-flap:hover .ds-card,.ds-flap:focus-visible .ds-card,.ds-flap:active .ds-card{transform:rotateX(-180deg)}.ds-flap:focus-visible{box-shadow:0 0 0 2px light-dark(#f3f3f0,#0d1118),0 0 0 4px var(--page)}"
-    },
     {
       "name": "Matchup Board (halves)",
       "kind": "card",
@@ -889,9 +877,9 @@
   ],
   "narrative": {
     "northStar": "The Departures Board",
-    "overview": "The site reads like a station departures board. Each page puts its one focal fact on a dark navy board: this week's score in split-flap tiles on Home, a short list of headline rows everywhere else. Everything around the board stays a quiet timetable: hairlines, small secondary labels and tabular figures on an off-white sheet in light, or blue-black night in dark. The board is the only loud object, so the eye lands there first, then follows the timetable down.\n\nPages are lines on a transit map. Each of the six pages owns one line colour, which appears only as a mark: the dot before its name in the navigation, the edge of its board, the indicator under its selected tab, the underline of its links. Signal yellow is the one remark colour: the result pill and the back face of a flip cell, the place where the board answers \"so what was the number?\". Motion is mechanical and small: tiles lift a few pixels in a staggered ripple, verdict cells flip on their hinge to show the number behind them, and both become a plain swap when the visitor asks for reduced motion.\n\nThe world refuses the category default for sports dashboards: white cards, KPI tiles, coloured chips, team-logo gamification and stadium gradients. It is also not the old Geist minimal look it replaced; hierarchy now comes from the one dark board against a pale sheet, not from type size alone.",
+    "overview": "The site reads like a station departures board. Home puts this week's matchup on a dark navy board in split-flap tiles; the league pages carry the same world through type, line colours, hairline tables and the navigation, with no board of their own (the owner removed them on 2026-12-19: they read as a banner). Everything around the board stays a quiet timetable: hairlines, small secondary labels and tabular figures on an off-white sheet in light, or blue-black night in dark. The board is the only loud object, so the eye lands there first, then follows the timetable down.\n\nPages are lines on a transit map. Each of the six pages owns one line colour, which appears only as a mark: the dot before its name in the navigation, the edge of Home's board, the indicator under its selected tab, the underline of its links. Signal yellow is the one remark colour: the result pill and the back face of a flip cell, the place where the board answers \"so what was the number?\". Motion is mechanical and small: tiles lift a few pixels in a staggered ripple, verdict cells flip on their hinge to show the number behind them, and both become a plain swap when the visitor asks for reduced motion.\n\nThe world refuses the category default for sports dashboards: white cards, KPI tiles, coloured chips, team-logo gamification and stadium gradients. It is also not the old Geist minimal look it replaced; hierarchy now comes from the one dark board against a pale sheet, not from type size alone.",
     "keyCharacteristics": [
-      "One dark board per page or tab, carrying that page's focal headline; the rest is hairline timetable.",
+      "One dark board, on Home only: the week's matchup; every other surface is hairline timetable.",
       "Split-flap number tiles with a seam across the middle, read by screen readers as the whole number.",
       "Flip cells: a verdict on the front, the number behind it on a signal-yellow back, flipped by hover, focus or tap.",
       "Six line colours, one per page, used only as marks, never as text or fills.",
@@ -916,7 +904,7 @@
       },
       {
         "name": "The One Board Rule",
-        "body": "A page shows one dark board, at the top of its focal tab, before any chart or table. A tab focused on one team shows that team's headline; a tab focused on the league shows the league's headline.",
+        "body": "The site has one dark board: Home's matchup. League pages get no headline board; their focal data stays in the charts and tables, set in the timetable grammar.",
         "section": "layout"
       },
       {
@@ -926,18 +914,18 @@
       },
       {
         "name": "The Seam Rule",
-        "body": "Board objects are split-flap hardware and show their seam: a 2px seam across every tile at mid-height, 5px hinge notches at both ends of every flip cell, a 2px seam between Home's halves, a 1px seam between board rows. Punctuation in a tiled number (the decimal point, a comma) is a narrow blank slot with no seam.",
+        "body": "Board objects are split-flap hardware and show their seam: a 2px seam across every tile at mid-height, 5px hinge notches at both ends of every flip cell, and a 2px seam between Home's halves. Punctuation in a tiled number (the decimal point, a comma) is a narrow blank slot with no seam.",
         "section": "shapes"
       }
     ],
     "dos": [
-      "**Do** give each page or tab exactly one board, at the top of its focal tab: a team's headline when the tab is about one team, the league's when it is about the league.",
+      "**Do** keep the dark board to Home's matchup; don't add headline boards or banners to the league pages.",
       "**Do** build boards, tiles and flip cells through `ui/board.py` and colour them from `ui/theme.py` tokens emitted as `light-dark()` pairs; never hard-code a hex in CSS.",
       "**Do** set board figures in Barlow Semi Condensed 600 with tabular figures, and give every tiled number an `aria-label` of the whole value.",
       "**Do** put the number behind a verdict on a flip cell's signal-yellow back, keep both faces in the DOM, and make the cell focusable.",
       "**Do** use a page's line colour only as a mark: nav dot, 1.5px board edge, 3px tab indicator, link underline, focus ring, 7% row tint.",
       "**Do** keep every motion under 0.5s on `cubic-bezier(.22,1,.36,1)` and give it a `prefers-reduced-motion` fallback that swaps instead of moving.",
-      "**Do** let the board's own width drive its layout with container queries (760px and 1000px)."
+      "**Do** let the board's own width drive its layout with container queries (480px, 760px and 1000px)."
     ],
     "donts": [
       "**Don't** use white cards, KPI tiles, coloured chips or stat badges: the category default this world refuses.",

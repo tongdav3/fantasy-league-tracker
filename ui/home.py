@@ -69,7 +69,7 @@ def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") 
     cells = [Cell(m.team, _pts(mine), sub=you, tiles=True, win=win_a, extra_html=pill),
              Cell(m.opp, _pts(theirs), sub=m.opp_record, tiles=True, win=win_b)]
     strip = f'<div class="wk"><span>{_e(status)}</span>{_win_chance(m)}</div>'
-    return strip + board_html(cells, "Scoreboard", halves=True)
+    return strip + board_html(cells, "Scoreboard")
 
 
 def _win_chance(m: Matchup) -> str:

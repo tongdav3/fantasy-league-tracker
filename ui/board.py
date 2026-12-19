@@ -1,12 +1,10 @@
-"""Departure board component (DESIGN.md): a dark board of headline cells, split-flap number tiles, and
-verdict cells that flip on hover, focus or tap to show the number behind them. Escaped HTML; no JavaScript."""
+"""Departure board component (DESIGN.md): Home's dark matchup board with split-flap number tiles, and verdict
+cells that flip on hover, focus or tap to show the number behind them. Escaped HTML; no JavaScript."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-
-import streamlit as st
 
 from ui.theme import css_vars
 
@@ -20,10 +18,9 @@ class Cell:
     detail: str = ""
     back: str = ""          # flip side: the number behind the detail; no flip when empty
     tiles: bool = False     # draw the value as split-flap tiles
-    win: bool | None = None # halves only: heavier for the winner
+    win: bool | None = None # the winner's tiles stay bright; the loser's dim
     sub: str = ""           # small line under the label (a record, "· you")
     extra_html: str = ""    # trusted, already-escaped markup appended to the cell
-    unit: str = ""          # set right beside the value (rows), e.g. "8" + "teams in"
 
 
 def tiles_html(value: str) -> str:
@@ -52,34 +49,15 @@ def _cell(c: Cell) -> str:
     return f'<div class="{cls}"><span class="lbl">{escape(c.label)}</span>{sub}{value}{tail}{c.extra_html}</div>'
 
 
-def _row(c: Cell) -> str:
-    value = tiles_html(c.value) if c.tiles else f'<span class="val">{escape(c.value)}</span>'
-    if c.unit:
-        value = f'<span class="fig">{value}<span class="unit">{escape(c.unit)}</span></span>'
-    if c.back:
-        tail = flap_html(c.detail or c.label, c.back)
-    else:
-        tail = escape(c.detail)
-    return f'<div class="row"><span class="lbl">{escape(c.label)}</span>{value}<span class="tail">{tail}</span></div>'
-
-
-def board_html(cells: list[Cell], aria_label: str, halves: bool = False) -> str:
+def board_html(cells: list[Cell], aria_label: str) -> str:
+    """Two mirrored halves around a fixed centre seam (Home's matchup)."""
     if not cells:
         return ""
-    if halves:
-        if len(cells) != 2:
-            raise ValueError("a halves board needs exactly two cells")
-        body = _cell(cells[0]) + '<div class="seamline"></div>' + _cell(cells[1])
-        return f'<section class="fl-board halves" aria-label="{escape(aria_label)}">{body}</section>'
-    body = "".join(_row(c) for c in cells)
-    return f'<section class="fl-board rows" aria-label="{escape(aria_label)}">{body}</section>'
+    if len(cells) != 2:
+        raise ValueError("the matchup board needs exactly two cells")
+    body = _cell(cells[0]) + '<div class="seamline"></div>' + _cell(cells[1])
+    return f'<section class="fl-board halves" aria-label="{escape(aria_label)}">{body}</section>'
 
 
 def board_style() -> str:
     return f"<style>{css_vars('.fl-bw')}{BOARD_CSS}</style>"
-
-
-def render_board(cells: list[Cell], aria_label: str, halves: bool = False) -> None:
-    html = board_html(cells, aria_label, halves)
-    if html:
-        st.html(f'{board_style()}<div class="fl-bw">{html}</div>')

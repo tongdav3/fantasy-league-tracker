@@ -220,3 +220,8 @@
 - Why: The earlier restyle barely changed the site. The owner wanted a bolder, more interactive pass that stays minimal and sleek, off-white in light and blue-black in dark, and not obviously football. Each page now has one dark board for its focal numbers (a team's headline on team-focused tabs, the league's on league tabs), a line colour per page (nav dot, current-page underline, tab bar), split-flap score tiles, and verdict cells that flip on hover, keyboard focus or tap to show the number behind them. Barlow replaces Geist, self-hosted. CSS and st.html only; no JavaScript.
 - Kept: every metric and its definition; copy-deck wording; the privacy model; Streamlit 1.68 pinned (the site CSS pins the data-testid names it targets in ui/site.py).
 - Rests on: .impeccable/surfaces/app-py.md (direction contract), docs/superpowers/plans/2026-12-19-departure-board-redesign.md, DESIGN.md.
+
+## 2026-12-19 · Headline boards removed from the league pages; Home keeps its board
+- Decided by: Owner
+- Why: The dark headline board at the top of Scores & luck, Lineups, Draft, Trades & moves and Odds & history read as a banner and the pages looked better without it. Home's matchup board stays. The league pages keep the rest of the departure board world (line colours, nav, tabs, type, captions). The headline numbers those boards showed (luckiest team, most efficient manager, best draft and so on) are not shown separately any more; the same facts remain in each tab's chart and table.
+- Rests on: owner's request after reviewing the screenshot tour, 2026-12-19; DESIGN.md "One Board Rule"; tests/test_app_smoke.py::test_league_pages_have_no_headline_board.

@@ -448,3 +448,13 @@ def test_inspector_shows_net_from_trades():
     at.run()
     assert "Net from trades" in [s.value for s in at.subheader]
     assert any("Net points" in list(df.value.columns) for df in at.dataframe)
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+@pytest.mark.parametrize("page", PAGES)
+def test_league_pages_have_no_headline_board(page):
+    """Owner, 2026-12-19: the dark headline board stays on Home only."""
+    at = AppTest.from_function(_render_page, args=(LEAGUES[0]["ref"].label, page), default_timeout=120)
+    at.run()
+    assert not at.exception
+    assert not any("fl-board" in h.proto.body for h in at.get("html"))

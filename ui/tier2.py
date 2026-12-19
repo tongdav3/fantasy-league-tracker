@@ -7,7 +7,6 @@ import streamlit as st
 
 from metrics import lineups as lu
 from metrics import team_scores as ts
-from ui.board import Cell, render_board
 from ui.common import P, chart, table, table_height, team_labels
 
 
@@ -103,35 +102,9 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
 
 # ----------------------------------------------------------------------------
-def efficiency_cells(s: pd.DataFrame) -> list[Cell]:
-    """League headline for Efficiency: s is sorted most efficient first (metrics.lineups)."""
-    if s.empty:
-        return []
-    best, worst = s.iloc[0], s.iloc[-1]
-    flips = s.sort_values("losses_optimal_would_win", ascending=False).iloc[0]
-    n = int(flips.losses_optimal_would_win)
-    cells = [Cell("Most efficient", str(best.team), detail=f"{best.efficiency:.1%} of optimal",
-                  back=f"{best.bench_left:.1f} pts left on the bench"),
-             Cell("Least efficient", str(worst.team), detail=f"{worst.efficiency:.1%} of optimal",
-                  back=f"{worst.bench_left:.1f} pts left on the bench")]
-    if n > 0:
-        cells.append(Cell("Most losses the bench would have won", str(flips.team),
-                          detail=f"{n} loss{'' if n == 1 else 'es'}"))
-    return cells
-
-
-def inspector_cells(e) -> list[Cell]:
-    """Team-week headline for the Lineup inspector (team-focused)."""
-    return [Cell("Actual", f"{e.actual:.2f}", tiles=True), Cell("Optimal", f"{e.optimal:.2f}", tiles=True),
-            Cell("Left on bench", f"{e.bench_left:.2f}", tiles=True),
-            Cell("Result", f"{e.result} vs {e.opp_points:.2f}",
-                 detail="Optimal would have won" if e.optimal_would_win else "")]
-
-
 def efficiency_tab(r: dict, labels: dict) -> None:
     s = r["summary"].copy()
     s.insert(0, "team", s.index.map(labels))
-    render_board(efficiency_cells(s), "Lineup efficiency headline")
 
     st.subheader("Season efficiency: actual ÷ optimal starting points")
     lo = max(0.0, float(s.efficiency.min()) - 0.03)
@@ -323,7 +296,6 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
         st.info("No game for this team-week.")
         return
     e = e.iloc[0]
-    render_board(inspector_cells(e), f"{team}, week {week}")
     act = tables["lineups"][(tables["lineups"].week == week) & (tables["lineups"].team_id == tid)]
     opt = r["opt"][(r["opt"].week == week) & (r["opt"].team_id == tid)]
     side = pd.DataFrame({"Slot": act.slot.values, "Started": act.player_id.map(name).values,

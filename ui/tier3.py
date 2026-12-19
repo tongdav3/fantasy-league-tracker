@@ -12,7 +12,6 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
-from ui.board import Cell, render_board
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 SOURCES_ORDER = ["draft", "trade", "waiver", "free_agent", "commissioner", "other"]
@@ -261,32 +260,11 @@ def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def trades_cells(sides: pd.DataFrame, labels: dict) -> list[Cell]:
-    """League headline for Trades: net points from trades per team, and the biggest single trade."""
-    if sides is None or len(sides) == 0:
-        return []
-    scored = sides[sides.note == ""]
-    if scored.empty:
-        return []
-    net = tr.net_by_team(sides)
-
-    def per(row) -> str:
-        n = int(row.trades)
-        return f"{row.net:+.1f} pts over {n} trade{'' if n == 1 else 's'}"
-    top, low = net.iloc[0], net.iloc[-1]
-    big = scored.loc[scored.margin.idxmax()]
-    return [Cell("Most net from trades", str(labels.get(top.team_id, top.team_id)), detail=per(top)),
-            Cell("Least net from trades", str(labels.get(low.team_id, low.team_id)), detail=per(low)),
-            Cell("Biggest single trade", str(labels.get(big.team_id, big.team_id)),
-                 detail=f"Week {int(big.week)} · won by {big.margin:.1f} pts")]
-
-
 def trades_tab(r: dict, labels: dict, name) -> None:
     sides = r["sides"]
     if sides is None or len(sides) == 0:
         st.info("No completed trades.")
         return
-    render_board(trades_cells(sides, labels), "Trades headline")
     st.subheader("Trade impact (hindsight)")
     st.caption("Points each side's players scored from the trade week to the end of the regular season, plus "
                "waiver-baseline fills for empty slots, and a waiver floor for players who scored below it. This is a "

@@ -5,13 +5,13 @@ from ui.board import BOARD_CSS, Cell, board_html, flap_html, tiles_html
 
 
 def test_values_and_labels_escaped():
-    out = board_html([Cell("<b>", "A&B", detail="x<y", back="'q'")], "Board")
+    out = board_html([Cell("<b>", "A&B", detail="x<y", back="'q'"), Cell("b", "2")], "Board")
     assert "&lt;b&gt;" in out and "A&amp;B" in out and "x&lt;y" in out and "&#x27;q&#x27;" in out
     assert "<b>" not in out
 
 
 def test_aria_label_escaped():
-    assert 'aria-label="A &amp; &lt;B&gt;"' in board_html([Cell("a", "1")], "A & <B>")
+    assert 'aria-label="A &amp; &lt;B&gt;"' in board_html([Cell("a", "1"), Cell("b", "2")], "A & <B>")
 
 
 def test_flap_is_focusable_and_keeps_both_faces():
@@ -24,11 +24,11 @@ def test_quiet_flap_is_marked():
 
 
 def test_cell_with_back_text_gets_a_flap():
-    assert 'class="flap' in board_html([Cell("Luck", "+1.4", back="9 wins, 7.6 expected")], "Board")
+    assert 'class="flap' in board_html([Cell("Luck", "+1.4", back="9 wins, 7.6 expected"), Cell("b", "2")], "Board")
 
 
 def test_no_flap_without_back_text():
-    assert "flap" not in board_html([Cell("Luck", "+1.4")], "Board")
+    assert "flap" not in board_html([Cell("Luck", "+1.4"), Cell("b", "2")], "Board")
 
 
 def test_tiles_are_read_as_one_number():
@@ -38,17 +38,17 @@ def test_tiles_are_read_as_one_number():
 
 
 def test_tiled_cell_uses_tiles():
-    assert 'class="tiles"' in board_html([Cell("Score", "98.1", tiles=True)], "Board")
+    assert 'class="tiles"' in board_html([Cell("Score", "98.1", tiles=True), Cell("b", "2")], "Board")
 
 
 def test_win_marks_the_cell():
-    out = board_html([Cell("a", "1", win=True), Cell("b", "2", win=False)], "B", halves=True)
+    out = board_html([Cell("a", "1", win=True), Cell("b", "2", win=False)], "B")
     assert 'class="cell win"' in out and 'class="cell lose"' in out
 
 
 def test_halves_needs_two_cells():
     with pytest.raises(ValueError):
-        board_html([Cell("a", "1")], "Board", halves=True)
+        board_html([Cell("a", "1")], "Board")
 
 
 def test_empty_board_is_empty():
@@ -68,7 +68,7 @@ def test_reduced_motion():
 
 
 def test_no_javascript():
-    out = (board_html([Cell("a", "1", back="b", tiles=True)], "B") + BOARD_CSS).lower()
+    out = (board_html([Cell("a", "1", back="b", tiles=True), Cell("b", "2")], "B") + BOARD_CSS).lower()
     assert "<script" not in out and "javascript:" not in out and " onclick" not in out and " onmouse" not in out
 
 
@@ -95,15 +95,10 @@ def test_tile_selectors_are_scoped():
     assert not re.search(r"(^|\n)\.(d|tiles)\b", BOARD_CSS)
 
 
-def test_rows_board_for_headlines():
-    out = board_html([Cell("Luckiest team", "ayuayu", detail="+2.67 wins vs. all-play")], "Luck")
-    assert 'class="fl-board rows"' in out and 'class="row"' in out
-
-
 def test_long_names_stay_escaped_everywhere():
     name = "The <Extremely> Long & Winding Team Name 🏈 That Keeps Going"
-    out = (board_html([Cell(name, name, detail=name, back=name, sub=name)], "B")
-           + board_html([Cell(name, "1.0", tiles=True), Cell(name, "2.0", tiles=True)], "B", halves=True))
+    out = (board_html([Cell(name, name, detail=name, back=name, sub=name), Cell(name, "1")], "B")
+           + board_html([Cell(name, "1.0", tiles=True), Cell(name, "2.0", tiles=True)], "B"))
     assert "<Extremely>" not in out and "&lt;Extremely&gt; Long &amp; Winding" in out
 
 
@@ -117,9 +112,3 @@ def test_halves_stay_side_by_side_on_a_laptop_beside_the_sidebar():
     restack = ".fl-bw .fl-board.halves { grid-template-columns: minmax(0, 1fr); }"
     blocks = re.findall(r"@container \(([^)]*)\)[^{]*\{((?:[^{}]|\{[^}]*\})*)\}", BOARD_CSS)
     assert [q for q, body in blocks if restack in body] == ["max-width: 480px"]
-
-
-def test_unit_sits_beside_its_tiles():
-    out = board_html([Cell("Playoff field set", "8", unit="teams in", tiles=True)], "B")
-    assert '<span class="fig">' in out and 'class="unit">teams in</span></span>' in out
-    assert '<span class="tail"></span>' in out
