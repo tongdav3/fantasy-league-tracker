@@ -6,11 +6,20 @@ Trade impact (locked spec, a HINDSIGHT result, not a measure of trade skill):
 - Each player's value = his total fantasy points (league scoring) over the
   window, whether or not he was started, dropped or traded again. Weeks with
   no game count as 0.
-- Uneven trades: the side receiving fewer players gets empty slot(s). Each
-  empty slot, each week of the window, is filled with the waiver replacement
-  baseline at the position of an "extra" player on the larger side. Which
-  players are the extras is not fixed by the spec; we take the larger side's
-  lowest-scoring players over the window (the throw-ins), ties by player id.
+- Uneven trades: the side receiving fewer players gets empty slot(s), each
+  filled every week of the window with the waiver replacement baseline at the
+  position of an "extra" player on the larger side.
+  Revision (2026-12-19, at the league owner's request):
+  * Which players are extras: positions are grouped. RB/WR/TE form one
+    interchangeable flex group; every other position (QB, K, DEF, IDP...) is its
+    own group. Comparing the two sides group by group, extras come only from
+    groups where the larger side has more players. QB+WR for QB -> the surplus
+    is in the flex group, so the fill is a WR (an even QB+WR vs QB+WR trade);
+    2 QB for 1 QB -> the fill is a QB. Within a surplus group the extras are the
+    larger side's lowest scorers over the window (ties by player id); if the
+    surplus groups hold more candidates than empty slots, the lowest scorers win.
+  * Fills count at ``fill_factor`` (default 0.5) x the baseline projection,
+    because projections ignore the injuries and byes a real fill-in suffers.
 - Side value = its players' window points + its baseline fills. Winner = the
   higher side; margin = the difference.
 - Draft picks and FAAB that moved in the trade are listed, not valued.
@@ -29,6 +38,33 @@ import pandas as pd
 
 from metrics.acquisitions import baseline_lookup
 
+FLEX_GROUP = {"RB", "WR", "TE"}  # interchangeable flex positions; every other position is its own group
+
+
+def position_group(position: str | None) -> str:
+    return "FLEX" if position in FLEX_GROUP else (position or "?")
+
+
+def pick_extras(larger: list[str], smaller: list[str], n_needed: int, pos: dict, wp: dict) -> list[str]:
+    """Players on the larger side whose positions the smaller side has no counterpart for.
+
+    Groups: RB/WR/TE together, every other position alone. Candidates are, per
+    group with a surplus s > 0, the s lowest window scorers of the larger side
+    in that group; the n_needed lowest scorers among the candidates are the extras.
+    """
+    def by_group(ids):
+        g: dict[str, list[str]] = {}
+        for p in ids:
+            g.setdefault(position_group(pos.get(p)), []).append(p)
+        return g
+    big, small = by_group(larger), by_group(smaller)
+    cands = []
+    for grp, ids in big.items():
+        surplus = len(ids) - len(small.get(grp, []))
+        if surplus > 0:
+            cands += sorted(ids, key=lambda p: (wp[p], p))[:surplus]
+    return sorted(cands, key=lambda p: (wp[p], p))[:n_needed]
+
 
 def completed_trades(transactions: pd.DataFrame, moves: pd.DataFrame) -> pd.DataFrame:
     t = transactions[(transactions.type == "trade") & (transactions.status == "complete")]
@@ -43,7 +79,7 @@ def trade_sides(trade_id: str, moves: pd.DataFrame) -> dict[int, list[str]]:
 
 def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.DataFrame, faab: pd.DataFrame,
                  player_points: pd.DataFrame, baseline: pd.DataFrame, players: pd.DataFrame,
-                 reg_weeks: list[int]) -> tuple[pd.DataFrame, pd.DataFrame]:
+                 reg_weeks: list[int], fill_factor: float = 0.5) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(one row per trade side, per-week detail rows for the trade inspector)."""
     pts = player_points.set_index(["week", "player_id"]).points
     base = baseline_lookup(baseline)
@@ -79,20 +115,20 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
         n_max = max(len(ps) for ps in received.values())
         for tm in teams:
             ps = received[tm]
-            fills = []
+            fills, extra = [], []
             if len(ps) < n_max:
-                # Extras come from the larger side(s): its lowest window scorers.
                 larger = max((o for o in teams if o != tm), key=lambda o: len(received[o]))
-                extra = sorted(received[larger], key=lambda p: (wp[p], p))[: n_max - len(ps)]
+                extra = pick_extras(received[larger], ps, n_max - len(ps), pos, wp)
                 fills = [pos.get(p) for p in extra]
             fill_pts = 0.0
             for k, fp in enumerate(fills):
                 for w in window:
-                    b = base.get((w, fp), 0.0)
+                    raw = base.get((w, fp), 0.0)
+                    b = fill_factor * raw
                     fill_pts += b
                     detail.append({"transaction_id": t.transaction_id, "team_id": tm, "week": w,
                                    "kind": "baseline", "player_id": None, "position": fp, "points": b,
-                                   "fill_for": extra[k]})
+                                   "baseline_raw": raw, "fill_for": extra[k]})
             p_pts = sum(wp[p] for p in ps)
             sides_out.append({"transaction_id": t.transaction_id, "week": int(t.week), "team_id": tm,
                               "players": ps, "n_players": len(ps), "window": f"{window[0]}–{window[-1]}",

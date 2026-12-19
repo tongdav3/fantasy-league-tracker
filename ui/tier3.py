@@ -48,9 +48,13 @@ for bids of $1 or more.
 - **Player value:** each player's total points over the window, started or not, even if later
   dropped or traded again. Weeks with no game count as 0.
 - **Uneven trades:** the side receiving fewer players gets the waiver baseline each week for
-  each missing player. It uses the position of the larger side's extra player(s). Your spec
-  doesn't say which players are the "extras"; we use the larger side's lowest scorers over
-  the window.
+  each missing player, at the position of an "extra" player on the larger side.
+  *Revised 2026-12-19:* RB, WR and TE count as one interchangeable flex group, and every other
+  position (QB, K, DEF) is its own group. Extras come only from groups where the larger side
+  has more players. QB + WR for QB fills a WR (an even QB + WR vs QB + WR trade). 2 QB for 1 QB
+  fills a QB. Within a group, the larger side's lowest scorers are the extras. **Fills count at
+  half their projection** (0.5×, `trade_fill_factor` in config.py), because projections ignore
+  the injuries and byes a real fill-in would suffer.
 - **Picks and FAAB** are listed but not valued. Trades that moved no players aren't scored.
 
 **Paper vs. reality.** Paper = FantasyCalc value of the players each side received.
@@ -83,7 +87,8 @@ def compute(league_key: str, _tables: dict, meta: dict, weeks: tuple[int, ...]) 
                                                                 t["players"], wk)
     out["pickups"] = aq.pickups(att, t["transaction_moves"], t["players"])
     sides, detail = tr.trade_impact(t["transactions"], t["transaction_moves"], t["transaction_picks"],
-                                    t["transaction_faab"], t["player_points"], base, t["players"], wk)
+                                    t["transaction_faab"], t["player_points"], base, t["players"], wk,
+                                    fill_factor=cfg.metrics.trade_fill_factor)
     out["detail"] = detail
     try:
         vals, label = fc.load_values(meta, cfg)
@@ -323,7 +328,8 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     tid = st.selectbox("Trade", list(opts), format_func=opts.get, key="trade_pick")
     d = det[det.transaction_id == tid].copy()
     d["Team"] = d.team_id.map(labels)
-    d["Line"] = [name(p) if k == "player" else f"Waiver baseline {pos} (empty slot for {name(f)})"
+    factor = config.Config().metrics.trade_fill_factor
+    d["Line"] = [name(p) if k == "player" else f"Waiver baseline {pos} × {factor:g} (empty slot for {name(f)})"
                  for k, p, pos, f in zip(d.kind, d.player_id, d.position, d.get("fill_for", [None] * len(d)))]
     s = sides[sides.transaction_id == tid]
     cols = st.columns(len(s))

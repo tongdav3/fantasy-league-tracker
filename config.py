@@ -55,6 +55,9 @@ class MetricParams:
     elo_start: float = 1500.0
     close_game_margin: float = 10.0
     waiver_baseline_top_n: int = 5
+    # Trade impact: share of the waiver-baseline projection credited to an empty-slot
+    # fill. Projections ignore the injuries and byes a real fill-in would suffer.
+    trade_fill_factor: float = 0.5
 
 
 @dataclass

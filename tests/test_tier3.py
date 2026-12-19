@@ -54,16 +54,32 @@ def test_trade_impact_locked_spec():
     s = sides.set_index(["transaction_id", "team_id"])
     # Team 2 received rb1 (15+10) + wr1 (4+0) = 29 over weeks 2-3.
     assert s.loc[("t1", 2), "value"] == 29.0 and s.loc[("t1", 2), "fills"] == []
-    # Team 1 received qb1 (20+25) plus one empty slot. The extra player on the larger
-    # side is its lowest window scorer, wr1 (4) -> WR baseline 6 + 5 = 11.
+    # Team 1 received qb1 (20+25) plus one empty slot. RB+WR for QB: the surplus is in the
+    # flex group, lowest scorer there is wr1 -> WR baseline (6 + 5) x 0.5 = 5.5.
     assert s.loc[("t1", 1), "player_points"] == 45.0 and s.loc[("t1", 1), "fills"] == ["WR"]
-    assert s.loc[("t1", 1), "baseline_points"] == 11.0 and s.loc[("t1", 1), "value"] == 56.0
-    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 27.0
-    assert s.loc[("t1", 2), "margin"] == -27.0
-    assert detail[(detail.transaction_id == "t1")].points.sum() == 56.0 + 29.0
+    assert s.loc[("t1", 1), "baseline_points"] == 5.5 and s.loc[("t1", 1), "value"] == 50.5
+    assert bool(s.loc[("t1", 1), "won"]) and s.loc[("t1", 1), "margin"] == 21.5
+    assert s.loc[("t1", 2), "margin"] == -21.5
+    assert detail[(detail.transaction_id == "t1")].points.sum() == 50.5 + 29.0
     # picks-only trade is listed, not scored
     assert not s.loc[("t2", 1), "won"] and "picks/FAAB only" in s.loc[("t2", 1), "note"]
     assert s.loc[("t2", 2), "picks_received"] == ["2027 R2"]
+    # full baseline when the factor is 1
+    s1 = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3], fill_factor=1.0)[0]
+    assert s1.set_index(["transaction_id", "team_id"]).loc[("t1", 1), "baseline_points"] == 11.0
+
+
+def test_extras_respect_special_positions():
+    pos = {"qbA": "QB", "qbB": "QB", "wr": "WR", "rb": "RB", "te": "TE", "k": "K"}
+    wp = {"qbA": 50.0, "qbB": 300.0, "wr": 80.0, "rb": 10.0, "te": 5.0, "k": 1.0}
+    # QB + WR for QB: the WR is extra even though the QB scored less.
+    assert tr.pick_extras(["qbA", "wr"], ["qbB"], 1, pos, wp) == ["wr"]
+    # 2 QB for 1 QB: a QB is extra (the lower-scoring one).
+    assert tr.pick_extras(["qbA", "qbB"], ["qbB"], 1, pos, wp) == ["qbA"]
+    # Flex positions are interchangeable: RB + WR for TE -> the lower flex scorer is extra.
+    assert tr.pick_extras(["rb", "wr"], ["te"], 1, pos, wp) == ["rb"]
+    # QB + K for WR: both QB and K have a surplus; the lowest scorer (K) is the extra.
+    assert tr.pick_extras(["qbA", "k"], ["wr"], 1, pos, wp) == ["k"]
 
 
 def test_paper_vs_reality_uses_value_source():
