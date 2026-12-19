@@ -290,3 +290,30 @@ def test_open_error_is_plain_language(monkeypatch):
     next(t for t in at.text_input if t.key == "open_main_l").input("davidtong")
     next(b for b in at.button if b.label == "Open league").click().run()
     assert any('We couldn\'t find a Sleeper user or league called "davidtong"' in e.value for e in at.error)
+
+
+@needs_sleeper
+def test_changed_setting_shows_note_and_reset():
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=180)
+    at.session_state["now_ms"] = NOW_MS
+    at.session_state["my_leagues"] = [SLEEPER.label]
+    at.session_state["selected"] = SLEEPER.label
+    at.session_state["url_loaded"] = True
+    at.session_state["teams"] = {SLEEPER.label: 3}
+    at.session_state["set_close_margin"] = 5.0
+    at.run()
+    assert any("Your settings: close games ≤ 5 pts" in c.value for c in at.caption)
+    next(b for b in at.button if b.label == "Reset settings").click().run()
+    assert not any("Your settings:" in c.value for c in at.caption)
+
+
+@needs_sleeper
+def test_forget_offers_undo():
+    at = _home(teams={SLEEPER.label: 3})
+    next(b for b in at.sidebar.button if b.label == "Forget this league on this device").click().run()
+    assert at.session_state["my_leagues"] == []
+    assert any("Removed Yards of Fun from this page." in m.value for m in at.sidebar.markdown)
+    next(b for b in at.sidebar.button if b.label == "Undo").click().run()
+    assert at.session_state["my_leagues"] == [SLEEPER.label]
+    l = at.query_params["l"]
+    assert SLEEPER.label in (l[0] if isinstance(l, list) else l)

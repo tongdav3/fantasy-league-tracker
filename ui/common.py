@@ -105,3 +105,21 @@ def table(df: pd.DataFrame, key: str, core: list[str], extra: list[str] | None =
     if max_height:
         h = min(h, max_height)
     st.dataframe(df[cols], hide_index=True, use_container_width=True, height=h, column_config=cfg)
+
+
+# ----------------------------------------------------------------------------
+# Sidebar settings
+# ----------------------------------------------------------------------------
+DEFAULT_SETTINGS = {"close_margin": 10.0, "elo_k": 20.0, "include_playoffs": False}
+
+
+def settings_note(params: dict) -> str | None:
+    """'Your settings: …' listing only the settings that differ from the defaults; None when none do."""
+    parts = []
+    if params.get("close_margin", 10.0) != DEFAULT_SETTINGS["close_margin"]:
+        parts.append(f"close games ≤ {params['close_margin']:g} pts")
+    if params.get("elo_k", 20.0) != DEFAULT_SETTINGS["elo_k"]:
+        parts.append(f"Elo sensitivity {params['elo_k']:g}")
+    if params.get("include_playoffs", False) != DEFAULT_SETTINGS["include_playoffs"]:
+        parts.append("playoffs included")
+    return "Your settings: " + ", ".join(parts) if parts else None

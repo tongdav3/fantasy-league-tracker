@@ -16,7 +16,7 @@ from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import load_league
+from ui.common import DEFAULT_SETTINGS, load_league, settings_note
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -107,7 +107,31 @@ def refresh_league(ref) -> None:
         failed()[ref.label] = PLATFORM_NAMES[ref.platform]
 
 
+SETTING_KEYS = {f"set_{k}": v for k, v in DEFAULT_SETTINGS.items()}
+
+
+def reset_settings() -> None:
+    for key, default in SETTING_KEYS.items():
+        ss[key] = default
+
+
+def show_settings_note(params: dict) -> None:
+    note = settings_note(params)
+    if note:
+        text, button = st.columns([4, 1], vertical_alignment="center")
+        text.caption(note)
+        button.button("Reset settings", type="tertiary", on_click=reset_settings)
+
+
+def display_name(label: str) -> str:
+    try:
+        return current_data(label)[0]["name"]
+    except Exception:  # noqa: BLE001 - not stored
+        return label
+
+
 def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
+    ss.pop("forgotten", None)
     with st.spinner("Pulling league data… about 20 seconds for Sleeper, a minute or more for ESPN the first time."):
         try:
             r = pull(lambda: deploy.run_ingest(spec, refresh=refresh), spec.platform)
@@ -233,9 +257,6 @@ with st.sidebar:
         shown = {label: league_label(label) for label in my_leagues()}   # computed once, in this session
         ss["selected"] = st.selectbox("Showing", my_leagues(), index=my_leagues().index(sel),
                                       format_func=shown.get, label_visibility="collapsed")
-        if st.button("Forget this league on this device", use_container_width=True):
-            forget_league(ss["selected"])
-            st.rerun()
     else:
         st.caption("No leagues open in this browser yet.")
     if my_leagues():
@@ -243,6 +264,20 @@ with st.sidebar:
         with st.expander("Open another league", expanded=bool(ss.get("choose_league"))):
             open_form("open_side")
             choose_league()
+        if st.button("Forget this league on this device", type="tertiary"):
+            label = ss["selected"]
+            ss["forgotten"] = {"label": label, "name": display_name(label), "team": my_teams().pop(label, None)}
+            forget_league(label)
+            st.rerun()
+    if ss.get("forgotten"):
+        st.markdown(f"Removed {ss['forgotten']['name']} from this page.")
+        if st.button("Undo"):
+            f = ss.pop("forgotten")
+            add_league(f["label"])
+            if f["team"] is not None:
+                my_teams()[f["label"]] = f["team"]
+            sync_url()
+            st.rerun()
     if site.owner_password:
         if ss.get("is_owner"):
             st.caption("Signed in as owner.")
@@ -262,13 +297,16 @@ with st.sidebar:
                             st.rerun()
                         else:
                             st.error("Wrong password.")
+    for key, default in SETTING_KEYS.items():
+        ss.setdefault(key, default)
     with st.expander("Settings"):
         params = {
-            "close_margin": st.number_input("Close-game margin (points)", 1.0, 50.0,
-                                            float(cfg.metrics.close_game_margin), 1.0),
-            "elo_k": st.number_input("Elo K", 1.0, 100.0, float(cfg.metrics.elo_k), 1.0),
+            "close_margin": st.number_input("Close game: decided by (points) or less", 1.0, 50.0, step=1.0,
+                                            key="set_close_margin"),
+            "elo_k": st.number_input("Elo sensitivity", 1.0, 100.0, step=1.0, key="set_elo_k",
+                                     help="How far one game moves a rating. Default 20."),
             "elo_start": float(cfg.metrics.elo_start),
-            "include_playoffs": st.checkbox("Include playoff weeks", value=False),
+            "include_playoffs": st.checkbox("Include playoff weeks", key="set_include_playoffs"),
         }
     st.caption("Dark mode: ⋮ (top right) → Settings → Theme.")
 
@@ -349,6 +387,7 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
     with head:
         st.title(f"Week {week} · playoffs" if m.phase == "playoff" else f"Week {week} matchup")
         st.caption(f"{meta['name']}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
+        show_settings_note(params)
     if label in ss.get("linked_teams", set()):
         line, change = st.columns([4, 1], vertical_alignment="center")
         line.caption(f"Showing {m.team}'s matchup. Not your team?")
@@ -357,8 +396,8 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
             ss["linked_teams"].discard(label)
             sync_url()
             st.rerun()
-    params = {k: st.query_params[k] for k in st.query_params}
-    render_matchup(m, page_query(params, label), first_game_day(tables.get("nfl_schedule"), week))
+    url = {k: st.query_params[k] for k in st.query_params}
+    render_matchup(m, page_query(url, label), first_game_day(tables.get("nfl_schedule"), week))
     with st.expander("Privacy and your saved link"):
         privacy()
 
@@ -400,6 +439,7 @@ def league_page(module):
                    f"lineup {' / '.join(meta['starter_slots'])} · data pulled {meta['ingested_at'].replace('T', ' ')}")
         for w in meta.get("warnings", []):
             st.warning(w)
+        show_settings_note(params)
         module.render(meta, tables, params)
     return run
 
