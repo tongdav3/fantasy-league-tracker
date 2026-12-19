@@ -1,1 +1,90 @@
-# fantasy-league-tracker
+# Fantasy League Tracker (Sleeper + ESPN)
+
+Personal, read-only analytics for one fantasy football league-season at a time.
+Works for any Sleeper or ESPN league.
+
+```bash
+pip install -r requirements.txt
+python ingest.py --platform sleeper --league <league_id | username> --season 2026
+python ingest.py --platform espn    --league <league_id>            --season 2026
+pytest -q
+```
+
+Sleeper accepts a username if that user has exactly one league that season (otherwise it
+lists them). ESPN needs the numeric `leagueId` from the league URL.
+
+**Private ESPN leagues** need two browser cookies, `espn_s2` and `SWID`. Put them in the
+`ESPN_S2` / `ESPN_SWID` environment variables, or in `.secrets/espn.json`
+(`{"espn_s2": "...", "SWID": "{...}"}`; the folder is gitignored). They are sent with
+requests only and never cached, logged or stored. Public leagues need nothing.
+
+## Architecture
+
+```
+config.py               paths, rate limits, cache lifetimes, metric parameters
+core/http.py            rate-limited HTTP + disk cache (platform-agnostic)
+core/schema.py          the canonical data model + validation + week-finality rule
+core/positions.py       canonical positions, lineup slots, slot eligibility
+core/store.py           read/write canonical tables per league-season
+platforms/base.py       adapter interface
+platforms/sleeper/      Sleeper client (+ undocumented stats/projections) and adapter
+platforms/espn/         ESPN client and adapter
+ingest.py               CLI: adapter -> canonical tables -> store
+metrics/                (next steps) pure functions over canonical tables only
+```
+
+Every adapter produces the same canonical tables (`core/schema.py`), and they are
+validated before they are saved. Metrics and the UI read only these tables, so each
+metric works for both platforms. Platform-only tables are prefixed (`sleeper_*`).
+
+| Canonical table | Contents |
+|---|---|
+| teams | team_id, manager_ids/names, team_name, platform standings |
+| matchups | week, matchup_period, team_id, matchup_id, points, is_final, phase |
+| lineups | week, team_id, slot_index, slot, player_id, points (starters, league slot order) |
+| roster_players | every rostered player per week, with slot (incl. BN/IR) |
+| transactions / transaction_moves | trades, waivers, free agents (add/drop per player) |
+| transaction_picks / transaction_faab | picks and FAAB that moved in trades |
+| draft_picks | round, pick_no, draft_slot, team_id, player_id |
+| players | canonical position, eligible positions, NFL team, sleeper_id / espn_id |
+| player_points / player_projections | league-scored actual/projected points for every available player |
+
+**Where player points come from:**
+- **Sleeper:** only gives league-scored points for rostered players. The scoring engine
+  (step 2) computes everyone's points from raw stats and `scoring_settings`, and checks
+  them against Sleeper's own numbers.
+- **ESPN:** returns league-scored points (`appliedTotal`) for every player, so its numbers
+  are used directly. ESPN's numbers are checked instead: each team's starters must add up
+  to its ESPN score.
+
+## Data layout and caching
+- `data/raw/<platform>/...`: raw responses (the disk cache). ESPN responses are trimmed
+  before saving (rankings and outlook text removed).
+- `data/raw/_final_manifest.json`: responses fetched after they became final.
+- `data/leagues/<platform>/<league_id>/<season>/`: `meta.json` + `tables/*.parquet`.
+
+| Data | Re-fetched |
+|---|---|
+| Week N matchups, rosters, transactions, stats, projections | every 15 min until final; once more when final; then never |
+| League settings, teams, rosters, drafts, brackets | every 6 h |
+| Player lists (`/players/nfl`, ESPN players) | at most daily |
+| NFL / ESPN state | hourly |
+
+A week is **final** once the NFL is at least 2 weeks past it (1 week of grace for stat
+corrections), or the league season is over. `--refresh` ignores TTLs for non-final data.
+Rate limits: Sleeper 240/min (their cap is 1000), ESPN 60/min.
+
+## Platform caveats
+- **ESPN's whole API is undocumented.** It is isolated in `platforms/espn/client.py`.
+- **ESPN trades:** the transaction feed can leave out the players in trades the viewer
+  isn't part of. Executed trades with no players listed produce a warning.
+- **ESPN multi-week matchups:** a playoff matchup can span two weeks. Tables are
+  per week, and `matchup_period` keeps ESPN's grouping.
+- **ESPN unusual slots:** DT/DE/CB/S slots are treated as DL/DB. Head coach, team QB
+  and rookie slots are not supported and produce a warning.
+- **ESPN free agents:** points for non-rostered players cover the top 500 players by
+  % owned each week (`ESPN_PLAYER_POOL_SIZE`). That covers every rostered player plus
+  the best free agents.
+- **ESPN old seasons:** seasons before 2018 use a different endpoint and are not supported.
+- **Sleeper:** weekly stats/projections are undocumented. They are isolated in
+  `UndocumentedSleeper`; if they fail, features that need them are skipped.
