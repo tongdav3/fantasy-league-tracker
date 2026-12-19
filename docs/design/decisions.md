@@ -91,3 +91,14 @@
 - Decided by: Owner
 - Why: The matchup structure is right. Visual polish (it "could be jazzed up") is deferred to the visual-direction step (frontend-design with dataviz), after wording, edge cases and accessibility.
 - Rests on: docs/design/wireframes-weekly-summary.html.
+
+## 2026-12-19 · Consistency "boom" and "bust" become top- and bottom-quarter weeks
+- Decided by: Intent (default)
+- Why: "Bust" is the draft verdict for a pick; the same word for a weekly score in Consistency gives one term two meanings on one site.
+- Rejected: Keeping Boom/Bust with a tooltip, because the clash is in the label itself.
+- Rests on: docs/design/copy-fantasy-league-tracker.md, Terminology.
+
+## 2026-12-19 · Analyst terms kept: all-play, par, points above replacement, PF/PA, ADP, Elo
+- Decided by: Owner (grill-me Q6), extended by Intent to the fantasy-standard abbreviations
+- Why: The owner judged all-play, par and points above replacement self-explanatory. PF, PA and ADP are standard on Sleeper and ESPN, so they keep their names with column help. SD, CV, VOR and "Proj." are spelled out.
+- Rests on: docs/design/copy-fantasy-league-tracker.md.
