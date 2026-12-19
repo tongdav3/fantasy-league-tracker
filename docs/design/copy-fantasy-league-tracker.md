@@ -139,6 +139,31 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Title | Loading ⟨league⟩ (⟨i⟩ of ⟨n⟩) |
 | Body | The server was asleep, so it's pulling your leagues again. This takes about 20 seconds for Sleeper and a minute for ESPN. † |
 
+### Home and sidebar: states from the state inventory
+
+| Trigger | Copy |
+|---|---|
+| Stats not final | Final, stats may still change |
+| Player yet to play | Yet to play |
+| Player on NFL bye | Bye |
+| Playoff week heading | Week ⟨n⟩ · playoffs |
+| Consolation heading | Week ⟨n⟩ · consolation |
+| Luck verdict, playoff week | Regular season only |
+| Luck line, playoff week | Luck is judged on regular-season weeks, as on Scores & luck. |
+| Playoff bye | Bye: through to week ⟨n+1⟩ |
+| Eliminated | ⟨Team⟩'s season is over: no game in week ⟨n⟩. |
+| Before week 1 | Your matchup appears here once week 1 starts. |
+| Before week 1, draft done | Your draft is in: see it on Draft. |
+| Shared link's team | Showing ⟨team⟩'s matchup. Not your team? · Change team |
+| Stale team in link | The team in this link isn't in ⟨league⟩ ⟨season⟩. |
+| League failed to reload (sidebar) | Couldn't reload |
+| League failed to reload (page) | Couldn't reload ⟨league⟩: ⟨Platform⟩ didn't respond. It's still saved in this page's address. · Try again |
+| Pull after 30 s | Taking longer than usual. ESPN can take up to two minutes the first time. |
+| Pull after 120 s | ⟨Platform⟩ hasn't answered after two minutes. · Try again |
+| Settings changed | Your settings: ⟨changed settings⟩ · Reset settings |
+| League forgotten | Removed ⟨league⟩ from this page. · Undo |
+| Several Sleeper leagues | ⟨user⟩ is in ⟨n⟩ Sleeper leagues in ⟨season⟩. Which one? |
+
 ### Errors when opening a league
 
 | Trigger | Copy |
@@ -150,7 +175,6 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | ESPN league is private (public site) | ESPN league ⟨ID⟩ is private. This site can open public ESPN leagues only. A league manager can make it public in ESPN's league settings. |
 | ESPN text instead of number | ESPN league IDs are numbers: copy the number after leagueId= in your league's web address. |
 | ESPN season before 2018 | ESPN seasons before 2018 can't be opened here. Pick 2018 or later. |
-| Bookmarked league can't reload | Couldn't reload ⟨league⟩, so it was removed from this page. Open it again from the form. |
 | Platform not responding | ⟨Platform⟩ didn't respond. Your leagues are still saved in this page's address; try again in a minute. |
 
 ### Plain-language fixes on the other pages

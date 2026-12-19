@@ -108,3 +108,13 @@
 - Why: A loss is an Unlucky loss when your score beat at least half the other teams that week (all-play share ≥ 0.5); a win is a Lucky win when it beat fewer than half. Same basis as the all-play luck already shown.
 - Rejected: A higher bar such as the top third, which would label fewer losses unlucky.
 - Rests on: docs/design/copy-fantasy-league-tracker.md, Home luck verdicts.
+
+## 2026-12-19 · A league that fails to reload stays in the URL
+- Decided by: Intent (default)
+- Why: Today a transient platform error drops the league from the URL, which is the visitor's only record of it (privacy model). The league now stays, marked "Couldn't reload", with Try again.
+- Rests on: docs/design/states-fantasy-league-tracker.md; app.py restore_session.
+
+## 2026-12-19 · Home's luck verdict covers regular-season weeks only
+- Decided by: Intent (default)
+- Why: Scores & luck excludes playoff weeks by default; Home follows the same window so the two never disagree.
+- Rests on: docs/design/states-fantasy-league-tracker.md.
