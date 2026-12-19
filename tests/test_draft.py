@@ -29,9 +29,11 @@ def test_drafted_as_finished_as_and_par(g):
     # RB finish order: rbFA 300, rbB 200, rbC 150, rbA 100, rbD 10
     assert (g.loc["rbA", "drafted_as"], g.loc["rbA", "finished_as"]) == (1, 4)
     assert g.loc["rbA", "par"] == 300.0                                       # par = the RB1 finisher
-    # +/- par counts only above replacement (owner, 2026-12-19). RB replacement = 150 (3rd RB finisher):
-    # rbA max(100-150, 0) - max(300-150, 0) = -150.
-    assert g.loc["rbA", "vop"] == -150.0
+    # Misses are measured from the finisher at 1.5x the drafted-as rank (owner, 2026-12-19): RB1 -> RB2 = 200.
+    assert g.loc["rbA", "miss_par"] == 200.0
+    # +/- par counts only above 0.75 x replacement. RB replacement = 150 (3rd RB finisher) -> cutoff 112.5:
+    # rbA max(100-112.5, 0) - max(200-112.5, 0) = -87.5.
+    assert g.loc["rbA", "vop"] == -87.5
     assert (g.loc["rbB", "drafted_as"], g.loc["rbB", "finished_as"], g.loc["rbB", "par"]) == (2, 2, 200.0)
     # WR finish order: wrA 120, wrFA 90, wrB 30
     assert (g.loc["wrA", "drafted_as"], g.loc["wrA", "finished_as"]) == (1, 1)
@@ -102,9 +104,9 @@ def test_no_adp_branch_unchanged():
 
 def test_round_weights(g):
     # Owner, 2026-12-19: half as aggressive -> weight = 0.5 + 0.5 x the round weight.
-    # 2 rounds. rbA: round 1, vop -150 -> bust weight 1 -> -150.
-    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-150.0, 0.0)
-    # wrB: 30 pts, par 90, WR replacement 90: both at or below replacement -> vop 0 -> no bust score.
+    # 2 rounds. rbA: round 1, vop -87.5 -> bust weight 1 -> -87.5.
+    assert (g.loc["rbA", "bust_score"], g.loc["rbA", "steal_score"]) == (-87.5, 0.0)
+    # wrB: WR2 -> WR3, 30 pts; miss bar = WR3 (30): both below the 67.5 cutoff -> vop 0 -> no bust score.
     assert g.loc["wrB", "bust_score"] == 0.0
     rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
     assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [75.0, 100.0]
@@ -131,8 +133,20 @@ def test_team_summary_uses_weighted_best_and_worst():
     assert t.loc[1, "best_pick"] == "late_boom"
 
 
-def test_par_below_replacement_counts_as_zero():
-    # Both waiver-level (below a 96.4 replacement): a WR70 -> WR188 slide is 0, a WR20 -> WR30 slide is not.
-    assert dr.above_replacement_diff(points=4.2, par=74.9, repl=96.4) == 0.0
-    assert dr.above_replacement_diff(points=137.1, par=164.2, repl=96.4) == pytest.approx(-27.1)
-    assert dr.above_replacement_diff(points=120.0, par=50.0, repl=96.4) == pytest.approx(23.6)
+def test_par_below_the_cutoff_counts_as_zero():
+    # Cutoff = 0.75 x a 96.4 replacement = 72.3. A waiver-level slide (WR70 -> WR188) is 0.
+    assert dr.par_diff(points=4.2, par=60.0, miss_par=55.0, repl=96.4) == 0.0
+    # A WR20 -> WR30 slide still loses the gap to the miss bar (the WR30 finisher here).
+    assert dr.par_diff(points=137.1, par=164.2, miss_par=150.0, repl=96.4) == pytest.approx(-12.9)
+    # Gains count from par itself; only the part above the cutoff counts.
+    assert dr.par_diff(points=120.0, par=50.0, miss_par=40.0, repl=96.4) == pytest.approx(120.0 - 72.3)
+
+
+def test_misses_get_a_grace_zone_that_scales_with_rank():
+    assert dr.miss_rank(1) == 2 and dr.miss_rank(2) == 3 and dr.miss_rank(4) == 6 and dr.miss_rank(20) == 30
+    # Amon-Ra: WR1 (par 337) -> WR3, 257 pts; misses count from the WR2 finisher (294): -37.
+    assert dr.par_diff(points=257.0, par=337.0, miss_par=294.0, repl=96.4) == pytest.approx(-37.0)
+    # Between the miss bar and par: on par, 0.
+    assert dr.par_diff(points=300.0, par=337.0, miss_par=294.0, repl=96.4) == 0.0
+    # Better than par: the full gain.
+    assert dr.par_diff(points=350.0, par=337.0, miss_par=294.0, repl=96.4) == pytest.approx(13.0)

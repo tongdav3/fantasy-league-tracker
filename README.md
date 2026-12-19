@@ -42,7 +42,7 @@ metrics/odds.py         Tier 4: playoff / championship odds (Monte Carlo), clinc
 metrics/history.py      Tier 4: multi-season records, finishes, head-to-head by manager
 core/nfl_schedule.py    NFL kickoff times (trade windows)
 fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
-metrics/draft.py        Draft grading: drafted-as vs finished-as, par, hit/bust, alternatives within half a round of ADP
+metrics/draft.py        Draft grading: drafted-as vs finished-as, par (misses from 1.5x the rank), hit/bust, alternatives
                         that the league took within a round, steals/busts weighted by round
 metrics/matchup.py      Home: one team's week (status, scores, luck and lineup verdicts, lineups, bench marks)
 ui/                     Streamlit pages (home, tier1-4, draft), theme-aware palette, compact tables, site settings

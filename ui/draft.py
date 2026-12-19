@@ -20,11 +20,12 @@ the player was on.
 
 **Par and +/- par.** Par is what the player who *finished* at the drafted-as rank scored (the
 RB7 finisher's points, for the 7th RB taken): what that pick would have returned in a perfect
-hindsight draft. +/- par is measured **above replacement**: (points − replacement) − (par −
-replacement), each floored at 0. Points below the replacement level (the first non-starter at the
-position) all count as waiver-level, so a pick drafted as WR70 who finishes WR188 scores 0, while a
-WR20 who finishes WR30 loses the real gap. Because no draft is perfect, most picks land below
-par. The comparison is within a position, so late QBs don't look like steals just because QBs
+hindsight draft. Beating par counts in full. A miss gets a grace zone that grows with the pick: it
+is measured from the finisher at 1.5 × the drafted-as rank (WR1 → WR2, WR4 → WR6, WR20 → WR30),
+and a finish between that and par counts as on par (0). The gaps between the very top finishers are
+steep and unpredictable, so a WR1 who finishes WR3 isn't marked as a big miss. Only points above
+three quarters of the replacement level (the first non-starter at the position) count, so a pick
+drafted as WR70 who finishes WR188 scores 0, while a WR20 who finishes WR40 loses the real gap. The comparison is within a position, so late QBs don't look like steals just because QBs
 score the most.
 
 **Verdict.**

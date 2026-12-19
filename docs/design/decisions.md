@@ -199,3 +199,8 @@
 - Decided by: Owner
 - Why: Below the replacement level (the first non-starter at the position) every finish is waiver-level, so +/- par = max(points − replacement, 0) − max(par − replacement, 0). A drafted-WR70 who finished WR188 now shows 0 instead of −70.7, while a WR20 who finished WR30 keeps its −27.1. Hit/Fair/Bust labels (rank-based) are unchanged. The Trade inspector adds a per-team "Net from trades" table: trades, won, lost and net points (the sum of each trade's margin).
 - Rests on: owner's question and answer, 2026-12-19.
+
+## 2026-12-19 · Draft +/- par: grace zone for misses that scales with rank; cutoff at 0.75 × replacement
+- Decided by: Owner
+- Why: Measuring every miss from the exact par rank priced the gaps between the very top finishers too highly: Amon-Ra (WR1 → WR3) was −80 and 10th on the busts list, Chase (WR2 → WR4) a team's worst pick. A miss is now measured from the finisher at 1.5 × the drafted-as rank, rounded up (WR1 → WR2, WR4 → WR6); a finish between that and par is 0; gains still count from par. Points count above 0.75 × replacement instead of the full replacement level. On the owner's league: Amon-Ra −37 (19th), Chase −8, Jefferson −35 (21st), none a team's worst pick; Achane, Lamar Jackson and A.J. Brown stay the top three busts. Smoothing the par curve was tried and made the top gaps worse. Hit/Fair/Bust labels unchanged.
+- Rests on: owner's feedback and answer, 2026-12-19; tests/test_draft.py.

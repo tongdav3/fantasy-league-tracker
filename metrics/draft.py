@@ -6,8 +6,10 @@ Definitions (shown in the UI):
   the 7th running back taken). Finished-as: the player's rank at his position
   by season points among all players with points.
 - Par: the season points of the player who *finished* at the drafted-as rank
-  (e.g. the RB7 finisher's points for the 7th RB taken). Value over par (VOP) =
-  points - par. Comparing within a position removes the bias of raw points,
+  (e.g. the RB7 finisher's points for the 7th RB taken). Value over par (VOP),
+  shown as +/- par: gains count from par; misses count from the finisher at
+  1.5x the drafted-as rank (miss_par), a grace zone that grows with the rank;
+  only points above 0.75 x replacement count (see par_diff). Comparing within a position removes the bias of raw points,
   where late QBs look like steals because QBs score the most.
 - Verdict:
     Hit  = finished at or better than drafted-as (returned his draft cost).
@@ -29,10 +31,16 @@ Definitions (shown in the UI):
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
 VERDICTS = ["Hit", "Fair", "Bust"]
+# Owner, 2026-12-19: +/- par counts only points above 0.75 x the replacement level, and a miss is
+# measured from the finisher at 1.5x the drafted-as rank (a grace zone that grows with the rank).
+REPLACEMENT_CUTOFF = 0.75
+MISS_GRACE = 1.5
 
 
 def season_points(player_points: pd.DataFrame, weeks: list[int]) -> pd.Series:
@@ -62,10 +70,11 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
     by_pos = {p: g.sort_values("points", ascending=False).points.tolist() for p, g in fin.groupby("position")}
     d["par"] = [by_pos.get(p, [])[k - 1] if k - 1 < len(by_pos.get(p, [])) else 0.0
                 for p, k in zip(d.position, d.drafted_as)]
+    d["miss_par"] = [by_pos.get(p, [])[miss_rank(k) - 1] if miss_rank(k) - 1 < len(by_pos.get(p, [])) else 0.0
+                     for p, k in zip(d.position, d.drafted_as)]
     repl = replacement_points(fin, starters_per_pos, num_teams)
-    r_ = d.position.map(repl).fillna(0.0)
-    # +/- par above replacement only (owner, 2026-12-19): points below the waiver level are all worth ~nothing
-    d["vop"] = (d.points - r_).clip(lower=0) - (d.par - r_).clip(lower=0)
+    d["vop"] = [par_diff(pt, pr, mp, repl.get(pos, 0.0))
+                for pt, pr, mp, pos in zip(d.points, d.par, d.miss_par, d.position)]
     worst = len(fin) + 1
     fa = d.finished_as.fillna(worst)
     starter_range = d.position.map(lambda p: starters_per_pos.get(p, num_teams))
@@ -79,9 +88,19 @@ def grade_picks(draft_picks: pd.DataFrame, points: pd.Series, players: pd.DataFr
     return add_alternatives(d, points, players, adp, num_teams, repl)
 
 
-def above_replacement_diff(points: float, par: float, repl: float) -> float:
-    """+/- par measured above replacement: max(points - repl, 0) - max(par - repl, 0)."""
-    return max(points - repl, 0.0) - max(par - repl, 0.0)
+def miss_rank(drafted_as: int) -> int:
+    """The finish rank a miss is measured from: 1.5x the drafted-as rank, rounded up (WR1 -> WR2, WR4 -> WR6)."""
+    return int(math.ceil(MISS_GRACE * int(drafted_as)))
+
+
+def par_diff(points: float, par: float, miss_par: float, repl: float) -> float:
+    """+/- par above the cutoff (0.75 x replacement). Gains count from par; misses count from miss_par
+    (the finisher at miss_rank); anything between the two is on par (0)."""
+    c = REPLACEMENT_CUTOFF * repl
+    above = max(points - c, 0.0)
+    gain = above - max(par - c, 0.0)
+    miss = above - max(miss_par - c, 0.0)
+    return gain if gain > 0 else min(miss, 0.0)
 
 
 def capital_scores(d: pd.DataFrame, rounds: int) -> pd.DataFrame:
