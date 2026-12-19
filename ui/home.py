@@ -42,7 +42,7 @@ def _proj_total(m: Matchup, side: int) -> float | None:
 
 
 def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") -> str:
-    you = f"{m.team_record}, you"
+    you = f"{m.team_record} · you"
     if m.kind != "game":
         msg = {
             "bye": f"{m.team} has no game in week {m.week}. Pick another week to see a matchup.",
@@ -57,7 +57,7 @@ def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") 
                 f'<p class="msg">{_e(msg)}</p>{draft}</div></section>')
     if m.status == "not_started":
         mine, theirs = _proj_total(m, 0), _proj_total(m, 1)
-        status = "Not started" + (f" · first game {first_game}" if first_game else "") + " · projected"
+        status = "Not started" + (f" · first game {first_game}" if first_game else "")
         win_a = win_b = None
     else:
         mine, theirs = m.score, m.opp_score
@@ -98,9 +98,10 @@ def verdicts_html(m: Matchup, query: str = "") -> str:
                     f'<i aria-hidden="true"></i>More in {_e(label)}<span aria-hidden="true">→</span></a></div>')
     if not rows:
         return ""
+    flips = any(v is not None and v.back for v in (m.luck, m.lineup))
+    hint = '<span class="hint">Hover or tap a verdict for the number behind it</span>' if flips else ""
     return (f'<section class="verdicts" aria-label="This week\'s verdicts"><h3 class="sec vhead">'
-            f'<span>This week\'s verdicts</span><span class="hint">Hover or tap a verdict for the number behind it'
-            f'</span></h3>{"".join(rows)}</section>')
+            f'<span>This week\'s verdicts</span>{hint}</h3>{"".join(rows)}</section>')
 
 
 def _shown(p: PlayerLine | None, status: str) -> float | None:

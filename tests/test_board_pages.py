@@ -51,6 +51,11 @@ def test_efficiency_one_loss_is_singular():
     assert efficiency_cells(_eff().assign(losses_optimal_would_win=[1, 0]))[2].detail == "1 loss"
 
 
+def test_efficiency_omits_the_bench_cell_when_nobody_lost_that_way():
+    c = efficiency_cells(_eff().assign(losses_optimal_would_win=[0, 0]))
+    assert [x.label for x in c] == ["Most efficient", "Least efficient"]
+
+
 def test_inspector_cells():
     e = pd.Series({"actual": 101.234, "optimal": 120.0, "bench_left": 18.766, "result": "L",
                    "opp_points": 110.5, "optimal_would_win": True})
@@ -101,7 +106,7 @@ def test_trades_cells():
     assert [x.label for x in c] == ["Most net from trades", "Least net from trades", "Biggest single trade"]
     assert [x.value for x in c] == ["Alpha", "Bravo", "Alpha"]
     assert c[0].detail == "+35.2 pts over 2 trades" and c[1].detail == "-40.2 pts over 1 trade"
-    assert c[2].detail == "Week 3 · margin 40.2"
+    assert c[2].detail == "Week 3 · won by 40.2 pts"
 
 
 def test_trades_cells_empty_when_nothing_scored():
@@ -119,15 +124,29 @@ def _scen():
 
 def test_playoff_cells_with_games_left():
     c = playoff_cells(_odds([1.0, 0.71, 0.42, 0.05]), _scen(), LABELS, n_po=2, left=2)
-    assert [x.label for x in c] == ["Playoff favourite", "Last team in", "First team out"]
-    assert [x.value for x in c] == ["Bravo", "Bravo", "Charlie"]
-    assert c[1].detail == "71% to make the playoffs" and c[1].back == "90% if they win next, 50% if they lose"
-    assert c[2].back == "60% if they win next, 20% if they lose"
+    assert [x.label for x in c] == ["Last team in", "First team out"]
+    assert [x.value for x in c] == ["Bravo", "Charlie"]
+    assert c[0].detail == "71% to make the playoffs" and c[0].back == "90% if they win next, 50% if they lose"
+    assert c[1].back == "60% if they win next, 20% if they lose"
+
+
+def test_playoff_favorite_shown_when_not_the_bubble_team():
+    c = playoff_cells(_odds([0.97, 0.71, 0.42, 0.05]), _scen(), LABELS, n_po=2, left=2)
+    assert [(x.label, x.value) for x in c] == [("Playoff favorite", "Alpha"), ("Last team in", "Bravo"),
+                                               ("First team out", "Charlie")]
+
+
+def test_playoff_bye_next_week_never_prints_nan():
+    s = _scen()
+    s.loc[3, "p_if_win"] = float("nan")
+    c = playoff_cells(_odds([1.0, 0.71, 0.42, 0.05]), s, LABELS, n_po=2, left=2)
+    assert c[1].back == "No game next week" and "nan" not in " ".join(x.back for x in c)
 
 
 def test_playoff_cells_when_the_field_is_set():
-    c = playoff_cells(_odds([1.0, 1.0, 0.0, 0.0]), _scen(), LABELS, n_po=2, left=0)
-    assert len(c) == 1 and c[0].label == "Playoff field set" and c[0].value == "2 teams in"
+    tb = _odds([1.0, 1.0, 0.0, 0.0]).assign(p_top_seed=[0.0, 1.0, 0.0, 0.0])
+    c = playoff_cells(tb, _scen(), LABELS, n_po=2, left=0)
+    assert [(x.label, x.value) for x in c] == [("Playoff field set", "2 teams in"), ("1 seed", "Bravo")]
 
 
 def test_playoff_cells_without_playoff_spots():
@@ -137,6 +156,6 @@ def test_playoff_cells_without_playoff_spots():
 def test_title_cells():
     d = pd.DataFrame({"team": ["Alpha", "Bravo"], "p_title": [0.31, 0.44], "p_final": [0.62, 0.58]})
     c = title_cells(d)
-    assert [(x.label, x.value, x.detail) for x in c] == [("Title favourite", "Bravo", "44% to win the title"),
+    assert [(x.label, x.value, x.detail) for x in c] == [("Title favorite", "Bravo", "44% to win the title"),
                                                           ("Most likely in the title game", "Alpha", "62%")]
     assert title_cells(d.iloc[0:0]) == []

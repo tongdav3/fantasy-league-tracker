@@ -70,3 +70,38 @@ def test_reduced_motion():
 def test_no_javascript():
     out = (board_html([Cell("a", "1", back="b", tiles=True)], "B") + BOARD_CSS).lower()
     assert "<script" not in out and "javascript:" not in out and " onclick" not in out and " onmouse" not in out
+
+
+def test_tiles_never_shrink_and_boards_respond_to_their_width():
+    assert "container-type: inline-size" in BOARD_CSS and "@container" in BOARD_CSS
+    assert "flex: none" in BOARD_CSS and "min-width: min(170px, 100%)" in BOARD_CSS
+
+
+def test_reduced_motion_keeps_both_faces_readable():
+    rm = BOARD_CSS[BOARD_CSS.index("@media (prefers-reduced-motion: reduce)"):]
+    assert "visibility: hidden" not in rm and "opacity" in rm
+
+
+def test_flap_has_no_side_stripe():
+    assert ".flap .face::before" not in BOARD_CSS
+
+
+def test_board_edge_in_the_page_colour():
+    assert "var(--fl-page" in BOARD_CSS
+
+
+def test_tile_selectors_are_scoped():
+    import re
+    assert not re.search(r"(^|\n)\.(d|tiles)\b", BOARD_CSS)
+
+
+def test_rows_board_for_headlines():
+    out = board_html([Cell("Luckiest team", "ayuayu", detail="+2.67 wins vs. all-play")], "Luck")
+    assert 'class="fl-board rows"' in out and 'class="row"' in out
+
+
+def test_long_names_stay_escaped_everywhere():
+    name = "The <Extremely> Long & Winding Team Name 🏈 That Keeps Going"
+    out = (board_html([Cell(name, name, detail=name, back=name, sub=name)], "B")
+           + board_html([Cell(name, "1.0", tiles=True), Cell(name, "2.0", tiles=True)], "B", halves=True))
+    assert "<Extremely>" not in out and "&lt;Extremely&gt; Long &amp; Winding" in out

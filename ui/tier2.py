@@ -110,11 +110,14 @@ def efficiency_cells(s: pd.DataFrame) -> list[Cell]:
     best, worst = s.iloc[0], s.iloc[-1]
     flips = s.sort_values("losses_optimal_would_win", ascending=False).iloc[0]
     n = int(flips.losses_optimal_would_win)
-    return [Cell("Most efficient", str(best.team), detail=f"{best.efficiency:.1%} of optimal",
-                 back=f"{best.bench_left:.1f} pts left on the bench"),
-            Cell("Least efficient", str(worst.team), detail=f"{worst.efficiency:.1%} of optimal",
-                 back=f"{worst.bench_left:.1f} pts left on the bench"),
-            Cell("Most losses the bench would have won", str(flips.team), detail=f"{n} loss{'' if n == 1 else 'es'}")]
+    cells = [Cell("Most efficient", str(best.team), detail=f"{best.efficiency:.1%} of optimal",
+                  back=f"{best.bench_left:.1f} pts left on the bench"),
+             Cell("Least efficient", str(worst.team), detail=f"{worst.efficiency:.1%} of optimal",
+                  back=f"{worst.bench_left:.1f} pts left on the bench")]
+    if n > 0:
+        cells.append(Cell("Most losses the bench would have won", str(flips.team),
+                          detail=f"{n} loss{'' if n == 1 else 'es'}"))
+    return cells
 
 
 def inspector_cells(e) -> list[Cell]:

@@ -51,6 +51,15 @@ def _cell(c: Cell) -> str:
     return f'<div class="{cls}"><span class="lbl">{escape(c.label)}</span>{sub}{value}{tail}{c.extra_html}</div>'
 
 
+def _row(c: Cell) -> str:
+    value = tiles_html(c.value) if c.tiles else f'<span class="val">{escape(c.value)}</span>'
+    if c.back:
+        tail = flap_html(c.detail or c.label, c.back)
+    else:
+        tail = escape(c.detail)
+    return f'<div class="row"><span class="lbl">{escape(c.label)}</span>{value}<span class="tail">{tail}</span></div>'
+
+
 def board_html(cells: list[Cell], aria_label: str, halves: bool = False) -> str:
     if not cells:
         return ""
@@ -59,9 +68,8 @@ def board_html(cells: list[Cell], aria_label: str, halves: bool = False) -> str:
             raise ValueError("a halves board needs exactly two cells")
         body = _cell(cells[0]) + '<div class="seamline"></div>' + _cell(cells[1])
         return f'<section class="fl-board halves" aria-label="{escape(aria_label)}">{body}</section>'
-    body = "".join(_cell(c) for c in cells)
-    return (f'<section class="fl-board" style="--n:{len(cells)}" aria-label="{escape(aria_label)}">'
-            f'{body}</section>')
+    body = "".join(_row(c) for c in cells)
+    return f'<section class="fl-board rows" aria-label="{escape(aria_label)}">{body}</section>'
 
 
 def board_style() -> str:

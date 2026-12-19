@@ -38,13 +38,13 @@ url = "app/static/fonts/BarlowSemiCondensed-SemiBold.ttf"
 weight = "600"
 
 [theme.light]
-primaryColor = "#2f6fe4"
+primaryColor = "#2a62d6"
 backgroundColor = "#f3f3f0"
 secondaryBackgroundColor = "#ebebe6"
 textColor = "#121417"
 borderColor = "#d8d9d3"
 dataframeHeaderBackgroundColor = "#ebebe6"
-linkColor = "#2f6fe4"
+linkColor = "#2a62d6"
 
 [theme.light.sidebar]
 backgroundColor = "#ebebe6"

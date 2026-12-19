@@ -205,3 +205,23 @@ def test_date_only_schedule_shows_the_day():
     out = lineup_table_html(replace(M, status="not_started", starters=[(p, None)]), "a", None,
                             now_ms=SUN_1PM - 3_600_000)
     assert "QB · @ BUF · Sun<" in out and "1:00 PM" not in out
+
+
+def test_record_line_follows_the_copy_deck():
+    assert "11–3 · you" in scoreboard_html(M)
+
+
+def test_hint_only_when_a_verdict_flips():
+    assert "Hover or tap" not in verdicts_html(M)
+    m = replace(M, luck=replace(M.luck, back="13–2 vs everyone"))
+    assert "Hover or tap" in verdicts_html(m)
+
+
+def test_not_started_status_matches_the_deck():
+    out = scoreboard_html(replace(M, status="not_started"), first_game="Sunday")
+    assert "Not started · first game Sunday" in out and "projected" not in out
+
+
+def test_lineup_points_centred_in_their_columns():
+    from ui.home import CSS
+    assert "td.pt { text-align: center" in CSS

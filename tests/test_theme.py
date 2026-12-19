@@ -6,7 +6,7 @@ import config
 CFG = config.PROJECT_ROOT / ".streamlit" / "config.toml"
 PALETTE = {
     "light": {"backgroundColor": "#f3f3f0", "secondaryBackgroundColor": "#ebebe6", "textColor": "#121417",
-              "borderColor": "#d8d9d3", "primaryColor": "#2f6fe4", "linkColor": "#2f6fe4"},
+              "borderColor": "#d8d9d3", "primaryColor": "#2a62d6", "linkColor": "#2a62d6"},
     "dark": {"backgroundColor": "#0d1118", "secondaryBackgroundColor": "#141a24", "textColor": "#e8ebef",
              "borderColor": "#232a36", "primaryColor": "#5b8cff", "linkColor": "#5b8cff"},
 }

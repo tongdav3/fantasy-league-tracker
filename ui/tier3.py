@@ -278,7 +278,7 @@ def trades_cells(sides: pd.DataFrame, labels: dict) -> list[Cell]:
     return [Cell("Most net from trades", str(labels.get(top.team_id, top.team_id)), detail=per(top)),
             Cell("Least net from trades", str(labels.get(low.team_id, low.team_id)), detail=per(low)),
             Cell("Biggest single trade", str(labels.get(big.team_id, big.team_id)),
-                 detail=f"Week {int(big.week)} · margin {big.margin:.1f}")]
+                 detail=f"Week {int(big.week)} · won by {big.margin:.1f} pts")]
 
 
 def trades_tab(r: dict, labels: dict, name) -> None:

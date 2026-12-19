@@ -35,8 +35,7 @@
 .home table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .home th { font-size: 12px; font-weight: 500; color: var(--h-ink2); text-align: left; padding: 10px 0;
   border-bottom: 1px solid var(--h-line); }
-.home th.n, .home td.pt { text-align: right; width: 64px; padding-right: 4px; }
-.home tr > :nth-child(4) { text-align: left; padding-left: 4px; padding-right: 0; }
+.home th.n, .home td.pt { text-align: center; width: 64px; }
 .home th.c, .home td.sl { text-align: center; width: 64px; }
 .home th.r, .home td.r { text-align: right; }
 .home td { padding: 11px 0; border-bottom: 1px solid var(--h-line); vertical-align: middle; }
@@ -63,6 +62,6 @@
 @media (prefers-reduced-motion: reduce) {
   .home .go span, .home tbody tr { transition: none; }
   .home .vrow:hover .flap .card { transform: none; }
-  .home .vrow:hover .flap .face.front { visibility: hidden; }
-  .home .vrow:hover .flap .face.back { visibility: visible; }
+  .home .vrow:hover .flap .face.front { opacity: 0; }
+  .home .vrow:hover .flap .face.back { opacity: 1; }
 }

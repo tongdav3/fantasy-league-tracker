@@ -29,3 +29,15 @@ def test_contrast_known_values():
 def test_css_vars_scope_and_prefix():
     out = css_vars(".x", prefix="fl-")
     assert out.startswith(".x{") and "--fl-ink:" in out and out.endswith("}")
+
+
+def test_css_vars_carry_both_themes():
+    """Colours follow a mid-session theme switch: every token is light-dark(light, dark), no server lookup."""
+    out = css_vars(".x", prefix="fl-")
+    for key, light in TOKENS["light"].items():
+        assert f"--fl-{key}:light-dark({light},{TOKENS['dark'][key]})" in out, key
+
+
+def test_light_link_colour_is_readable_text():
+    for mode in ("light", "dark"):
+        assert contrast(PAGE_COLOURS["home"][mode], TOKENS[mode]["bg"]) >= 4.5, mode

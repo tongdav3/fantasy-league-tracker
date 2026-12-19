@@ -97,27 +97,29 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
 # ----------------------------------------------------------------------------
 def playoff_cells(tb: pd.DataFrame, scen: pd.DataFrame, labels: dict, n_po: int, left: int) -> list[Cell]:
-    """League headline for Playoff odds: the favourite still in doubt and the playoff line."""
+    """League headline for Playoff odds: the playoff line, and the favorite when it isn't the bubble team."""
     if n_po <= 0 or tb.empty:
         return []
     t = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)
     if ((t.p_playoffs == 0) | (t.p_playoffs == 1)).all():
-        return [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())} teams in")]
+        cells = [Cell("Playoff field set", f"{int((t.p_playoffs == 1).sum())} teams in")]
+        if "p_top_seed" in t and (t.p_top_seed == 1).any():
+            cells.append(Cell("1 seed", str(labels.get(t.p_top_seed.idxmax(), t.p_top_seed.idxmax()))))
+        return cells
 
     def cell(label: str, tid) -> Cell:
-        p = t.p_playoffs[tid]
         back = ""
         if left > 0 and tid in scen.index:
-            back = f"{scen.p_if_win[tid]:.0%} if they win next, {scen.p_if_lose[tid]:.0%} if they lose"
-        return Cell(label, str(labels.get(tid, tid)), detail=f"{p:.0%} to make the playoffs", back=back)
-    cells = []
-    open_ = t[t.p_playoffs < 1]
-    if len(open_):
-        cells.append(cell("Playoff favourite", open_.index[0]))
-    if len(t) >= n_po:
-        cells.append(cell("Last team in", t.index[n_po - 1]))
-    if len(t) > n_po:
-        cells.append(cell("First team out", t.index[n_po]))
+            win, lose = scen.p_if_win[tid], scen.p_if_lose[tid]
+            back = ("No game next week" if pd.isna(win) or pd.isna(lose)
+                    else f"{win:.0%} if they win next, {lose:.0%} if they lose")
+        return Cell(label, str(labels.get(tid, tid)), detail=f"{t.p_playoffs[tid]:.0%} to make the playoffs",
+                    back=back)
+    line = [t.index[n_po - 1]] if len(t) >= n_po else []
+    out = [t.index[n_po]] if len(t) > n_po else []
+    open_ = [tid for tid in t[t.p_playoffs < 1].index if tid not in line]
+    cells = [cell("Playoff favorite", open_[0])] if open_ and open_[0] not in out else []
+    cells += [cell("Last team in", tid) for tid in line] + [cell("First team out", tid) for tid in out]
     return cells
 
 
@@ -126,7 +128,7 @@ def title_cells(d: pd.DataFrame) -> list[Cell]:
     if d.empty:
         return []
     fav, fin = d.loc[d.p_title.idxmax()], d.loc[d.p_final.idxmax()]
-    return [Cell("Title favourite", str(fav.team), detail=f"{fav.p_title:.0%} to win the title"),
+    return [Cell("Title favorite", str(fav.team), detail=f"{fav.p_title:.0%} to win the title"),
             Cell("Most likely in the title game", str(fin.team), detail=f"{fin.p_final:.0%}")]
 
 
