@@ -330,3 +330,17 @@ def test_league_name_shows_literally(monkeypatch):
     monkeypatch.setattr(common, "load_league", renamed)
     at = _home(teams={})
     assert [t.value for t in at.title] == ["\\$x\\$ \\*y\\*"]
+
+
+@needs_sleeper
+def test_never_stored_league_that_fails_shows_try_again(monkeypatch):
+    from ui import deploy
+
+    def down(spec, site):
+        raise RuntimeError("not found")
+    monkeypatch.setattr(deploy, "ensure_fresh", down)
+    at = AppTest.from_file(str(config.PROJECT_ROOT / "app.py"), default_timeout=60)
+    at.query_params["l"] = f"{SLEEPER.label},espn:999999999:2026"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Couldn't reload" in w.value for w in at.warning)

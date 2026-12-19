@@ -232,7 +232,7 @@ def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
             got = lambda s: ", ".join([*s.picks_received, *([f"${s.faab_received:g} FAAB"] if s.faab_received else [])])
             rows.append({"transaction_id": tid, "Week": a.week, "Team A": labels.get(a.team_id), "A received": got(a),
                          "Team B": labels.get(b.team_id), "B received": got(b), "A value": None, "B value": None,
-                         "Winner": "Picks or FAAB only: not scored", "Margin": None, "Note": a.note, "Picks/FAAB": ""})
+                         "Winner": "Picks or FAAB only: not scored", "Margin": float("nan"), "Note": a.note, "Picks/FAAB": ""})
             continue
         row = {"transaction_id": tid, "Week": a.week,
                "Team A": labels.get(a.team_id), "A received": ", ".join(name(p) for p in a.players) or "—",

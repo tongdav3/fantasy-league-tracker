@@ -260,7 +260,8 @@ with st.sidebar:
     else:
         st.caption("No leagues open in this browser yet.")
     if my_leagues():
-        team_picker(ss["selected"], "side_team")
+        if ss["selected"] not in failed():
+            team_picker(ss["selected"], "side_team")
         with st.expander("Open another league", expanded=bool(ss.get("choose_league"))):
             open_form("open_side")
             choose_league()

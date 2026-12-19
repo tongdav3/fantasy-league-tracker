@@ -96,3 +96,18 @@ Clean. No deceptive, urgency, engagement or consent patterns. Verdicts label pic
 - "All columns" keeps default tables narrow, so the Odds table fits a phone width without sideways scrolling.
 - The privacy copy on Home says exactly what is and isn't stored, and who a shared link exposes leagues to.
 - Light and dark themes are consistent, and charts use the same palette in both.
+
+## Status after the site-wide fixes (branch site-wide-fixes)
+
+- The weekly check spread across four pages: fixed by Home as the weekly matchup (merged earlier).
+- Code names and unexplained statistics: fixed; a scan test renders every page for every stored league and fails on them.
+- On a phone, the page list is hidden and the title fills the first screen: not fixed (Streamlit's own top bar and title sizes).
+- Table cells and headline values cut off: Home's matchup wraps names; the other pages' tables still truncate long cells.
+- Arrows on headline metrics: fixed.
+- Pick- or FAAB-only trades: fixed.
+- Settings change numbers with no sign: fixed (note and reset).
+- Forget with no undo: fixed.
+- /home opens "Page not found": not fixed; see decisions.md.
+- Draft charts without a table view, colour-only verdicts: fixed.
+- Two identical "Open a league" forms: fixed (Home only until a league is open).
+- Theme switch three levels deep: kept (Streamlit's menu).
