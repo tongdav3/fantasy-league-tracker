@@ -72,7 +72,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
                   if meta.get("final_through_week", 99) < weeks[-1] else ""))
 
     tabs = st.tabs(["Standings & luck", "Schedule swap", "Close games", "Consistency",
-                    "Power ratings", "Weekly awards", "Method"])
+                    "Power rankings", "Weekly awards", "Method"])
     with tabs[0]:
         standings_tab(summary)
     with tabs[1]:
@@ -226,7 +226,7 @@ def consistency_tab(s: pd.DataFrame) -> None:
 
 
 def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> None:
-    st.subheader("Power ratings")
+    st.subheader("Power rankings")
     st.caption("Two ratings shown side by side and never blended. See the Method tab for formulas.")
     t = s[["team", "record", "elo", "points_rating"]].copy()
     t["elo_rank"] = t.elo.rank(ascending=False, method="min").astype(int)

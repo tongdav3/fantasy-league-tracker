@@ -230,3 +230,25 @@ def test_detail_sums_to_value():
     for r in sides[sides.note == ""].itertuples():
         assert got[(r.transaction_id, r.team_id)] == pytest.approx(r.value)
     assert (detail.kind == "floor").sum() == 1
+
+
+# ---------------------------------------------------------------- trade analyzer by team
+ROS = pd.DataFrame({"team_id": [1, 1, 2], "player_id": ["qb1", "rb1", "wr1"], "slot": ["QB", "RB", "WR"]})
+VALS = pd.DataFrame({"player_id": ["qb1", "rb1", "wr1", "fa_wr", "fa_rb1"], "value": [100.0, 300.0, 50.0, 20.0, 40.0],
+                     "vor": [10.0, 200.0, 0.0, 0.0, 5.0]})
+
+
+def test_team_players_filters_and_sorts():
+    assert vl.team_players(ROS, VALS, 1) == ["rb1", "qb1"]
+    assert vl.team_players(ROS, VALS, 2) == ["wr1"]
+
+
+def test_free_agents_are_valued_unrostered():
+    assert vl.team_players(ROS, VALS, None) == ["fa_rb1", "fa_wr"]
+
+
+def test_side_totals_three_sides():
+    out = vl.side_totals(VALS, [["qb1"], ["rb1", "wr1"], ["nobody"]])
+    assert [o["value"] for o in out] == [100.0, 350.0, 0.0]
+    assert [o["vor"] for o in out] == [10.0, 200.0, 0.0]
+    assert out[2]["unvalued"] == ["nobody"]

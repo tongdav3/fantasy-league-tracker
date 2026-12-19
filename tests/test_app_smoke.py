@@ -414,3 +414,29 @@ def test_slow_reload_note_is_cleared_after_success(monkeypatch):
     monkeypatch.setattr(deploy, "pull_with_progress", slow)
     at = _home(params={"l": SLEEPER.label, "t": f"{SLEEPER.league_id}:3"})
     assert not any("Taking longer than usual" in i.value for i in at.info)
+
+
+@needs_sleeper
+def test_power_rankings_label():
+    at = AppTest.from_function(_render_page, args=(SLEEPER.label, "scores"), default_timeout=120)
+    at.run()
+    labels = [t.label for t in at.tabs]
+    assert "Power rankings" in labels and "Power ratings" not in labels
+
+
+@needs_sleeper
+def test_analyzer_restricts_to_team():
+    at = AppTest.from_function(_render_page, args=(SLEEPER.label, "moves"), default_timeout=120)
+    at.run()
+    team = next(s for s in at.selectbox if s.key == "an_team_0")
+    choice = [o for o in team.options if o != "Free agents"][0]
+    team.select(choice).run()
+    gives = next(m for m in at.multiselect if m.key == "an_give_0")
+    assert gives.options
+    import ui.common as common
+    from metrics import values as vl2
+    meta, tables = common.load_league(*SLEEPER.label.split(":"), "test")
+    ros = vl2.current_rosters(tables["roster_players"])
+    names = tables["teams"].set_index("team_id").team_name
+    tid = int(names[names == choice].index[0])
+    assert len(gives.options) == int((ros.team_id == tid).sum())

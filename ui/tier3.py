@@ -354,25 +354,42 @@ def values_tab(r: dict, tables: dict, labels: dict, name, meta: dict) -> None:
                                 for c in ["Total value", "Value over replacement", "Best-lineup value"]})
 
     st.subheader("Trade analyzer")
-    st.caption("Pick any players. Totals use FantasyCalc value; value over replacement subtracts what a "
-               "free-agent player at that position is worth in this league.")
-    owner = ros.set_index("player_id").team_id
-    pool = sorted(set(vals.player_id) | set(ros.player_id), key=lambda p: -float(
-        vals.set_index("player_id").value.get(p, 0)))
-    lab = {p: f"{name(p)} · {labels.get(owner.get(p), 'free agent')}" for p in pool}
-    c1, c2 = st.columns(2)
-    a = c1.multiselect("Side A gives", pool, format_func=lab.get, key="an_a")
-    b = c2.multiselect("Side B gives", pool, format_func=lab.get, key="an_b")
-    if a or b:
-        res = vl.compare_sides(vals, a, b)
-        m = st.columns(3)
-        m[0].metric("Side A gives", f"{res['a_value']:.0f}", f"{res['a_vor']:.0f} over replacement", delta_color="off", delta_arrow="off")
-        m[1].metric("Side B gives", f"{res['b_value']:.0f}", f"{res['b_vor']:.0f} over replacement", delta_color="off", delta_arrow="off")
-        m[2].metric("Difference (A − B)", f"{res['diff']:+.0f}",
-                    "even" if abs(res["diff"]) <= 0.1 * max(res["a_value"], res["b_value"], 1) else
-                    ("A gives more" if res["diff"] > 0 else "B gives more"), delta_color="off", delta_arrow="off")
-        if res["unvalued"]:
-            st.caption("No FantasyCalc value (counted as 0): " + ", ".join(name(p) for p in res["unvalued"]))
+    st.caption("Pick a team for each side, then the players it gives. Totals use FantasyCalc value; value over "
+               "replacement subtracts what a free-agent player at that position is worth in this league.")
+    vmap = vals.set_index("player_id").value
+    team_names = {labels.get(t, str(t)): t for t in sorted(ros.team_id.unique(), key=lambda t: labels.get(t, ""))}
+    options = list(team_names) + ["Free agents"]
+    n = st.session_state.setdefault("an_sides", 2)
+    cols = st.columns(n)
+    sides = []
+    for i, col in enumerate(cols):
+        with col:
+            team = st.selectbox(f"Side {chr(65 + i)} team", options, index=min(i, len(options) - 1), key=f"an_team_{i}")
+            ids = vl.team_players(ros, vals, team_names.get(team))
+            sides.append(st.multiselect("Gives", ids, key=f"an_give_{i}",
+                                        format_func=lambda p: f"{name(p)} ({float(vmap.get(p, 0)):.0f})"))
+    add, _ = st.columns([1, 3])
+    if n < 4 and add.button("Add another team", type="tertiary"):
+        st.session_state["an_sides"] = n + 1
+        st.rerun()
+    if any(sides):
+        res = vl.side_totals(vals, sides)
+        m = st.columns(len(sides) + (1 if len(sides) == 2 else 0))
+        for i, r_ in enumerate(res):
+            m[i].metric(f"Side {chr(65 + i)} gives", f"{r_['value']:.0f}", f"{r_['vor']:.0f} over replacement",
+                        delta_color="off", delta_arrow="off")
+        if len(sides) == 2:
+            diff = res[0]["value"] - res[1]["value"]
+            m[2].metric("Difference (A − B)", f"{diff:+.0f}",
+                        "even" if abs(diff) <= 0.1 * max(res[0]["value"], res[1]["value"], 1) else
+                        ("A gives more" if diff > 0 else "B gives more"), delta_color="off", delta_arrow="off")
+        else:
+            total = sum(r_["value"] for r_ in res) or 1.0
+            st.caption("Share of all value traded: " + ", ".join(
+                f"Side {chr(65 + i)} {r_['value'] / total:.0%}" for i, r_ in enumerate(res)))
+        unvalued = [p for r_ in res for p in r_["unvalued"]]
+        if unvalued:
+            st.caption("No FantasyCalc value (counted as 0): " + ", ".join(name(p) for p in unvalued))
 
 
 def finder_tab(r: dict, tables: dict, labels: dict, name, meta: dict, weeks: list[int]) -> None:

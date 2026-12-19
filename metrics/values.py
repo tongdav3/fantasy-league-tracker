@@ -111,6 +111,26 @@ def compare_sides(values: pd.DataFrame, side_a: list[str], side_b: list[str]) ->
             "unvalued": [p for p in side_a + side_b if p not in v.index]}
 
 
+def team_players(rosters: pd.DataFrame, values: pd.DataFrame, team_id: int | None) -> list[str]:
+    """A team's current players by value, highest first (unvalued last); team_id None = free agents
+    (valued players on no roster)."""
+    v = values.set_index("player_id").value
+    if team_id is None:
+        ids = [p for p in v.index if p not in set(rosters.player_id)]
+    else:
+        ids = list(rosters[rosters.team_id == team_id].player_id)
+    return sorted(ids, key=lambda p: (-float(v.get(p, 0.0)), str(p)))
+
+
+def side_totals(values: pd.DataFrame, sides: list[list[str]]) -> list[dict]:
+    """Value and value over replacement each side gives; players without a value count 0."""
+    v = values.set_index("player_id")
+    def tot(ids, col):
+        return float(sum(v[col].get(p, 0.0) for p in ids)) if col in v else float("nan")
+    return [{"value": tot(s, "value"), "vor": tot(s, "vor"), "unvalued": [p for p in s if p not in v.index]}
+            for s in sides]
+
+
 # ----------------------------------------------------------------------------
 # Trade finder
 # ----------------------------------------------------------------------------
