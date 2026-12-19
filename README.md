@@ -42,7 +42,8 @@ metrics/odds.py         Tier 4: playoff / championship odds (Monte Carlo), clinc
 metrics/history.py      Tier 4: multi-season records, finishes, head-to-head by manager
 core/nfl_schedule.py    NFL kickoff times (trade windows)
 fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
-metrics/draft.py        Draft grading: drafted-as vs finished-as, par, hit/bust, ADP-bounded alternatives
+metrics/draft.py        Draft grading: drafted-as vs finished-as, par, hit/bust, alternatives within half a round of ADP
+                        that the league took within a round, steals/busts weighted by round
 metrics/matchup.py      Home: one team's week (status, scores, luck and lineup verdicts, lineups, bench marks)
 ui/                     Streamlit pages (home, tier1-4, draft), theme-aware palette, compact tables, site settings
 app.py                  Streamlit entry point: Home is your weekly matchup; your team travels in the URL (t=)
@@ -99,7 +100,10 @@ Home opens on the chosen team's matchup for the current week (between weeks, the
 It shows the scoreboard, a luck verdict (a loss is an *Unlucky loss* when your score beat at least half
 the other teams that week; a win is a *Lucky win* when it beat fewer than half; regular-season weeks
 only), a lineup verdict (best possible lineup vs. what you started), both starting lineups slot by slot,
-and your bench, with any bench player who outscored a starter he could have replaced marked. Before
+and your bench, with any bench player who outscored a starter he could have replaced marked. It also
+shows a win chance: pre-game (the score model on earlier regular-season weeks), live during games
+(points so far plus remaining projections, spread shrinking with the share of starters still to play),
+and the pre-game number after the game. Before
 kickoff it shows projections; while games are on, players who haven't played read *Yet to play*.
 
 ## Tier 1 metrics (`metrics/team_scores.py`)
@@ -147,7 +151,9 @@ Full definitions are in each module's docstring and the Tier 3 **Method** tab.
   baseline. *Revised 2026-12-19:* RB/WR/TE are one interchangeable group and every other
   position is its own. The fill uses the position of a larger-side player with no counterpart
   in its group (QB + WR for QB fills a WR; 2 QB for 1 QB fills a QB), and fills count at
-  0.75× their projection (`trade_fill_factor`). Picks and FAAB are listed, not valued. The
+  0.75× their projection (`trade_fill_factor`). *Waiver floor (owner, 2026-12-19):* a traded
+  player who scores less than 0.75× his position's waiver baseline over his post-trade weeks counts
+  at that floor (whole window, not week by week). Picks and FAAB are listed, not valued. The
   **Trade inspector** tab shows every number week by week.
 - **Paper vs. reality:** FantasyCalc value of each side. Past trades use today's values
   (approximate). Each ingest saves a dated snapshot under `data/fantasycalc/snapshots/`,
