@@ -177,7 +177,3 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Odds & history, Win probability columns | Elo A · A wins (Elo) · A wins (scores) | Elo rating A · A wins (by Elo) · A wins (by scores) |
 | Odds & history, bracket caption | playoffs start week ⟨playoff_week_start⟩ | playoffs start in week ⟨n⟩ |
 | Every page, data caption | data pulled 2026-12-19 03:13:08 | data from today, 3:13 AM |
-
-## Open Questions
-
-- Is the luck cut-off right at "outscored at least half the league" for an unlucky loss and an expected win, or should a loss count as unlucky only above a higher bar, such as the top third?

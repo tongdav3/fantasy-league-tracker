@@ -102,3 +102,9 @@
 - Decided by: Owner (grill-me Q6), extended by Intent to the fantasy-standard abbreviations
 - Why: The owner judged all-play, par and points above replacement self-explanatory. PF, PA and ADP are standard on Sleeper and ESPN, so they keep their names with column help. SD, CV, VOR and "Proj." are spelled out.
 - Rests on: docs/design/copy-fantasy-league-tracker.md.
+
+## 2026-12-19 · Weekly luck verdict cut-off is half the league
+- Decided by: Owner
+- Why: A loss is an Unlucky loss when your score beat at least half the other teams that week (all-play share ≥ 0.5); a win is a Lucky win when it beat fewer than half. Same basis as the all-play luck already shown.
+- Rejected: A higher bar such as the top third, which would label fewer losses unlucky.
+- Rests on: docs/design/copy-fantasy-league-tracker.md, Home luck verdicts.
