@@ -131,3 +131,29 @@ def test_highlight_tags_carry_their_line_colour():
         assert f".st-key-{key}" in CSS
     for i in range(3):
         assert f'[data-tag-index="{i}"]::before {{ background: var(--fl-s{i}); }}' in CSS
+
+
+# ---- Phone and small laptop (design review M2, M6; 2026-12-20)
+def test_sidebar_nav_matches_the_top_nav():
+    for page in PAGE_COLOURS:
+        assert re.search(r'stSidebarNavLink"\]\)\[href\$="/' + (page if page != "home" else "") + r'"\] \{ --fl-dot: var\(--fl-c-' + page, CSS), page
+    assert "var(--fl-dot)" in _rule('stSidebarNavLink"][aria-current="page"]')
+    assert "display: none" in _rule('stSidebarNavLink"] > span:has(')
+
+
+def test_pages_have_no_icons_and_the_overflow_reads_as_nav():
+    assert ":material/" not in open("app.py").read()
+    assert "var(--fl-ink2)" in _rule('[data-testid="stTopNavSection"] ')
+
+
+def test_page_title_scales_down_on_small_screens():
+    assert "clamp(" in _rule("h1")
+
+
+def test_sidebar_starts_collapsed_once_a_league_is_open():
+    import ast
+    src = open("app.py").read()
+    fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "sidebar_state")
+    ns: dict = {}
+    exec(compile(ast.Module([fn], []), "app.py", "exec"), ns)
+    assert ns["sidebar_state"]({"l": "sleeper:1:2026"}) == "collapsed" and ns["sidebar_state"]({}) == "auto"

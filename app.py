@@ -22,7 +22,13 @@ from ui.home import data_time, first_game_day, page_query, render_matchup
 from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_for_user,
                        team_labels, team_options)
 
-st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
+def sidebar_state(query_params) -> str:
+    """Once a league is open the page needs the room: the sidebar starts collapsed (one tap brings it back)."""
+    return "collapsed" if query_params.get("l") else "auto"
+
+
+st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide",
+                   initial_sidebar_state=sidebar_state(st.query_params))
 cfg = config.Config()
 site = deploy.load()
 PLATFORM_NAMES = {"sleeper": "Sleeper", "espn": "ESPN"}
@@ -395,7 +401,7 @@ STATUS_CAPTION = {"final": "final scores", "stats_pending": "final scores", "in_
 def matchup_home(label: str, meta: dict, tables: dict) -> None:
     weeks = week_options(meta)
     latest = default_week(meta)
-    head, team_col, week_col = st.columns([3, 1.3, 1.1], vertical_alignment="bottom")
+    head, team_col, week_col = st.columns([2.6, 1.3, 1.4], vertical_alignment="bottom")
     with team_col:
         team_picker(label, "home_team")
     team_id = my_teams()[label]
@@ -482,12 +488,12 @@ def league_page(module, page: str):
 PAGES = {
     # Home is served at "/" (the default page). Its own path is "matchup", so "/home" is free for the
     # hidden page below, which forwards old and hand-typed /home links instead of "Page not found".
-    "home": st.Page(guarded_page(home, "home"), title="Home", icon=":material/home:", default=True, url_path="matchup"),
-    "scores": st.Page(league_page(tier1, "scores"), title="Scores & luck", icon=":material/scoreboard:", url_path="scores"),
-    "lineups": st.Page(league_page(tier2, "lineups"), title="Lineups", icon=":material/groups:", url_path="lineups"),
-    "draft": st.Page(league_page(draft, "draft"), title="Draft", icon=":material/format_list_numbered:", url_path="draft"),
-    "moves": st.Page(league_page(tier3, "moves"), title="Trades & moves", icon=":material/swap_horiz:", url_path="moves"),
-    "odds": st.Page(league_page(tier4, "odds"), title="Odds & history", icon=":material/insights:", url_path="odds"),
+    "home": st.Page(guarded_page(home, "home"), title="Home", default=True, url_path="matchup"),
+    "scores": st.Page(league_page(tier1, "scores"), title="Scores & luck", url_path="scores"),
+    "lineups": st.Page(league_page(tier2, "lineups"), title="Lineups", url_path="lineups"),
+    "draft": st.Page(league_page(draft, "draft"), title="Draft", url_path="draft"),
+    "moves": st.Page(league_page(tier3, "moves"), title="Trades & moves", url_path="moves"),
+    "odds": st.Page(league_page(tier4, "odds"), title="Odds & history", url_path="odds"),
     "home_alias": st.Page(home_alias, title="Home", url_path="home", visibility="hidden"),
 }
 site_css.inject()   # site-wide stylesheet and line colours (DESIGN.md); includes the nav focus ring

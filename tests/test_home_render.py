@@ -187,14 +187,14 @@ def test_game_and_time_shown_before_kickoff():
     p = replace(pl("Joe Burrow", "QB", "QB", None), game="@ BUF", kickoff_ms=SUN_1PM)
     m = replace(M, status="not_started", starters=[(p, None)])
     out = lineup_table_html(m, "a", None, now_ms=SUN_1PM - 3_600_000)
-    assert "QB · @ BUF · Sun 1:00 PM" in out and "Game times are US Eastern." in out
+    assert "QB · @ BUF · Sun\u00a01:00\u00a0PM" in out and "Game times are US Eastern." in out
 
 
 def test_time_replaces_yet_to_play_and_drops_after_kickoff():
     p = replace(pl("Joe Burrow", "QB", "QB", None, "Yet to play"), game="vs KC", kickoff_ms=SUN_1PM)
     m = replace(M, status="in_progress", starters=[(p, None)])
     before = lineup_table_html(m, "a", None, now_ms=SUN_1PM - 1)
-    assert "QB · vs KC · Sun 1:00 PM" in before and "Yet to play" not in before
+    assert "QB · vs KC · Sun\u00a01:00\u00a0PM" in before and "Yet to play" not in before
     p2 = replace(p, note=None, points=12.0)
     after = lineup_table_html(replace(m, starters=[(p2, None)]), "a", None, now_ms=SUN_1PM + 1)
     assert "QB · vs KC<" in after and "1:00 PM" not in after and "US Eastern" not in after

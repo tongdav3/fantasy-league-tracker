@@ -14,16 +14,33 @@
 [data-testid="stTopNavLink"]:hover::before { transform: scale(1.4); }
 [data-testid="stTopNavLink"][aria-current="page"] { border-bottom-color: var(--fl-dot); }
 [data-testid="stTopNavLink"]:focus-visible { outline: 2px solid var(--fl-page); outline-offset: 2px; }
-[data-testid="stTopNavLink"][href$="/"] { --fl-dot: var(--fl-c-home); }
-[data-testid="stTopNavLink"][href$="/home"] { --fl-dot: var(--fl-c-home); }
-[data-testid="stTopNavLink"][href$="/scores"] { --fl-dot: var(--fl-c-scores); }
-[data-testid="stTopNavLink"][href$="/lineups"] { --fl-dot: var(--fl-c-lineups); }
-[data-testid="stTopNavLink"][href$="/draft"] { --fl-dot: var(--fl-c-draft); }
-[data-testid="stTopNavLink"][href$="/moves"] { --fl-dot: var(--fl-c-moves); }
-[data-testid="stTopNavLink"][href$="/odds"] { --fl-dot: var(--fl-c-odds); }
+/* Narrow windows fold the last pages into "N more": it reads as one more nav item, with a caret. */
+[data-testid="stTopNavSection"] { font-weight: 500; color: var(--fl-ink2); background: transparent; }
+[data-testid="stTopNavSection"] * { color: inherit; }
+[data-testid="stTopNavSection"]:hover, [data-testid="stTopNavSection"][aria-expanded="true"] { color: var(--fl-ink); background: transparent; }
+[data-testid="stTopNavSection"]::after { content: "▾"; margin-left: 6px; font-size: 11px; }
 
-/* Headings: page title large and tight; subheaders become small section labels. */
-[data-testid="stMain"] h1 { font-weight: 600; letter-spacing: -0.01em; }
+/* On phones the nav moves into the sidebar: the same dots and colours, and a bar in the page's colour for the
+   current page instead of a filled pill. */
+[data-testid="stSidebarNavLink"] > span:has([data-testid="stIconMaterial"]) { display: none; }
+[data-testid="stSidebarNavLink"], [data-testid="stSidebarNavLink"]:hover { background: transparent; }
+[data-testid="stSidebarNavLink"] { border-left: 3px solid transparent; border-radius: 0; padding-left: 10px; }
+[data-testid="stSidebarNavLink"] * { color: var(--fl-ink2); font-weight: 500; }
+[data-testid="stSidebarNavLink"]:hover *, [data-testid="stSidebarNavLink"][aria-current="page"] * { color: var(--fl-ink); }
+[data-testid="stSidebarNavLink"][aria-current="page"] { border-left-color: var(--fl-dot); }
+[data-testid="stSidebarNavLink"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; flex: none;
+  margin-right: 10px; background: var(--fl-dot, var(--fl-ink2)); }
+/* Line colours, shared by the top nav and the phone sidebar nav. Home is the default page, so its link is "/". */
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/"] { --fl-dot: var(--fl-c-home); }
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/matchup"] { --fl-dot: var(--fl-c-home); }
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/scores"] { --fl-dot: var(--fl-c-scores); }
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/lineups"] { --fl-dot: var(--fl-c-lineups); }
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/draft"] { --fl-dot: var(--fl-c-draft); }
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/moves"] { --fl-dot: var(--fl-c-moves); }
+:is([data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"])[href$="/odds"] { --fl-dot: var(--fl-c-odds); }
+
+/* Headings: page title large and tight, scaling down on small screens so it stays on one or two lines. */
+[data-testid="stMain"] h1 { font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.9rem, 1.2rem + 2.2vw, 2.75rem); }
 /* Section headings on league pages: the tab's real question, readable at a glance (Home keeps its own labels). */
 [data-testid="stMain"] h3 { font-size: 17px; font-weight: 600; color: var(--fl-ink); letter-spacing: 0; }
 [data-testid="stCaptionContainer"] { opacity: 1; }

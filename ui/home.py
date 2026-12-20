@@ -142,7 +142,8 @@ def _kickoff(p: PlayerLine, now_ms: int) -> str | None:
     if p.kickoff_ms is None or p.kickoff_ms <= now_ms:
         return None
     when = datetime.fromtimestamp(p.kickoff_ms / 1000, UTC).astimezone(DISPLAY_TZ)
-    return when.strftime("%a") if not p.time_known else f"{when:%a} {when.strftime('%I:%M %p').lstrip('0')}"
+    # Non-breaking spaces: "Sun 1:00 PM" never splits across lines on a phone.
+    return when.strftime("%a") if not p.time_known else f"{when:%a}\u00a0{when.strftime('%I:%M\u00a0%p').lstrip('0')}"
 
 
 def _injury(p: PlayerLine) -> str:

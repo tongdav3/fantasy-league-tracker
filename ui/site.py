@@ -15,7 +15,7 @@ TESTIDS = frozenset({"stApp", "stTopNavLink", "stIconMaterial", "stMain", "stMai
                      "stMetricValue", "stMetricLabel", "stExpander", "stDataFrame", "stMarkdownContainer",
                      "stSelectbox", "stMultiSelect", "stTextInputRootElement", "stNumberInputContainer",
                      "stSidebarNavLink", "stAlertContainer", "stForm", "stHeaderActionElements", "stElementToolbar",
-                     "stBaseButton-tertiary"})
+                     "stBaseButton-tertiary", "stTopNavSection"})
 
 
 SCOPE = '[data-testid="stApp"]'   # Streamlit sets color-scheme here, so light-dark() follows the theme
