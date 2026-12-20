@@ -240,7 +240,7 @@
 ## 2026-12-20 · Trade ties: display precision, and everyone at the waiver floor (locked definition changed)
 - Decided by: Owner
 - Why: A level trade (week 6, both sides 34.70) was scored as a win because the two totals differed by about 0.00000000000001. Sides are now compared at 0.01 points, so a margin that rounds to 0.0 is a tie. The owner also asked that a trade be a tie when every player in it did worse than the waiver wire: both managers would have replaced them all with waiver pickups, so a small gap that comes only from the positions' different waiver baselines doesn't decide it. A tie has no winner, margin 0, and counts as "Tied" in Net from trades (new column). On the owner's league this turns two of davidt0ng's five trades into ties (record 1–2–2, net −47.2).
-- Also: the Trades table shows "Your margin" (signed from the chosen team's side) and an "Only my trades" checkbox that keeps the chosen team's trades with its side on the left; Won, Lost, Tied and Net points carry hover help explaining why wins and net can disagree.
+- Also: an "Only my trades" checkbox keeps the chosen team's trades with its side on the left and adds "Your margin" (signed from that side; shown only there, because Streamlit prints "None" in an empty number cell); Won, Lost, Tied and Net points carry hover help explaining why wins and net can disagree.
 - Rests on: owner's message, 2026-12-20; metrics/trades.py decide_winners; tests/test_tier3.py, tests/test_tier3_tables.py.
 
 ## 2026-12-20 · Steals unweighted; best and worst picks agree with the verdicts (locked definitions changed)

@@ -320,14 +320,16 @@ def trades_tab(r: dict, labels: dict, name) -> None:
         st.caption(f"Paper vs. reality: FantasyCalc's value favorite also won on points in {agree} of "
                    f"{len(decided)} scored trades with a winner. Basis: {sides.value_basis.iloc[0]}.")
     mine = my_team()
-    if mine and st.checkbox("Only my trades", key="trades_mine",
-                            help=f"Show only {mine}'s trades, with {mine} on the left."):
+    only_mine = bool(mine) and st.checkbox("Only my trades", key="trades_mine",
+                                           help=f"Show only {mine}'s trades, with {mine} on the left and the "
+                                                f"margin from {mine}'s side.")
+    if only_mine:
+        # Your margin only here, where every row is yours: Streamlit prints "None" in an empty number cell.
         t = mine_first(t, mine)
-    if mine:
         t.insert(t.columns.get_loc("Winner") + 1, "Your margin", my_margin(t, mine))
-    table(t, "trades", core=["Week", "Team A", "Team B", "Winner", "Your margin" if mine else "Margin"],
-          bars=[] if mine else ["Margin"],
-          extra=["A received", "B received", "Margin" if mine else "", "A value", "B value", "A paper", "B paper",
+    table(t, "trades", core=["Week", "Team A", "Team B", "Winner", "Your margin" if only_mine else "Margin"],
+          bars=[] if only_mine else ["Margin"],
+          extra=["A received", "B received", "Margin" if only_mine else "", "A value", "B value", "A paper", "B paper",
                  "Paper winner", "Agree?", "Picks/FAAB", "Note"],
           formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["A value", "B value", "Margin"]}
           | {"Your margin": st.column_config.NumberColumn(format="%+.1f", help="How this trade came out for your "

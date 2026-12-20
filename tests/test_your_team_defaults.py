@@ -107,3 +107,14 @@ def test_championship_odds_shows_your_path():
     assert any(h.value == "Your path to the title" for h in at.subheader)
     md = " ".join(m.value for m in at.markdown)
     assert "**Semifinal**" in md or "**Quarterfinal**" in md or "**Title game**" in md or "out of the title race" in md
+
+
+@needs
+def test_your_margin_only_where_every_row_is_yours():
+    """Streamlit prints "None" in an empty number cell, so Your margin appears only under Only my trades."""
+    at = _run("moves")
+    cols = _columns(at)
+    assert any("Margin" in c for c in cols) and not any("Your margin" in c for c in cols)
+    next(c for c in at.checkbox if c.key == "trades_mine").check().run()
+    t = next(d.value for d in at.dataframe if "Your margin" in d.value.columns)
+    assert len(t) and t["Your margin"].notna().sum() == t["Winner"].ne("Picks or FAAB only: not scored").sum()
