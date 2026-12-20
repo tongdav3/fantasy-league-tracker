@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
-from ui.tables import dataframe
+from ui.tables import dataframe, my_team, with_my_team
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 from ui.errors import guarded
 
@@ -238,8 +238,9 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
     el = ts.elo(g, k=params["elo_k"], start=params["elo_start"])
     el["team"] = el.team_id.map(labels)
     final = el[el.week == el.week.max()].sort_values("elo", ascending=False)
-    default = final.team.head(3).tolist()
-    picks = st.multiselect("Highlight up to 3 teams", final.team.tolist(), default=default, max_selections=3)
+    default = with_my_team(final.team.head(3).tolist(), final.team.tolist(), my_team())
+    picks = st.multiselect("Highlight up to 3 teams", final.team.tolist(), default=default, max_selections=3,
+                           key="elo_pick")
     el["highlight"] = el.team.where(el.team.isin(picks), "Other teams")
     domain = picks + ["Other teams"]
     rng = P.series[:len(picks)] + [P.muted]

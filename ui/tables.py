@@ -26,6 +26,18 @@ def my_team() -> str | None:
     return _context()[0]
 
 
+def team_index(options: list, my_team: str | None, fallback: int = 0) -> int:
+    """Where a picker should start: on the visitor's team when it's an option, else at `fallback`."""
+    return options.index(my_team) if my_team is not None and my_team in options else fallback
+
+
+def with_my_team(default: list, options: list, my_team: str | None, n: int = 3) -> list:
+    """A highlight list of up to n names that always includes the visitor's team (first) when it's an option."""
+    if my_team is None or my_team not in options:
+        return default[:n]
+    return [my_team] + [d for d in default if d != my_team][:n - 1]
+
+
 def _context() -> tuple[str | None, str]:
     try:
         return st.session_state.get("fl_table_team"), st.session_state.get("fl_table_page", "home")

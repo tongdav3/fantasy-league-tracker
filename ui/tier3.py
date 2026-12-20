@@ -12,7 +12,7 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
-from ui.tables import dataframe, my_team
+from ui.tables import dataframe, my_team, team_index
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 from ui.errors import guarded, logger
 
@@ -366,7 +366,10 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
         return
     opts = {row.transaction_id: f"Week {row.Week}: {row['Team A']} ⇄ {row['Team B']} "
                                 f"({row['A received'][:40]} / {row['B received'][:40]})" for _, row in t.iterrows()}
-    tid = st.selectbox("Trade", list(opts), format_func=opts.get, key="trade_pick")
+    mine = my_team()
+    first_mine = next((i for i, row in enumerate(t.itertuples()) if mine in (row[t.columns.get_loc("Team A") + 1],
+                                                                             row[t.columns.get_loc("Team B") + 1])), 0)
+    tid = st.selectbox("Trade", list(opts), index=first_mine, format_func=opts.get, key="trade_pick")
     d = det[det.transaction_id == tid].copy()
     d["Team"] = d.team_id.map(labels)
     factor = config.Config().metrics.trade_fill_factor
@@ -474,7 +477,8 @@ def finder_tab(r: dict, tables: dict, labels: dict, name, meta: dict, weeks: lis
                "FantasyCalc values are close. Uses current rosters. Treat these as ideas, not verdicts.")
     c = st.columns(3)
     inv = {v: k for k, v in labels.items()}
-    team = c[0].selectbox("Team", ["All teams"] + sorted(inv), key="finder_team")
+    opts = ["All teams"] + sorted(inv)
+    team = c[0].selectbox("Team", opts, index=team_index(opts, my_team()), key="finder_team")
     min_gain = c[1].number_input("Min gain per team (pts/week)", 0.0, 20.0, 0.5, 0.5)
     fairness = c[2].slider("Value tolerance", 0.05, 0.5, 0.2, 0.05, format="%.2f",
                            help="Max value gap as a share of the larger value")

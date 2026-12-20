@@ -11,7 +11,7 @@ from core.store import LeagueRef
 from metrics import history as hi
 from metrics import odds as od
 from metrics import team_scores as ts
-from ui.tables import dataframe
+from ui.tables import dataframe, my_team, with_my_team
 from ui.common import P, chart, load_league, table, table_height, team_labels
 from ui.errors import guarded
 
@@ -133,7 +133,7 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
         last = bw[bw.week == bw.week.max()].sort_values("p_playoffs", ascending=False)
         inv = {v: k for k, v in labels.items()}
         swing = bw.groupby("team").p_playoffs.agg(lambda x: x.max() - x.min()).sort_values(ascending=False)
-        default = swing.index[:3].tolist()  # the three teams whose odds moved the most
+        default = with_my_team(swing.index[:3].tolist(), sorted(inv), my_team())  # yours + the biggest movers
         picks = st.multiselect("Highlight up to 3 teams", sorted(inv), default=default, max_selections=3,
                                key="odds_pick")
         base = alt.Chart(bw[~bw.team.isin(picks)]).mark_line(strokeWidth=1, color=P.muted).encode(

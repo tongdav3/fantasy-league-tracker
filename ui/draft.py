@@ -9,7 +9,7 @@ from metrics import acquisitions as aq
 from metrics import draft as dr
 from metrics import team_scores as ts
 from metrics import values as vl
-from ui.tables import dataframe
+from ui.tables import dataframe, my_team, team_index
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 from ui.errors import guarded
 
@@ -178,7 +178,8 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
 
 def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     inv = {v: k for k, v in labels.items()}
-    team = st.selectbox("Team", sorted(inv), key="draft_team")
+    opts = sorted(inv)
+    team = st.selectbox("Team", opts, index=team_index(opts, my_team()), key="draft_team")
     tid = inv[team]
     t = g[g.team_id == tid].sort_values("pick_no")
     s = r["teams"].loc[tid]

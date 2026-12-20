@@ -7,7 +7,7 @@ import streamlit as st
 
 from metrics import lineups as lu
 from metrics import team_scores as ts
-from ui.tables import dataframe
+from ui.tables import dataframe, my_team, team_index
 from ui.common import P, chart, table, table_height, team_labels
 from ui.errors import guarded
 
@@ -164,7 +164,8 @@ def regret_tab(r: dict, labels: dict, name) -> None:
     reg["Team"] = reg.team_id.map(labels)
     reg["Started"] = reg.started_id.map(name)
     reg["Should have started"] = reg.benched_id.map(name)
-    team = st.selectbox("Team", ["All teams"] + sorted(reg.Team.unique()), key="regret_team")
+    opts = ["All teams"] + sorted(reg.Team.unique())
+    team = st.selectbox("Team", opts, index=team_index(opts, my_team()), key="regret_team")
     if team != "All teams":
         reg = reg[reg.Team == team]
     only_costly = st.checkbox("Only decisions in losses the optimal lineup would have won")
@@ -258,7 +259,8 @@ def positional_tab(r: dict, labels: dict) -> None:
 def players_tab(r: dict, labels: dict) -> None:
     bp = r["by_player"].copy()
     bp["team"] = bp.team_id.map(labels)
-    team = st.selectbox("Team", sorted(bp.team.unique()), key="players_team")
+    opts = sorted(bp.team.unique())
+    team = st.selectbox("Team", opts, index=team_index(opts, my_team()), key="players_team")
     t = bp[bp.team == team].sort_values("started_points", ascending=False)
     c1, c2 = st.columns([3, 2])
     with c1:
@@ -290,8 +292,9 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
     st.caption("Check any team-week against the platform: real lineup vs. optimal, the bench, and the regret swaps.")
     c = st.columns(2)
     inv = {v: k for k, v in labels.items()}
-    team = c[0].selectbox("Team", sorted(inv), key="insp_team")
-    week = c[1].selectbox("Week", weeks[::-1], key="insp_week")
+    opts = sorted(inv)
+    team = c[0].selectbox("Team", opts, index=team_index(opts, my_team()), key="insp_team", bind="query-params")
+    week = c[1].selectbox("Week", weeks[::-1], key="insp_week", bind="query-params")
     tid = inv[team]
     e = r["eff"][(r["eff"].week == week) & (r["eff"].team_id == tid)]
     if e.empty:
