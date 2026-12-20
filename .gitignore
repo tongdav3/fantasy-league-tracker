@@ -7,3 +7,4 @@ __pycache__/
 .claude/handoff/
 .claude/settings.local.json
 .claude/worktrees/
+shots/

@@ -21,6 +21,16 @@ lists them). ESPN needs the numeric `leagueId` from the league URL.
 (`{"espn_s2": "...", "SWID": "{...}"}`; the folder is gitignored). They are sent with
 requests only and never cached, logged or stored. Public leagues need nothing.
 
+## Working on the site
+
+- **Before styling, adding a table or chart, or touching navigation:** read
+  [docs/streamlit-notes.md](docs/streamlit-notes.md), the Streamlit 1.68 behaviours this app depends on and the
+  traps already found. Design rules are in [DESIGN.md](DESIGN.md); decisions and their reasons in
+  [docs/design/decisions.md](docs/design/decisions.md).
+- **Screenshots and a smoke check of every page** (light and dark), with the app running:
+  `FL_QUERY='l=...&t=...' node tools/shots.js`. `--pages`, `--tab`, `--clip` and `--phone` narrow it; see the top
+  of [tools/shots.js](tools/shots.js). PNGs go to `shots/` (git-ignored). Needs Playwright with Chromium.
+
 ## Architecture
 
 ```
