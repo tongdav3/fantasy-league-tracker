@@ -15,6 +15,7 @@ from core import store
 from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
+from ui.errors import guarded_page, logger
 from ui import site as site_css
 from ui import tables as table_style
 from ui.home import data_time, first_game_day, page_query, render_matchup
@@ -110,6 +111,7 @@ def refresh_league(ref) -> None:
         else:
             failed().pop(ref.label, None)
     except Exception:  # noqa: BLE001 - keep it; the page offers Try again
+        logger.warning("Couldn't reload %s", ref.label, exc_info=True)
         failed()[ref.label] = PLATFORM_NAMES[ref.platform]
 
 
@@ -154,6 +156,7 @@ def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
                 ss["choose_league"] = {"platform": spec.platform, "season": spec.season, "user": e.user,
                                        "leagues": e.leagues}
             else:
+                logger.warning("Couldn't open %s", spec, exc_info=True)
                 st.error(deploy.friendly_error(e, spec, site.public_mode))
 
 
@@ -188,8 +191,9 @@ def restore_session() -> None:
                 label = deploy.ensure_fresh(spec, site)
                 ss.setdefault("owner_labels", []).append(label)
                 add_league(label)
-            except Exception as e:  # noqa: BLE001
-                st.warning(f"Couldn't refresh {spec.key}: {e}")
+            except Exception:  # noqa: BLE001
+                logger.exception("Couldn't refresh owner league %s", spec.key)
+                st.warning(f"Couldn't refresh {spec.key}. The details are in the app logs.")
     # keep open leagues fresh (at most one re-pull per refresh period per server)
     for label in list(my_leagues()):
         ref = deploy.ref_from_label(label)
@@ -440,8 +444,9 @@ def league_page(module, page: str):
             return
         try:
             meta, tables = current_data(label)
-        except Exception as e:  # noqa: BLE001
-            st.error(f"Couldn't load this league ({e}). Try opening it again.")
+        except Exception:  # noqa: BLE001
+            logger.exception("Couldn't load stored league %s", label)
+            st.error("Couldn't load this league. Try opening it again.")
             return
         team = my_teams().get(label)
         table_style.set_context(team_labels(tables["teams"]).get(team) if team is not None else None, page)
@@ -451,11 +456,11 @@ def league_page(module, page: str):
             st.warning(w)
         show_settings_note(params)
         module.render(meta, tables, params)
-    return run
+    return guarded_page(run, page)
 
 
 PAGES = {
-    "home": st.Page(home, title="Home", icon=":material/home:", default=True, url_path="home"),
+    "home": st.Page(guarded_page(home, "home"), title="Home", icon=":material/home:", default=True, url_path="home"),
     "scores": st.Page(league_page(tier1, "scores"), title="Scores & luck", icon=":material/scoreboard:", url_path="scores"),
     "lineups": st.Page(league_page(tier2, "lineups"), title="Lineups", icon=":material/groups:", url_path="lineups"),
     "draft": st.Page(league_page(draft, "draft"), title="Draft", icon=":material/format_list_numbered:", url_path="draft"),

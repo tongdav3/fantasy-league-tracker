@@ -174,6 +174,8 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Settings changed | Your settings: ⟨changed settings⟩ · Reset settings |
 | League forgotten | Removed ⟨league⟩ from this page. · Undo |
 | Several Sleeper leagues | ⟨user⟩ is in ⟨n⟩ Sleeper leagues in ⟨season⟩. Which one? |
+| Part of a page fails | Something went wrong showing this part of the page. The rest of the site still works. If it keeps happening, try reloading the page. |
+| Trades tab, no two-team trades | No two-team trades yet. Trades between three or more teams, and trades ESPN sent without their players, aren't shown here. |
 
 ### Errors when opening a league
 

@@ -11,6 +11,7 @@ from metrics import team_scores as ts
 from metrics import values as vl
 from ui.tables import dataframe
 from ui.common import P, chart, md_escape, table, table_height, team_labels
+from ui.errors import guarded
 
 METHOD = """
 **Season points.** Regular-season fantasy points in your league's scoring, for whichever team
@@ -93,15 +94,15 @@ def render(meta: dict, tables: dict, params: dict) -> None:
     st.caption(f"Regular-season weeks {r['weeks'][0]}–{r['weeks'][-1]} · {len(g)} picks · alternatives use "
                f"{src.get(r['adp_source'], 'this draft’s own order (no ADP available)')}")
     tabs = st.tabs(["Overview", "Team profiles", "Rounds", "Hit & bust rates", "Method"])
-    with tabs[0]:
+    with tabs[0], guarded("Draft: Overview"):
         overview(g, r, labels, name)
-    with tabs[1]:
+    with tabs[1], guarded("Draft: Team profiles"):
         profiles(g, r, labels, name)
-    with tabs[2]:
+    with tabs[2], guarded("Draft: Rounds"):
         rounds(g, r, name)
-    with tabs[3]:
+    with tabs[3], guarded("Draft: Hit & bust rates"):
         rates(g)
-    with tabs[4]:
+    with tabs[4], guarded("Draft: Method"):
         st.markdown(METHOD)
 
 

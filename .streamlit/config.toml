@@ -1,6 +1,11 @@
 [browser]
 gatherUsageStats = false
 
+# Visitors never see a traceback: an uncaught error shows Streamlit's generic message, and the
+# details go to the app log (⋮ → Manage app). Pages and tabs catch their own errors first (ui/errors.py).
+[client]
+showErrorDetails = "none"
+
 # Self-hosted font: static/ is served at app/static/, so visitors never contact a font service.
 [server]
 enableStaticServing = true

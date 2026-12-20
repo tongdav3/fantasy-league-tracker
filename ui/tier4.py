@@ -13,6 +13,7 @@ from metrics import odds as od
 from metrics import team_scores as ts
 from ui.tables import dataframe
 from ui.common import P, chart, load_league, table, table_height, team_labels
+from ui.errors import guarded
 
 N_SIMS = 10000
 
@@ -82,16 +83,16 @@ def render(meta: dict, tables: dict, params: dict) -> None:
     if int(meta.get("num_divisions") or 1) > 1:
         st.warning("This league has divisions. Playoff odds ignore division winners and seed on record + points.")
     tabs = st.tabs(["Playoff odds", "Championship odds", "Win probability", "History", "Method"])
-    with tabs[0]:
+    with tabs[0], guarded("Odds & history: Playoff odds"):
         if "sim" in r:
             playoff_tab(r, labels, meta)
-    with tabs[1]:
+    with tabs[1], guarded("Odds & history: Championship odds"):
         title_tab(r, labels, meta)
-    with tabs[2]:
+    with tabs[2], guarded("Odds & history: Win probability"):
         winprob_tab(r, labels)
-    with tabs[3]:
+    with tabs[3], guarded("Odds & history: History"):
         history_tab(meta)
-    with tabs[4]:
+    with tabs[4], guarded("Odds & history: Method"):
         st.markdown(METHOD)
 
 

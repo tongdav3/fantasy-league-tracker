@@ -14,6 +14,7 @@ from metrics import trades as tr
 from metrics import values as vl
 from ui.tables import dataframe
 from ui.common import P, chart, md_escape, table, table_height, team_labels
+from ui.errors import guarded, logger
 
 SOURCES_ORDER = ["draft", "trade", "waiver", "free_agent", "commissioner", "other"]
 
@@ -109,8 +110,9 @@ def compute(league_key: str, _tables: dict, meta: dict, weeks: tuple[int, ...]) 
         out.update(values=vals, values_label=label, shares=shares, starters=spp, repl=repl)
         out["sides"] = tr.paper_vs_reality(sides, t["transactions"],
                                            lambda d: fc.load_values(meta, cfg, as_of=d))
-    except Exception as e:  # noqa: BLE001 - values are optional
-        out["values_error"] = str(e)
+    except Exception:  # noqa: BLE001 - values are optional
+        logger.warning("FantasyCalc values unavailable for %s", league_key, exc_info=True)
+        out["values_error"] = True
         out["sides"] = sides
     return out
 
@@ -132,22 +134,22 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
     st.caption(f"Regular-season weeks {weeks[0]}–{weeks[-1]} · " + fc.ATTRIBUTION)
     if "values_error" in r:
-        st.warning(f"FantasyCalc values unavailable ({r['values_error']}). Value features are skipped.")
+        st.warning("FantasyCalc values are unavailable right now, so the value features on this page are skipped.")
     tabs = st.tabs(["Trades", "Trade inspector", "Waivers & FAAB", "Team building", "Values", "Trade finder",
                     "Method"])
-    with tabs[0]:
+    with tabs[0], guarded("Trades & moves: Trades"):
         trades_tab(r, labels, name)
-    with tabs[1]:
+    with tabs[1], guarded("Trades & moves: Trade inspector"):
         inspector_tab(r, labels, name, weeks)
-    with tabs[2]:
+    with tabs[2], guarded("Trades & moves: Waivers & FAAB"):
         waivers_tab(r, labels, meta)
-    with tabs[3]:
+    with tabs[3], guarded("Trades & moves: Team building"):
         building_tab(r, labels)
-    with tabs[4]:
+    with tabs[4], guarded("Trades & moves: Values"):
         values_tab(r, tables, labels, name, meta)
-    with tabs[5]:
+    with tabs[5], guarded("Trades & moves: Trade finder"):
         finder_tab(r, tables, labels, name, meta, weeks)
-    with tabs[6]:
+    with tabs[6], guarded("Trades & moves: Method"):
         st.markdown(METHOD)
 
 

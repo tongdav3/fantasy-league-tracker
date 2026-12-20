@@ -8,6 +8,7 @@ import streamlit as st
 from metrics import team_scores as ts
 from ui.tables import dataframe
 from ui.common import P, chart, md_escape, table, table_height, team_labels
+from ui.errors import guarded
 
 METHOD = """
 **Window.** Completed regular-season weeks only (week 1 through the last regular-season week,
@@ -74,19 +75,19 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
     tabs = st.tabs(["Standings & luck", "Schedule swap", "Close games", "Consistency",
                     "Power rankings", "Weekly awards", "Method"])
-    with tabs[0]:
+    with tabs[0], guarded("Scores & luck: Standings & luck"):
         standings_tab(summary)
-    with tabs[1]:
+    with tabs[1], guarded("Scores & luck: Schedule swap"):
         swap_tab(g, labels)
-    with tabs[2]:
+    with tabs[2], guarded("Scores & luck: Close games"):
         close_tab(g, summary, labels, params["close_margin"])
-    with tabs[3]:
+    with tabs[3], guarded("Scores & luck: Consistency"):
         consistency_tab(summary)
-    with tabs[4]:
+    with tabs[4], guarded("Scores & luck: Power rankings"):
         power_tab(g, summary, labels, params)
-    with tabs[5]:
+    with tabs[5], guarded("Scores & luck: Weekly awards"):
         awards_tab(g, labels)
-    with tabs[6]:
+    with tabs[6], guarded("Scores & luck: Method"):
         st.markdown(METHOD)
 
 

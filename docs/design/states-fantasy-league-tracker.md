@@ -13,6 +13,7 @@ Strings in quotes not found in `copy-fantasy-league-tracker.md` are added to its
 | Settings differ from defaults | Every league page | The data caption gains: "Your settings: close games ≤ ⟨x⟩ pts · Elo sensitivity ⟨k⟩ · playoffs included" (only the changed ones) and a Reset settings link. | Reset to defaults | Reset restores 10 pts, 20 and playoffs excluded. Settings are not saved in the URL, so a reload also resets them. | Major |
 | League forgotten by mistake | Sidebar, "Forget this league on this device" | The league leaves the list. A notice in the sidebar: "Removed ⟨league⟩ from this page." with an Undo button. | Undo | Undo puts the league back in the list and the URL. The notice stays until the next league is opened or forgotten. | Major |
 | Home opened at /home | Any link or bookmark to /home | Home, with no "Page not found" dialog | — | /home and / serve the same page. | Minor |
+| Part of a page fails | Any page, or one tab of a league page, hits an unexpected error | In place of that page or tab: "Something went wrong showing this part of the page. The rest of the site still works. If it keeps happening, try reloading the page." Other tabs, the sidebar and the other pages work as usual. No traceback, error type or error text. | Use the other tabs and pages; reload | The full error goes to the app log (⋮ → Manage app). Anything that slips past is redacted by Streamlit (`client.showErrorDetails = "none"`). | Major |
 
 ### Home: choosing your team
 

@@ -87,8 +87,11 @@ Charts switch with it.
     when the app starts, so without a reboot those changes never take effect.
 
   After rebooting, open the site once to check that Home loads.
-- **Problems:** on share.streamlit.io, click **⋮ → Manage app** to see logs, or
-  **⋮ → Reboot app** to restart.
+- **Problems:** visitors never see error details. When part of a page fails they see "Something
+  went wrong showing this part of the page…", and the rest of the page keeps working. The full
+  error, with its traceback, is in the app logs: on share.streamlit.io, click **⋮ → Manage app**
+  and search the log for `Failed showing` (the page and tab are named there). **⋮ → Reboot app**
+  restarts the app.
 - **Who can see it:** apps deployed from a public repo are public by default. Use the app's
   **Share** button / **Settings → Sharing** if you want to limit viewers.
 

@@ -9,6 +9,7 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from ui.tables import dataframe
 from ui.common import P, chart, table, table_height, team_labels
+from ui.errors import guarded
 
 
 METHOD = """
@@ -84,21 +85,21 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 
     tabs = st.tabs(["Efficiency", "Regret log", "Dead slots", "Projected vs. actual", "Positional strength",
                     "Players", "Lineup inspector", "Method"])
-    with tabs[0]:
+    with tabs[0], guarded("Lineups: Efficiency"):
         efficiency_tab(r, labels)
-    with tabs[1]:
+    with tabs[1], guarded("Lineups: Regret log"):
         regret_tab(r, labels, name)
-    with tabs[2]:
+    with tabs[2], guarded("Lineups: Dead slots"):
         dead_tab(r, labels, name)
-    with tabs[3]:
+    with tabs[3], guarded("Lineups: Projected vs. actual"):
         projected_tab(r, labels)
-    with tabs[4]:
+    with tabs[4], guarded("Lineups: Positional strength"):
         positional_tab(r, labels)
-    with tabs[5]:
+    with tabs[5], guarded("Lineups: Players"):
         players_tab(r, labels)
-    with tabs[6]:
+    with tabs[6], guarded("Lineups: Lineup inspector"):
         inspector_tab(r, tables, labels, name, weeks)
-    with tabs[7]:
+    with tabs[7], guarded("Lineups: Method"):
         st.markdown(METHOD)
 
 
