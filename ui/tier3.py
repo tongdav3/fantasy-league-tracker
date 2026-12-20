@@ -228,7 +228,13 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
                          column_config=nc, height=table_height(len(worst)))
 
 
+TRADE_TABLE_COLS = ["transaction_id", "Week", "Team A", "A received", "Team B", "B received", "A value", "B value",
+                    "Winner", "Margin", "Note", "Picks/FAAB"]
+
+
 def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
+    """One row per two-team trade. Trades with one side (ESPN sent no players) or three sides are left out,
+    so the table can be empty; it keeps its columns either way."""
     rows = []
     for tid, g in sides.groupby("transaction_id", sort=False):
         if len(g) != 2:
@@ -258,7 +264,7 @@ def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
                     "Agree?": "" if a.note else ("Yes" if (a.won and a.paper_won) or (b.won and b.paper_won)
                                                  else "No")}
         rows.append(row)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=None if rows else TRADE_TABLE_COLS)
 
 
 def trades_tab(r: dict, labels: dict, name) -> None:
@@ -271,6 +277,10 @@ def trades_tab(r: dict, labels: dict, name) -> None:
                "waiver-baseline fills for empty slots, and a waiver floor for players who scored below it. This is a "
                "hindsight result, not a measure of trade skill.")
     t = _trade_table(sides, labels, name)
+    if t.empty:
+        st.info("No two-team trades yet. Trades between three or more teams, and trades ESPN sent without "
+                "their players, aren't shown here.")
+        return
     scored = t[t.Note == ""]
     if "Agree?" in t:
         agree = (scored["Agree?"] == "Yes").sum()
@@ -304,6 +314,9 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     st.caption("Every number behind one trade's impact, so you can check it by hand.")
     t = _trade_table(sides, labels, name)
     t = t[t.Note == ""]
+    if t.empty:
+        st.info("No scored two-team trades to inspect.")
+        return
     opts = {row.transaction_id: f"Week {row.Week}: {row['Team A']} ⇄ {row['Team B']} "
                                 f"({row['A received'][:40]} / {row['B received'][:40]})" for _, row in t.iterrows()}
     tid = st.selectbox("Trade", list(opts), format_func=opts.get, key="trade_pick")

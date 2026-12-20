@@ -120,3 +120,15 @@ def test_repeated_waiver_keeps_the_executed_copy():
     assert t.iloc[0].status == "complete" and len(t) == 1
     routes = acquisition_routes(mv)
     assert routes.player_id.tolist() == ["5"] and routes.waiver_bid.tolist() == [9]
+
+
+def test_declined_trade_is_not_a_trade():
+    # League 897022809, week 10: ESPN marks the act of declining an offer EXECUTED. It has no
+    # players and only the declining team, and points at the declined proposal.
+    decline = {"id": "fd7e", "type": "TRADE_DECLINE", "status": "EXECUTED", "teamId": 6, "scoringPeriodId": 10,
+               "proposedDate": 1794845571873, "relatedTransactionId": "c6b2", "bidAmount": 0}
+    veto = {**decline, "id": "v1", "type": "TRADE_VETO"}
+    warns = []
+    t, mv = build_transactions({10: {"transactions": [decline, veto]}}, warns)
+    assert t.empty and mv.empty
+    assert warns == []

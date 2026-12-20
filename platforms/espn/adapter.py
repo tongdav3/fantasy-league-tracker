@@ -7,6 +7,8 @@ ESPN-specific notes:
   canonical tables are per week; matchup_period keeps the ESPN grouping.
 - Trades: ESPN's transaction feed may omit the players in trades the viewer
   is not part of. Executed trades with no player legs raise a warning.
+  TRADE_DECLINE and TRADE_VETO records are EXECUTED too (the answer went
+  through); they are not trades.
 - DT/DE/CB/S slots are mapped to DL/DB (slightly looser eligibility).
 """
 from __future__ import annotations
@@ -36,6 +38,9 @@ PRO_TEAM = {0: None, 1: "ATL", 2: "BUF", 3: "CHI", 4: "CIN", 5: "CLE", 6: "DAL",
             17: "NE", 18: "NO", 19: "NYG", 20: "NYJ", 21: "PHI", 22: "ARI", 23: "PIT", 24: "LAC",
             25: "SF", 26: "SEA", 27: "TB", 28: "WSH", 29: "CAR", 30: "JAX", 33: "BAL", 34: "HOU"}
 TX_TYPES = {"FREEAGENT": "free_agent", "WAIVER": "waiver", "WAIVER_ERROR": "waiver"}
+# Answers to a trade offer that never complete it. ESPN marks the answer itself EXECUTED (the decline
+# or veto went through), so status alone can't tell them from an accepted trade.
+TRADE_REFUSALS = {"TRADE_DECLINE", "TRADE_VETO"}
 STAT_RECEPTION = 53  # ESPN statId for receptions (PPR value)
 ACTUAL, PROJECTED, WEEKLY = 0, 1, 1  # statSourceId / statSplitTypeId
 
@@ -246,8 +251,8 @@ def build_transactions(weekly: dict[int, dict], warnings: list[str]):
         for t in (data or {}).get("transactions") or []:
             raw_type, raw_status = t.get("type", ""), t.get("status", "")
             if raw_type.startswith("TRADE"):
-                if raw_status != "EXECUTED":
-                    continue  # proposals, declines, vetoes: not completed trades
+                if raw_status != "EXECUTED" or raw_type in TRADE_REFUSALS:
+                    continue  # open or withdrawn proposals, declines, vetoes: not completed trades
                 ttype = "trade"
             elif raw_type in TX_TYPES:
                 ttype = TX_TYPES[raw_type]
