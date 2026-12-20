@@ -95,9 +95,9 @@ def test_status_final(league):
 def test_unlucky_loss(league):
     m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
     assert (m.kind, m.result, m.luck.tag) == ("game", "Lost by 15.0", "Unlucky loss")
-    assert m.luck.line == "100.0 was the 2nd-best score of week 2: against every team you'd have gone 2–1."
+    assert m.luck.line == "You scored 100.0 in week 2: against every team you'd have gone 2–1."
     assert (m.team, m.opp, m.team_record, m.score, m.opp_score) == ("Alpha", "Bravo", "1–1", 100.0, 115.0)
-    assert m.luck.back == "2–1 vs everyone"
+    assert m.luck.back == "2nd of 4 scores"   # the flip shows what the sentence doesn't
 
 
 def test_lucky_win(league):
@@ -112,8 +112,8 @@ def test_expected_win_and_loss(league):
 
 def test_perfect_lineup(league):
     m = build_matchup(league.tables, league.meta, team_id=1, week=2, now_ms=LATE)
-    assert m.lineup == Verdict("Perfect", "You started your best possible lineup.", quiet=True,
-                               back="0.0 on the bench")
+    assert m.lineup == Verdict("Perfect", "You started your best possible lineup.", quiet=False,
+                               back="0.0 on the bench")   # a good verdict gets the solid front
 
 
 def test_lineup_cost_the_win(league):
@@ -185,7 +185,14 @@ def test_nfl_bye_player_note(league):
 
 
 def test_top_score_reads_best(league):
-    assert build_matchup(league.tables, league.meta, 2, 2, LATE).luck.line.startswith("115.0 was the best score of week 2:")
+    assert build_matchup(league.tables, league.meta, 2, 2, LATE).luck.back == "Best of 4 scores"
+
+
+def test_flip_backs_never_repeat_their_sentence(league):
+    for team in (1, 2, 3, 4):
+        m = build_matchup(league.tables, league.meta, team, 2, LATE)
+        for v in (m.luck, m.lineup):
+            assert v.back and v.back.split(" ")[0] not in v.line, (team, v)
 
 
 def test_espn_team_alias_is_not_a_bye(league):

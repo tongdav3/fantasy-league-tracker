@@ -220,10 +220,10 @@ def _luck(g: pd.DataFrame, team_id, week: int) -> Verdict:
         tag, quiet = ("Unlucky loss", False) if share >= 0.5 else ("Expected loss", True)
     else:
         tag, quiet = "Tie", True
-    best = "best" if rank == 1 else f"{_ordinal(rank)}-best"
-    line = (f"{me.points:.1f} was the {best} score of week {week}: "
-            f"against every team you'd have gone {_record(w, l, t)}.")
-    return Verdict(tag, line, quiet, f"{_record(w, l, t)} vs everyone")
+    # The sentence gives the record against everyone; the flip gives what it doesn't: where the score ranked.
+    line = f"You scored {me.points:.1f} in week {week}: against every team you'd have gone {_record(w, l, t)}."
+    place = "Best" if rank == 1 else _ordinal(rank)
+    return Verdict(tag, line, quiet, f"{place} of {len(wk)} scores")
 
 
 def _lineup(tables, meta, team_id, week, me, opp_name) -> Verdict:
@@ -236,7 +236,7 @@ def _lineup(tables, meta, team_id, week, me, opp_name) -> Verdict:
     best = max(float(opt.points.sum()), float(me.points))
     left = best - float(me.points)
     if left < 0.05:
-        return Verdict("Perfect", "You started your best possible lineup.", True, "0.0 on the bench")
+        return Verdict("Perfect", "You started your best possible lineup.", False, "0.0 on the bench")
     if me.result in ("L", "T") and best > me.opp_points:
         return Verdict("Cost you the win", f"Your best possible lineup would have scored {best:.1f}, "
                                            f"enough to beat {opp_name}'s {me.opp_points:.1f}.", False,
@@ -245,7 +245,8 @@ def _lineup(tables, meta, team_id, week, me, opp_name) -> Verdict:
         return Verdict("Cost you a tie", f"Your best possible lineup would have scored {best:.1f}, "
                                          f"enough to tie {opp_name}'s {me.opp_points:.1f}.", False,
                        f"{left:.1f} on the bench")
-    return Verdict("No cost", f"{left:.1f} points were left on the bench, not enough to change the result.", True,
+    return Verdict("No cost", f"Your best possible lineup would have scored {best:.1f}, not enough to change the "
+                              "result.", True,
                    f"{left:.1f} on the bench")
 
 

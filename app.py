@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import time
 
+from pathlib import Path
+
 import streamlit as st
 
 import config
@@ -27,7 +29,8 @@ def sidebar_state(query_params) -> str:
     return "collapsed" if query_params.get("l") else "auto"
 
 
-st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide",
+st.set_page_config(page_title="Fantasy League Tracker", page_icon=str(Path(__file__).with_name("static") / "favicon.png"),
+                   layout="wide",
                    initial_sidebar_state=sidebar_state(st.query_params))
 cfg = config.Config()
 site = deploy.load()

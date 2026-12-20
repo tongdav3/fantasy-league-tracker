@@ -33,4 +33,5 @@ def test_lowest_sequential_bucket_is_unfilled_in_dark():
 
 def test_no_heat_on_a_two_value_column():
     df = pd.DataFrame({"Team": ["a", "b", "c"], "Playoffs": [1.0, 1.0, 0.0]})
-    assert _ctx(T.style(df, heat="Playoffs", heat_kind="sequential", mode="light", page="odds")) == {}
+    ctx = _ctx(T.style(df, heat="Playoffs", heat_kind="sequential", mode="light", page="odds"))
+    assert not any("background-color" in v for v in ctx.values())

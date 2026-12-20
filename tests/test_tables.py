@@ -29,11 +29,12 @@ def test_your_team_row_is_tinted_and_bold():
     ctx = _ctx(T.style(_df(), my_team="Bravo", mode="light", page="scores"))
     row = {c: ctx[(1, c)] for c in range(4)}
     assert all(v["font-weight"] == "600" and v["background-color"].startswith("rgba(") for v in row.values())
-    assert (0, 0) not in ctx
+    assert "background-color" not in ctx.get((0, 0), {})
 
 
 def test_no_team_no_highlight():
-    assert _ctx(T.style(_df(), my_team=None, mode="light", page="scores")) == {}
+    ctx = _ctx(T.style(_df(), my_team=None, mode="light", page="scores"))
+    assert not any("background-color" in v or "font-weight" in v for v in ctx.values())
 
 
 def test_team_found_in_the_index_too():
@@ -125,3 +126,4 @@ def test_unformatted_numbers_keep_streamlits_tidy_display():
     html = T.style(df, mode="light", page="odds", formatted={"Pct"}).to_html()
     assert "11.000000" not in html and ">11<" in html and ">101.2346<" in html and ">99.5<" in html
     assert "0.500000" in html   # a column with its own Streamlit format is left to Streamlit
+

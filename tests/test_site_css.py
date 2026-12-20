@@ -157,3 +157,10 @@ def test_sidebar_starts_collapsed_once_a_league_is_open():
     ns: dict = {}
     exec(compile(ast.Module([fn], []), "app.py", "exec"), ns)
     assert ns["sidebar_state"]({"l": "sleeper:1:2026"}) == "collapsed" and ns["sidebar_state"]({}) == "auto"
+
+
+def test_tab_title_and_favicon():
+    src = open("app.py").read()
+    assert 'page_title="Fantasy League Tracker"' in src and '"favicon.png"' in src
+    import pathlib
+    assert pathlib.Path("static/favicon.png").read_bytes()[:4] == b"\x89PNG"

@@ -247,3 +247,8 @@
 - Decided by: Owner
 - Why: With steals weighted toward late rounds, a +30 steal in round 14 outranked a +50 pick in round 2, though a high-end starter is worth more than a late flex steal. Steal score is now points above par with no round weight; bust weighting (0.5 + 0.5 × the round's share) is unchanged. The fresh-user review found "Biggest busts" listing Fair picks and teams' "Worst pick" being a Fair pick while the team had Busts. Now Biggest busts lists only Bust picks and Biggest steals only Hit picks, each with a Verdict column; a team's or round's worst pick is its worst Bust and best pick its best Hit, falling back to any verdict only when there is none. The +/- par and Hit rate columns carry hover help explaining why they can disagree (the owner judged that disagreement fair).
 - Rests on: owner's message, 2026-12-20; metrics/draft.py capital_scores, pick_by_verdict, biggest_busts, biggest_steals; tests/test_draft.py.
+
+## Pinned Team column stays faded (2026-12-20)
+Streamlit 1.68 draws every pinned dataframe column in its "faded" style, and a pandas Styler colour can't override it.
+Full-ink team names would mean unpinning the column, which loses the sticky names when a wide table scrolls sideways on
+a phone. Kept pinned; owner to choose if the trade should go the other way.
