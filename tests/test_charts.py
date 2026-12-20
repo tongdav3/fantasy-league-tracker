@@ -72,3 +72,18 @@ def test_layered_team_charts_keep_their_value_order(page):
         for layer in spec.get("layer", []):
             y = layer.get("encoding", {}).get("y", {})
             assert not (y.get("field") == "team" and y.get("sort") == "-x"), page
+
+
+@needs
+@pytest.mark.parametrize("page,field", [("lineups", "efficiency"), ("scores", "boom_rate"), ("odds", "p_title")])
+def test_team_charts_carry_the_tables_colour(page, field):
+    """The owner found efficiency, consistency and title charts grey next to the coloured tables (2026-12-20)."""
+    from ui.tables import SLATE
+    at = AppTest.from_function(_render_page, args=(SLEEPER, page), default_timeout=180)
+    at.session_state["fl_table_team"] = ME
+    at.run()
+    specs = [json.loads(ch.proto.spec) for ch in at.get("vega_lite_chart")]
+    assert not any(c in json.dumps(sp) for sp in specs for c in SLATE.values()), page
+    colours = [layer.get("encoding", {}).get("color", {}).get("field") for sp in specs
+               for layer in sp.get("layer", [sp])]
+    assert field in colours, page

@@ -8,8 +8,7 @@ import streamlit as st
 from metrics import lineups as lu
 from metrics import team_scores as ts
 from ui.tables import dataframe, my_team, team_index
-from ui.tables import SLATE as _SLATE
-from ui.common import P, chart, spotlight, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
+from ui.common import P, chart, heat_color, spotlight, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 
@@ -114,8 +113,9 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     with spotlight("efficiency"):
         lo = max(0.0, float(s.efficiency.min()) - 0.03)
         order = s.sort_values("efficiency", ascending=False).team.tolist()   # an explicit order: a layered chart drops sort="-x"
-        dots = alt.Chart(s).mark_circle(size=110, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=2).encode(
-            opacity=you_opacity(), stroke=you_stroke(),
+        dots = alt.Chart(s).mark_circle(size=110, strokeWidth=2, opacity=1).encode(   # Vega-Lite defaults circles to 0.7
+            color=heat_color("efficiency"),   # same blues as the Efficiency column below; the x axis is the legend
+            stroke=you_stroke(),   # no dimming: it muddies a colour scale
             x=alt.X("efficiency:Q", title="Efficiency (actual ÷ best possible)", axis=alt.Axis(format="%"),
                     scale=alt.Scale(domain=[lo, 1.0])),
             y=alt.Y("team:N", sort=order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),

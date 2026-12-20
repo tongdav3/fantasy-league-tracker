@@ -8,8 +8,7 @@ import streamlit as st
 
 from metrics import team_scores as ts
 from ui.tables import dataframe, my_team, spark_values, sparkline, with_my_team
-from ui.common import P, chart, md_escape, me_name, spotlight, theme_mode, table, table_height, team_labels, you_axis, you_label, you_opacity, you_stroke
-from ui.tables import SLATE as _SLATE
+from ui.common import P, chart, heat_color, md_escape, me_name, spotlight, theme_mode, table, table_height, team_labels, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 METHOD = """
@@ -220,8 +219,9 @@ def consistency_tab(s: pd.DataFrame) -> None:
     st.subheader("Scoring level vs. volatility")
     st.caption("Right = scores more. Up = swings more from week to week. Hover for top- and bottom-quarter weeks.")
     d = s[["team", "PF", "sd", "cv", "boom_rate", "bust_rate"]].assign(ppg=s.PF / s.weeks)
-    pts = alt.Chart(d).mark_circle(size=90, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=2).encode(
-        opacity=you_opacity(), stroke=you_stroke(),
+    pts = alt.Chart(d).mark_circle(size=110, strokeWidth=2, opacity=1).encode(   # Vega-Lite defaults circles to 0.7
+        color=heat_color("boom_rate", "Top-quarter weeks"),   # the heat column of the table below
+        stroke=you_stroke(),   # no dimming: it muddies a colour scale
         x=alt.X("ppg:Q", title="Points per game", scale=alt.Scale(zero=False)),
         y=alt.Y("sd:Q", title="Week-to-week spread (points)", scale=alt.Scale(zero=False)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("ppg:Q", format=".2f", title="Points per game"),

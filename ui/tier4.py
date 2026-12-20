@@ -13,8 +13,7 @@ from metrics import odds as od
 from metrics import team_scores as ts
 from metrics.matchup import playoff_label
 from ui.tables import dataframe, my_team, spark_values, sparkline, with_my_team
-from ui.tables import SLATE as _SLATE
-from ui.common import P, chart, load_league, md_escape, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
+from ui.common import P, chart, heat_color, load_league, md_escape, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 N_SIMS = 10000
@@ -278,10 +277,11 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
     st.caption(f"{N_SIMS:,} simulations of the winners bracket from its current state "
                f"(playoffs start in week {meta['playoff_week_start']}).")
     order = d.sort_values("p_title", ascending=False).team.tolist()   # an explicit order: a layered chart drops sort="-x"
-    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=1.5).encode(
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, strokeWidth=1.5).encode(
+        color=heat_color("p_title"),   # blues like the odds tables; the x axis is the legend
         x=alt.X("p_title:Q", title="Chance to win the title", axis=alt.Axis(format="%")),
         y=alt.Y("team:N", sort=order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
-        opacity=you_opacity(), stroke=you_stroke(),
+        stroke=you_stroke(),   # no dimming: it muddies a colour scale
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("p_title:Q", format=".1%", title="Title"),
                  alt.Tooltip("p_final:Q", format=".1%", title="Reach title game")])
     you = you_label(d, "team", x="p_title:Q", y=alt.Y("team:N", sort=order), text=lambda r: f"You · {r.p_title:.0%}")

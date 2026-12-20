@@ -174,3 +174,9 @@ def test_design_rules_hold_in_the_stylesheets():
         solid = re.findall(r"linear-gradient\((var\(--[\w-]+\)), \1\)", css)   # one colour: a drawn shape, not a fade
         assert css.count("gradient(") == len(solid), name
         assert not re.search(r"box-shadow:\s*0 \d+px \d+px", css), name
+
+
+def test_updating_keeps_the_page_at_full_strength_with_a_bar_instead():
+    """Streamlit fades stale elements to 33% during a rerun; the owner saw it as the page greying out (2026-12-20)."""
+    assert "opacity: 1 !important" in _rule('[data-stale="true"]')
+    assert "var(--fl-page)" in _rule(':has([data-stale="true"])::after')

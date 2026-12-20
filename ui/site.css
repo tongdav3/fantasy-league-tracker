@@ -119,6 +119,16 @@
 #vg-tooltip-element.vg-tooltip td.key { color: var(--fl-bink2); }
 #vg-tooltip-element.vg-tooltip td.value { color: var(--fl-bink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* Updating: Streamlit fades every element to 33% while the page reruns (after any click, or while a league page
+   computes), which reads as the page greying out. Keep it at full strength and show a thin bar in the page's colour
+   along the top instead, after half a second so quick updates don't flicker. */
+[data-testid="stElementContainer"][data-stale="true"] { opacity: 1 !important; transition: none !important; }
+[data-testid="stApp"]:has([data-stale="true"])::after { content: ""; position: fixed; top: 0; left: 0; right: 0;
+  height: 3px; z-index: 999999; background: var(--fl-page); transform-origin: left; opacity: 0;
+  animation: fl-busy 1.2s cubic-bezier(.22,1,.36,1) .5s infinite; }
+@keyframes fl-busy { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+
 @media (prefers-reduced-motion: reduce) {
   [data-testid="stApp"] *, [data-testid="stApp"] *::before { transition: none !important; }
+  [data-testid="stApp"]:has([data-stale="true"])::after { animation: none; opacity: 1; }
 }

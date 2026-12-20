@@ -59,7 +59,7 @@ class _Palette:
 P = _Palette()
 
 
-DIM = 0.45   # every team but yours, in a chart that marks yours
+DIM = 0.7    # every team but yours, in a chart that marks yours (0.45 washed the colour out to grey)
 
 
 def me_name() -> str | None:
@@ -108,6 +108,14 @@ def spotlight(key: str):
 
 
 _UNSET = object()
+
+
+def heat_color(field: str, title: str | None = None, fmt: str = ".0%"):
+    """Colour a chart's marks on the tables' sequential heat scale (light to deep blue), so a chart and the table
+    beside it read the same way. The palest step is skipped: it vanishes against the page in both themes. Don't dim
+    other teams on top of it (you_opacity): that muddies the blues; mark yours with you_stroke and you_label."""
+    legend = alt.Legend(title=title, format=fmt, gradientLength=160) if title else None
+    return alt.Color(f"{field}:Q", scale=alt.Scale(range=P.sequential[1:]), legend=legend)
 
 
 def you_opacity(field: str = "team", me=_UNSET):
