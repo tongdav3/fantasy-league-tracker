@@ -30,6 +30,10 @@ Trade impact (locked spec, a HINDSIGHT result, not a measure of trade skill):
   window, not week by week. A position with no baseline has a floor of 0.
 - Side value = its players' window points (floored) + its baseline fills.
   Winner = the higher side; margin = the difference.
+- Ties (revision 2026-12-20, at the league owner's request): sides are compared at display precision
+  (0.01 points), so a margin that rounds to 0.0 is a tie. A trade is also a tie when no player on either
+  side beat his waiver floor: both managers would have replaced everyone with waiver pickups, so a gap that
+  comes only from the positions' different waiver baselines doesn't count. A tie has no winner and margin 0.
 - Draft picks and FAAB that moved in the trade are listed, not valued.
 
 Paper vs reality:
@@ -146,6 +150,8 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
                   for ps in received.values() for p in ps}
         floor = {p: fill_factor * sum(float(base.get((w, pos.get(p)), 0.0)) for w in window if counts(w, p))
                  for p in raw_wp}
+        # no player beat his waiver floor: everyone would have been replaced by a waiver pickup
+        all_floored = bool(raw_wp) and all(floor[p] > 0 and raw_wp[p] <= floor[p] for p in raw_wp)
         wp = {p: max(raw_wp[p], floor[p]) for p in raw_wp}       # each player counts at least his floor
         for w in window:
             for tm, ps in received.items():
@@ -182,18 +188,11 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
                               "players": ps, "n_players": len(ps), "window": f"{window[0]}–{window[-1]}",
                               "player_points": p_pts, "floor_points": floor_pts, "baseline_points": fill_pts,
                               "value": p_pts + floor_pts + fill_pts,
-                              "fills": fills, "note": ""})
+                              "fills": fills, "note": "", "all_floored": all_floored})
     sides = pd.DataFrame(sides_out)
     if sides.empty:
         return sides, pd.DataFrame(detail)
-    # winner / margin per trade (two-team trades: margin = difference; n-team: vs runner-up)
-    best = sides.groupby("transaction_id").value.transform("max")
-    n_best = sides.groupby("transaction_id").value.transform(lambda v: (v == v.max()).sum())
-    scored = sides.note == ""
-    sides["won"] = scored & (sides.value == best) & (n_best == 1)  # an exact tie has no winner
-    # margin = own value - the other side's (all trades in scope are two-team; for
-    # three-team trades this is own minus the sum of the others)
-    sides["margin"] = sides.value - (sides.groupby("transaction_id").value.transform("sum") - sides.value)
+    sides = decide_winners(sides)
     pk = picks.groupby(["transaction_id", "to_team_id"]).apply(
         lambda g: [f"{s} R{r}" for s, r in zip(g.pick_season, g["round"])], include_groups=False).to_dict() \
         if len(picks) else {}
@@ -203,16 +202,35 @@ def trade_impact(transactions: pd.DataFrame, moves: pd.DataFrame, picks: pd.Data
     return sides, pd.DataFrame(detail)
 
 
+def decide_winners(sides: pd.DataFrame) -> pd.DataFrame:
+    """won / tie / margin per side. Values are compared at display precision (0.01), so float noise is
+    never a win; a trade where no player beat his waiver floor is a tie (owner, 2026-12-20). Margin =
+    own value minus the other sides' (two-team: the difference); 0 for a tie."""
+    sides = sides.copy()
+    scored = sides.note == ""
+    v = sides.value.round(2)
+    best = v.groupby(sides.transaction_id).transform("max")
+    n_best = v.groupby(sides.transaction_id).transform(lambda x: (x == x.max()).sum())
+    floored = sides.get("all_floored", pd.Series(False, index=sides.index)).fillna(False).astype(bool)
+    sides["tie"] = scored & ((n_best > 1) | floored)
+    sides["won"] = scored & (v == best) & ~sides.tie
+    margin = sides.value - (sides.groupby("transaction_id").value.transform("sum") - sides.value)
+    sides["margin"] = margin.where(~sides.tie, 0.0)
+    return sides
+
+
 def net_by_team(sides: pd.DataFrame) -> pd.DataFrame:
     """Per team, over scored trades: trades, won, lost, and net points (sum of its margins: what it got
     minus what it gave, in post-trade points with the waiver floor and fills)."""
     s = sides[sides.note == ""] if len(sides) else sides
     if s.empty:
-        return pd.DataFrame(columns=["team_id", "trades", "won", "lost", "net"])
+        return pd.DataFrame(columns=["team_id", "trades", "won", "lost", "tied", "net"])
     lost = s.groupby("transaction_id").won.transform("any") & ~s.won
-    out = s.assign(lost=lost).groupby("team_id").agg(trades=("transaction_id", "nunique"), won=("won", "sum"),
-                                                     lost=("lost", "sum"), net=("margin", "sum"))
-    return out.astype({"won": int, "lost": int}).reset_index().sort_values("net", ascending=False)
+    tied = s.tie if "tie" in s else pd.Series(False, index=s.index)
+    out = s.assign(lost=lost, tied=tied).groupby("team_id").agg(
+        trades=("transaction_id", "nunique"), won=("won", "sum"), lost=("lost", "sum"), tied=("tied", "sum"),
+        net=("margin", "sum"))
+    return out.astype({"won": int, "lost": int, "tied": int}).reset_index().sort_values("net", ascending=False)
 
 
 def paper_vs_reality(sides: pd.DataFrame, transactions: pd.DataFrame, values_for) -> pd.DataFrame:

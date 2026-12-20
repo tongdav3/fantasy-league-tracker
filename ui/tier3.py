@@ -12,7 +12,7 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
-from ui.tables import dataframe
+from ui.tables import dataframe, my_team
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 from ui.errors import guarded, logger
 
@@ -231,7 +231,34 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
 
 
 TRADE_TABLE_COLS = ["transaction_id", "Week", "Team A", "A received", "Team B", "B received", "A value", "B value",
-                    "Winner", "Margin", "Note", "Picks/FAAB"]
+                    "Winner", "Margin", "A margin", "Note", "Picks/FAAB"]
+
+
+WON_HELP = ("Trades that came out ahead or behind on points after the trade. Each trade counts once however big "
+            "the margin, so a team can win more trades than it loses and still be down overall.")
+NET_HELP = ("Every trade's margin added up: points received minus points given after each trade. One big loss can "
+            "outweigh several small wins.")
+TIED_HELP = ("Trades that came out level: the same points to 0.1, or no player on either side beat what a waiver "
+             "pickup would have scored.")
+
+
+def mine_first(t: pd.DataFrame, my_team: str) -> pd.DataFrame:
+    """Only my_team's trades, with its side as Team A (and the margin from its side)."""
+    t = t[(t["Team A"] == my_team) | (t["Team B"] == my_team)].copy()
+    flip = t["Team B"] == my_team
+    for a, b in (("Team A", "Team B"), ("A received", "B received"), ("A value", "B value"), ("A paper", "B paper")):
+        if a in t and b in t:
+            t.loc[flip, [a, b]] = t.loc[flip, [b, a]].to_numpy()
+    t.loc[flip, "A margin"] = -pd.to_numeric(t.loc[flip, "A margin"], errors="coerce")
+    return t
+
+
+def my_margin(t: pd.DataFrame, my_team: str | None) -> pd.Series:
+    """Each trade's margin from my_team's side (+ = it came out ahead); NaN where my_team isn't in the trade."""
+    if t.empty or not my_team:
+        return pd.Series(float("nan"), index=t.index)
+    a = pd.to_numeric(t["A margin"], errors="coerce")
+    return a.where(t["Team A"] == my_team, (-a).where(t["Team B"] == my_team))
 
 
 def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
@@ -246,14 +273,17 @@ def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
             got = lambda s: ", ".join([*s.picks_received, *([f"${s.faab_received:g} FAAB"] if s.faab_received else [])])
             rows.append({"transaction_id": tid, "Week": a.week, "Team A": labels.get(a.team_id), "A received": got(a),
                          "Team B": labels.get(b.team_id), "B received": got(b), "A value": None, "B value": None,
-                         "Winner": "Picks or FAAB only: not scored", "Margin": float("nan"), "Note": a.note, "Picks/FAAB": ""})
+                         "Winner": "Picks or FAAB only: not scored", "Margin": float("nan"), "A margin": float("nan"),
+                         "Note": a.note, "Picks/FAAB": ""})
             continue
         row = {"transaction_id": tid, "Week": a.week,
                "Team A": labels.get(a.team_id), "A received": ", ".join(name(p) for p in a.players) or "—",
                "Team B": labels.get(b.team_id), "B received": ", ".join(name(p) for p in b.players) or "—",
                "A value": a.value, "B value": b.value,
-               "Winner": labels.get(a.team_id) if a.won else (labels.get(b.team_id) if b.won else "—"),
-               "Margin": abs(a.margin) if (a.won or b.won) else 0.0, "Note": a.note,
+               "Winner": "Tie" if bool(a.get("tie", False)) else (
+                   labels.get(a.team_id) if a.won else (labels.get(b.team_id) if b.won else "—")),
+               "Margin": abs(a.margin) if (a.won or b.won) else 0.0,
+               "A margin": 0.0 if bool(a.get("tie", False)) else a.margin, "Note": a.note,
                "Picks/FAAB": "; ".join(x for x in [
                    f"A: {', '.join(a.picks_received)}" if a.picks_received else "",
                    f"B: {', '.join(b.picks_received)}" if b.picks_received else "",
@@ -263,8 +293,8 @@ def _trade_table(sides: pd.DataFrame, labels: dict, name) -> pd.DataFrame:
             row |= {"A paper": a.paper_value, "B paper": b.paper_value,
                     "Paper winner": labels.get(a.team_id) if a.paper_won else (
                         labels.get(b.team_id) if b.paper_won else "—"),
-                    "Agree?": "" if a.note else ("Yes" if (a.won and a.paper_won) or (b.won and b.paper_won)
-                                                 else "No")}
+                    "Agree?": "" if a.note else ("—" if bool(a.get("tie", False)) else (
+                        "Yes" if (a.won and a.paper_won) or (b.won and b.paper_won) else "No"))}
         rows.append(row)
     return pd.DataFrame(rows, columns=None if rows else TRADE_TABLE_COLS)
 
@@ -285,12 +315,24 @@ def trades_tab(r: dict, labels: dict, name) -> None:
         return
     scored = t[t.Note == ""]
     if "Agree?" in t:
-        agree = (scored["Agree?"] == "Yes").sum()
+        decided = scored[scored["Agree?"] != "—"]          # a tie has no winner to agree with
+        agree = (decided["Agree?"] == "Yes").sum()
         st.caption(f"Paper vs. reality: FantasyCalc's value favorite also won on points in {agree} of "
-                   f"{len(scored)} scored trades. Basis: {sides.value_basis.iloc[0]}.")
-    table(t, "trades", core=["Week", "Team A", "A received", "Team B", "B received", "Winner", "Margin"], bars=["Margin"],
-          extra=["A value", "B value", "A paper", "B paper", "Paper winner", "Agree?", "Picks/FAAB", "Note"],
+                   f"{len(decided)} scored trades with a winner. Basis: {sides.value_basis.iloc[0]}.")
+    mine = my_team()
+    if mine and st.checkbox("Only my trades", key="trades_mine",
+                            help=f"Show only {mine}'s trades, with {mine} on the left."):
+        t = mine_first(t, mine)
+    if mine:
+        t.insert(t.columns.get_loc("Winner") + 1, "Your margin", my_margin(t, mine))
+    table(t, "trades", core=["Week", "Team A", "A received", "Team B", "B received", "Winner",
+                             "Your margin" if mine else "Margin"], bars=[] if mine else ["Margin"],
+          extra=["Margin" if mine else "", "A value", "B value", "A paper", "B paper", "Paper winner", "Agree?",
+                 "Picks/FAAB", "Note"],
           formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["A value", "B value", "Margin"]}
+          | {"Your margin": st.column_config.NumberColumn(format="%+.1f", help="How this trade came out for your "
+                                                          "team: points received minus points given after it."),
+             "Winner": st.column_config.TextColumn(width="medium")}
           | {c: st.column_config.NumberColumn(format="%.0f") for c in ["A paper", "B paper"]}
           | {"Week": st.column_config.NumberColumn(width="small"),
              "A received": st.column_config.TextColumn(width="medium"),
@@ -309,9 +351,12 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
     net = tr.net_by_team(sides)
     net.insert(0, "Team", net.team_id.map(labels))
     dataframe(net.drop(columns="team_id").rename(columns={"trades": "Trades", "won": "Won", "lost": "Lost",
-                                                             "net": "Net points"}), heat="Net points",
+                                                             "tied": "Tied", "net": "Net points"}), heat="Net points",
                  hide_index=True, use_container_width=True, height=table_height(len(net)),
-                 column_config={"Net points": st.column_config.NumberColumn(format="%+.1f")})
+                 column_config={"Net points": st.column_config.NumberColumn(format="%+.1f", help=NET_HELP),
+                                "Won": st.column_config.NumberColumn(help=WON_HELP),
+                                "Lost": st.column_config.NumberColumn(help=WON_HELP),
+                                "Tied": st.column_config.NumberColumn(help=TIED_HELP)})
     st.subheader("Trade inspector")
     st.caption("Every number behind one trade's impact, so you can check it by hand.")
     t = _trade_table(sides, labels, name)

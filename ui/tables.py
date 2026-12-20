@@ -21,6 +21,11 @@ def set_context(my_team: str | None, page: str) -> None:
     st.session_state["fl_table_page"] = page
 
 
+def my_team() -> str | None:
+    """The visitor's chosen team in this league (its display label), or None."""
+    return _context()[0]
+
+
 def _context() -> tuple[str | None, str]:
     try:
         return st.session_state.get("fl_table_team"), st.session_state.get("fl_table_page", "home")

@@ -269,3 +269,43 @@ def test_net_from_trades_by_team():
     n = tr.net_by_team(sides).set_index("team_id")
     assert (n.loc[1, "trades"], n.loc[1, "won"], n.loc[1, "lost"], n.loc[1, "net"]) == (1, 1, 0, 20.0)
     assert (n.loc[2, "won"], n.loc[2, "lost"], n.loc[2, "net"]) == (0, 1, -20.0)   # picks-only t2 not scored
+
+
+# ---- Ties (owner, 2026-12-20) ----------------------------------------------------------------
+def test_a_margin_that_rounds_to_zero_is_a_tie():
+    """Week 6, davidt0ng: both sides 34.70, but float sums differed by ~1e-14 and one side 'won'."""
+    sides = pd.DataFrame({"transaction_id": ["t", "t"], "team_id": [1, 2], "note": ["", ""],
+                          "value": [34.7, 34.700000000000003], "all_floored": [False, False]})
+    out = tr.decide_winners(sides)
+    assert not out.won.any() and out.tie.all() and (out.margin == 0.0).all()
+
+
+def test_a_real_margin_still_has_a_winner():
+    sides = pd.DataFrame({"transaction_id": ["t", "t"], "team_id": [1, 2], "note": ["", ""],
+                          "value": [40.0, 34.7], "all_floored": [False, False]})
+    out = tr.decide_winners(sides).set_index("team_id")
+    assert bool(out.loc[1, "won"]) and not out.tie.any() and out.loc[1, "margin"] == pytest.approx(5.3)
+
+
+def test_everyone_at_the_waiver_floor_is_a_tie():
+    """Owner: if every player in the trade did worse than the waiver wire, both managers would have replaced
+    them, so the trade is a tie, even when the positions' waiver baselines differ."""
+    base = pd.DataFrame({"week": [2, 3] * 3, "position": ["QB", "QB", "RB", "RB", "WR", "WR"],
+                         "baseline": [120.0, 120.0, 100.0, 100.0, 100.0, 100.0]})
+    s = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, base, PLAYERS, [1, 2, 3])[0].set_index(["transaction_id", "team_id"])
+    # QB floor 180 + WR fill 150 = 330 against RB 150 + WR 150 = 300: a 30-point gap from positions alone.
+    assert s.loc[("t1", 1), "value"] == pytest.approx(330.0) and s.loc[("t1", 2), "value"] == pytest.approx(300.0)
+    assert not s.loc["t1"].won.any() and s.loc["t1"].tie.all() and (s.loc["t1"].margin == 0.0).all()
+
+
+def test_one_player_above_the_floor_keeps_the_result():
+    s = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, BASE, PLAYERS, [1, 2, 3])[0].set_index(["transaction_id", "team_id"])
+    assert not s.loc["t1"].tie.any() and bool(s.loc[("t1", 1), "won"])
+
+
+def test_net_from_trades_counts_ties():
+    base = pd.DataFrame({"week": [2, 3] * 3, "position": ["QB", "QB", "RB", "RB", "WR", "WR"],
+                         "baseline": [120.0, 120.0, 100.0, 100.0, 100.0, 100.0]})
+    sides, _ = tr.trade_impact(TX, MOVES, PICKS, FAAB, PTS, base, PLAYERS, [1, 2, 3])
+    n = tr.net_by_team(sides).set_index("team_id")
+    assert (n.loc[1, "won"], n.loc[1, "lost"], n.loc[1, "tied"], n.loc[1, "net"]) == (0, 0, 1, 0.0)
