@@ -99,3 +99,11 @@ def test_standings_all_columns_has_weekly_scores():
 @needs
 def test_playoff_odds_shows_the_odds_trend():
     assert any("Odds by week" in c for c in _columns(_run("odds")))
+
+
+@needs
+def test_championship_odds_shows_your_path():
+    at = _run("odds")
+    assert any(h.value == "Your path to the title" for h in at.subheader)
+    md = " ".join(m.value for m in at.markdown)
+    assert "**Semifinal**" in md or "**Quarterfinal**" in md or "**Title game**" in md or "out of the title race" in md

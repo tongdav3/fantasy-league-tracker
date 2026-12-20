@@ -14,7 +14,7 @@ from metrics import team_scores as ts
 from metrics.matchup import playoff_label
 from ui.tables import dataframe, my_team, spark_values, sparkline, with_my_team
 from ui.tables import SLATE as _SLATE
-from ui.common import P, chart, load_league, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
+from ui.common import P, chart, load_league, md_escape, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 N_SIMS = 10000
@@ -40,7 +40,9 @@ next week's result.
 **Championship odds.** The winners bracket is played out with the same score model (a two-week
 round adds its two weeks). Games already played use the real result. The week in progress is
 simulated in full; its partial scores are ignored. Sleeper's bracket comes straight from Sleeper.
-ESPN's is rebuilt from the seeds (fixed bracket, top seeds get byes).
+ESPN's is rebuilt from the seeds (fixed bracket, top seeds get byes). *Your path to the title* reads the same
+simulations: for each game on your side of the bracket, the share of simulations you play it, the share of those you
+win, and who you meet there.
 
 **Win probability.** Elo: P = 1 / (1 + 10^((R_opp − R)/400)), with ratings from the Elo on Scores & luck
 through all completed games. Shown next to the score model's P(your score > their score).
@@ -128,7 +130,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
         st.caption(f"After week {r['sim']['through_week']} · {weeks_left_text(left)}"
                    + (f" · playoffs from week {pws}" if pws else ""))
     bracket = tables.get("playoff_bracket")
-    r["bracket"], r["meta"] = bracket, meta
+    r["bracket"], r["meta"], r["matchups"] = bracket, meta, tables["matchups"]
     tabs = st.tabs(["Playoff odds", "Championship odds", "Win probability", "History", "Method"],
                    default=default_tab(left, bracket is not None and len(bracket) > 0), key="odds_tab",
                    bind="query-params")
@@ -210,6 +212,61 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
                          height=table_height(len(piv)))
 
 
+ROUND_NAMES = {0: "Title game", 1: "Semifinal", 2: "Quarterfinal"}
+
+
+def _weeks_text(w: list[int]) -> str:
+    return f"week {w[0]}" if len(w) == 1 else f"weeks {w[0]}–{w[-1]}"
+
+
+def _who(opponents: list, labels: dict, n: int = 3) -> str:
+    """'Charlie (62%), Delta (30%) or 2 others'; chances are of meeting each, given you get there."""
+    if len(opponents) == 1:
+        return md_escape(str(labels.get(opponents[0][0], opponents[0][0])))
+    parts = [f"{md_escape(str(labels.get(t, t)))} ({p:.0%})" for t, p in opponents[:n]]
+    rest = len(opponents) - n
+    if rest > 0:
+        parts.append(f"{rest} other{'s' if rest > 1 else ''}")
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " or " + parts[-1]
+
+
+def path_lines(path: list[dict], labels: dict, team: str) -> list[str]:
+    """Markdown lines for one team's path to the title (metrics.odds.title_path), from now to the title game."""
+    if not path:
+        return [f"{md_escape(team)} isn't in the winners bracket, so there's no path to the title."]
+    live = [p for p in path if not p["decided"]]
+    if not live:
+        last = path[-1]
+        return [f"{md_escape(team)} won the title." if last["title_game"] and last["p_win"] == 1 else
+                f"{md_escape(team)} is out of the title race."]
+    lines = []
+    for i, p in enumerate(live):
+        name = f"**{ROUND_NAMES.get(p['to_title'], 'Round ' + str(p['round']))}** ({_weeks_text(p['weeks'])})"
+        sure = p["p_play"] >= 0.999
+        if i == 0 and sure:
+            opp = p["opponents"]
+            vs = _who(opp, labels)
+            lines.append(f"{name}: vs {vs}, {p['p_win']:.0%} to win.")
+        elif i == 1 and live[0]["p_play"] >= 0.999:
+            lines.append(f"{name}: win and you play {_who(p['opponents'], labels)}.")
+        else:
+            lines.append(f"{name}: {p['p_play']:.0%} to get there, most likely against {_who(p['opponents'], labels)}.")
+    return lines
+
+
+def path_section(r: dict, labels: dict) -> None:
+    """Your path through the bracket, for the visitor's team; nothing when no team is chosen."""
+    me = my_team()
+    inv = {v: k for k, v in labels.items()}
+    if me is None or me not in inv or "dist" not in r:
+        return
+    path = od.title_path(r.get("bracket"), r["matchups"], r["meta"], r["dist"], inv[me], n_sims=N_SIMS)
+    st.subheader("Your path to the title")
+    st.markdown("\n".join(f"- {line}" for line in path_lines(path, labels, me)))
+    st.caption("From the same simulations as the chart. Percents next to a team are the chance of meeting them, "
+               "if you get there. A week still being played counts from season scores, not live ones.")
+
+
 def title_tab(r: dict, labels: dict, meta: dict) -> None:
     ch = r.get("title")
     if ch is None or ch.empty:
@@ -229,6 +286,7 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
                  alt.Tooltip("p_final:Q", format=".1%", title="Reach title game")])
     you = you_label(d, "team", x="p_title:Q", y=alt.Y("team:N", sort=order), text=lambda r: f"You · {r.p_title:.0%}")
     st.altair_chart(chart((bars + you).properties(height=alt.Step(30))), use_container_width=True)
+    path_section(r, labels)
     shown, pct = whole_percent(d.sort_values("p_title", ascending=False)[["team", "p_final", "p_title"]]
                                .rename(columns={"team": "Team", "p_final": "Reach title game", "p_title": "Win title"}),
                                ["Reach title game", "Win title"])

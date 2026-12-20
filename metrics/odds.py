@@ -176,11 +176,10 @@ def _actual_result(matchups: pd.DataFrame, weeks: list[int], a: int, b: int) -> 
     return (a, b) if pts[a] > pts[b] else (b, a)
 
 
-def championship_odds(bracket: pd.DataFrame, matchups: pd.DataFrame, meta: dict, dist: pd.DataFrame,
-                      n_sims: int = 10000, seed: int = 0) -> pd.DataFrame:
-    """P(title), P(reach title game) per team by playing out the winners bracket."""
-    if bracket is None or bracket.empty:
-        return pd.DataFrame(columns=["p_title", "p_final"])
+def _play_bracket(bracket: pd.DataFrame, matchups: pd.DataFrame, meta: dict, dist: pd.DataFrame,
+                  n_sims: int, seed: int) -> dict:
+    """Play out the bracket n_sims times. Per game: the two sides and the winner (team index arrays), whether the
+    result is already known, and its weeks."""
     pws, rw = int(meta["playoff_week_start"]), int(meta.get("playoff_round_weeks") or 1)
     cur = meta.get("current_week")
     teams = sorted(dist.index)
@@ -190,6 +189,7 @@ def championship_odds(bracket: pd.DataFrame, matchups: pd.DataFrame, meta: dict,
     rng = np.random.default_rng(seed)
     b = bracket.sort_values(["round", "game"])
     winner, loser = {}, {}   # game -> array (n_sims,) of team index
+    sides, decided, game_weeks = {}, {}, {}
     title_game = b[b.place == 1].game.max() if (b.place == 1).any() else b.game.max()
 
     def slot(row, k):
@@ -218,11 +218,57 @@ def championship_odds(bracket: pd.DataFrame, matchups: pd.DataFrame, meta: dict,
             w_arr = np.where(undecided, np.where(sa >= sc, a, c), w_arr)
         winner[row["game"]] = w_arr
         loser[row["game"]] = np.where(w_arr == a, c, a)
+        sides[row["game"]], decided[row["game"]], game_weeks[row["game"]] = (a, c), not undecided.any(), weeks
+    return {"teams": teams, "b": b, "winner": winner, "loser": loser, "sides": sides, "decided": decided,
+            "weeks": game_weeks, "title_game": title_game}
+
+
+def championship_odds(bracket: pd.DataFrame, matchups: pd.DataFrame, meta: dict, dist: pd.DataFrame,
+                      n_sims: int = 10000, seed: int = 0) -> pd.DataFrame:
+    """P(title), P(reach title game) per team by playing out the winners bracket."""
+    if bracket is None or bracket.empty:
+        return pd.DataFrame(columns=["p_title", "p_final"])
+    sim = _play_bracket(bracket, matchups, meta, dist, n_sims, seed)
+    teams, winner, loser, title_game = sim["teams"], sim["winner"], sim["loser"], sim["title_game"]
     final_w, final_l = winner[title_game], loser[title_game]
     out = pd.DataFrame({"p_title": [(final_w == i).mean() for i in range(len(teams))],
                         "p_final": [((final_w == i) | (final_l == i)).mean() for i in range(len(teams))]},
                        index=teams)
     return out[(out.p_final > 0) | out.index.isin(set(bracket.t1.dropna()) | set(bracket.t2.dropna()))]
+
+
+def title_path(bracket: pd.DataFrame, matchups: pd.DataFrame, meta: dict, dist: pd.DataFrame, team_id,
+               n_sims: int = 10000, seed: int = 0) -> list[dict]:
+    """One team's possible games on the way to the title, in bracket order, from the same simulations as
+    championship_odds. Per game: its weeks, whether it's the title game, whether the result is already known, the
+    chance the team plays it, its chance to win it if it does, and who it would face there (each with the chance of
+    meeting them, given the team plays). Games the team can no longer reach are left out."""
+    if bracket is None or bracket.empty or team_id not in dist.index:
+        return []
+    sim = _play_bracket(bracket, matchups, meta, dist, n_sims, seed)
+    teams, b, title_game = sim["teams"], sim["b"], sim["title_game"]
+    me = teams.index(team_id)
+    rows = {int(r["game"]): r for r in b.to_dict("records")}
+    path, todo = set(), [int(title_game)]
+    while todo:   # the title game and every winners'-side game that feeds it
+        g = todo.pop()
+        path.add(g)
+        todo += [int(rows[g][f"t{k}_from_game"]) for k in (1, 2) if rows[g].get(f"t{k}_from") == "w"]
+    title_round = int(rows[int(title_game)]["round"])
+    out = []
+    for g in sorted(path, key=lambda g: (int(rows[g]["round"]), g)):
+        a, c = sim["sides"][g]
+        here = (a == me) | (c == me)
+        if not here.any():
+            continue
+        opp = np.where(a == me, c, a)[here]
+        vals, counts = np.unique(opp[opp >= 0], return_counts=True)
+        opponents = sorted(((teams[v], n / here.sum()) for v, n in zip(vals, counts)), key=lambda x: -x[1])
+        out.append({"game": g, "round": int(rows[g]["round"]), "to_title": title_round - int(rows[g]["round"]),
+                    "weeks": sim["weeks"][g], "title_game": g == int(title_game), "decided": sim["decided"][g],
+                    "p_play": float(here.mean()), "p_win": float((sim["winner"][g][here] == me).mean()),
+                    "opponents": opponents})
+    return out
 
 
 # ----------------------------------------------------------------------------
