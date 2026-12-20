@@ -11,6 +11,7 @@ from core.store import LeagueRef
 from metrics import history as hi
 from metrics import odds as od
 from metrics import team_scores as ts
+from metrics.matchup import playoff_label
 from ui.tables import dataframe, my_team, with_my_team
 from ui.common import P, chart, load_league, table, table_height, team_labels
 from ui.errors import guarded
@@ -44,8 +45,8 @@ ESPN's is rebuilt from the seeds (fixed bracket, top seeds get byes).
 through all completed games. Shown next to the score model's P(your score > their score).
 
 **History.** A league's seasons are linked by Sleeper's previous-league link, or for ESPN by the
-same league id in other seasons. Pull them with `python ingest.py ... --history`. Managers are tracked
-by their platform user id, not by team name. A season's final place comes from the playoff
+same league id in other seasons; the site shows the seasons it has stored. Managers are tracked by
+their platform user id, and the tables show each manager's most recent team name. A season's final place comes from the playoff
 placement games once they've been played.
 """
 
@@ -61,7 +62,7 @@ def compute(league_key: str, _tables: dict, meta: dict, include_playoffs: bool, 
     out["sim"] = od.simulate_season(m, sched, meta, through_week=reg[-1], n_sims=N_SIMS)
     out["status"] = od.clinch_status(out["sim"]["table"], int(meta.get("playoff_teams") or 0))
     out["scenarios"] = od.next_week_scenarios(out["sim"])
-    out["by_week"] = od.odds_by_week(m, sched, meta, reg[:-1] if len(reg) > 1 else reg)
+    out["by_week"] = od.odds_by_week(m, sched, meta, reg)   # the chart ends at the same week as the table
     dist = od.team_distributions(m, reg)
     out["dist"] = dist
     out["title"] = od.championship_odds(t.get("playoff_bracket"), m, meta, dist, n_sims=N_SIMS)
@@ -74,6 +75,44 @@ def compute(league_key: str, _tables: dict, meta: dict, include_playoffs: bool, 
     return out
 
 
+def weeks_left_text(n: int) -> str:
+    return f"{n} regular-season week{'' if n == 1 else 's'} left"
+
+
+def seed_order(tb: pd.DataFrame) -> pd.DataFrame:
+    """Playoff odds in seed order: playoff chance, then the 1 seed's chance, projected wins, points for."""
+    keys = [k for k in ("p_playoffs", "p_top_seed", "exp_wins", "pf_now") if k in tb]
+    return tb.sort_values(keys, ascending=False)
+
+
+def default_tab(games_left: int, has_bracket: bool) -> str | None:
+    """Once the regular season is over and the bracket is set, the live question is the title."""
+    return "Championship odds" if games_left == 0 and has_bracket else None
+
+
+def game_label(phase: str, bracket, meta: dict, team_id, week: int) -> str:
+    if phase != "playoff":
+        return "Regular season"
+    label = playoff_label(bracket, meta, team_id, week)
+    return label[0].upper() + label[1:] if label else "Playoffs"
+
+
+def whole_percent(df: pd.DataFrame, cols: list[str]) -> tuple[pd.DataFrame, dict]:
+    """Show 0–1 chances as whole percents (29%, not 29.61%): values x100 with a %.0f%% format."""
+    df = df.copy()
+    fmt = {}
+    for c in [c for c in cols if c in df]:
+        df[c] = df[c] * 100
+        fmt[c] = st.column_config.NumberColumn(format="%.0f%%")
+    return df, fmt
+
+
+def team_names_for_managers(rows: pd.DataFrame) -> dict:
+    """Manager name -> the team name that manager used most recently (History lists teams, not usernames)."""
+    latest = rows.sort_values("season").groupby("manager_id").last()
+    return dict(zip(latest.manager_name, latest.team_name))
+
+
 def render(meta: dict, tables: dict, params: dict) -> None:
     key = f"{meta['platform']}:{meta['league_id']}:{meta['season']}:{meta['ingested_at']}"
     r = compute(key, tables, meta, params["include_playoffs"], params["elo_k"])
@@ -82,7 +121,12 @@ def render(meta: dict, tables: dict, params: dict) -> None:
         st.info("Needs at least one completed week and the league schedule. Re-pull the league to get the schedule.")
     if int(meta.get("num_divisions") or 1) > 1:
         st.warning("This league has divisions. Playoff odds ignore division winners and seed on record + points.")
-    tabs = st.tabs(["Playoff odds", "Championship odds", "Win probability", "History", "Method"])
+    left = int(r["sim"]["table"].games_left.max()) if "sim" in r else 1
+    bracket = tables.get("playoff_bracket")
+    r["bracket"], r["meta"] = bracket, meta
+    tabs = st.tabs(["Playoff odds", "Championship odds", "Win probability", "History", "Method"],
+                   default=default_tab(left, bracket is not None and len(bracket) > 0), key="odds_tab",
+                   bind="query-params")
     with tabs[0], guarded("Odds & history: Playoff odds"):
         if "sim" in r:
             playoff_tab(r, labels, meta)
@@ -102,9 +146,9 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     n_po = int(meta.get("playoff_teams") or 0)
     left = int(tb.games_left.max())
     st.subheader(f"Playoff odds ({n_po} of {len(tb)} teams make it)")
-    st.caption(f"After week {sim['through_week']} · {left} regular-season week(s) left · "
-               f"{sim['n_sims']:,} simulations"
-               + (" · the regular season is over, so these are final" if left == 0 else ""))
+    st.caption(f"After week {sim['through_week']} · {weeks_left_text(left)} · {sim['n_sims']:,} simulations"
+               + (" · the regular season is over, so these are final" if left == 0 else
+                  " · a week still being played isn't counted until it's final"))
     tb["Team"] = tb.index.map(labels)
     tb["Status"] = r["status"].reindex(tb.index).map({"clinched": "Clinched", "eliminated": "Eliminated",
                                                       "alive": "Alive"})
@@ -117,9 +161,8 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     cols |= {"Status": "Status"}
     if left > 0:
         cols |= {"p_if_win": "If win next", "p_if_lose": "If lose next"}
-    show = tb.sort_values(["p_playoffs", "exp_wins"], ascending=False)[list(cols)].rename(columns=cols)
-    pct = {c: st.column_config.NumberColumn(format="percent") for c in
-           ["Playoffs", "1 seed", cols.get("p_bye", "_"), "If win next", "If lose next"]}
+    show = seed_order(tb)[list(cols)].rename(columns=cols)
+    show, pct = whole_percent(show, ["Playoffs", "1 seed", cols.get("p_bye", "_"), "If win next", "If lose next"])
     core = ["Team", "Wins", "Projected wins", "Playoffs", cols.get("p_bye", "1 seed"), "Status"] + \
         (["If win next", "If lose next"] if left > 0 else [])
     table(show, "odds", pin="Team", core=core, extra=[c for c in show.columns if c not in core],
@@ -172,11 +215,11 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("p_title:Q", format=".1%", title="Title"),
                  alt.Tooltip("p_final:Q", format=".1%", title="Reach title game")])
     st.altair_chart(chart(bars.properties(height=alt.Step(30))), use_container_width=True)
-    dataframe(d.sort_values("p_title", ascending=False)[["team", "p_final", "p_title"]]
-                 .rename(columns={"team": "Team", "p_final": "Reach title game", "p_title": "Win title"}),
-                 bars=["Reach title game", "Win title"], hide_index=True, use_container_width=True, height=table_height(len(d)),
-                 column_config={c: st.column_config.NumberColumn(format="percent")
-                                for c in ["Reach title game", "Win title"]})
+    shown, pct = whole_percent(d.sort_values("p_title", ascending=False)[["team", "p_final", "p_title"]]
+                               .rename(columns={"team": "Team", "p_final": "Reach title game", "p_title": "Win title"}),
+                               ["Reach title game", "Win title"])
+    dataframe(shown, bars=["Win title"], hide_index=True, use_container_width=True, height=table_height(len(d)),
+              column_config=pct)
 
 
 def winprob_tab(r: dict, labels: dict) -> None:
@@ -188,15 +231,21 @@ def winprob_tab(r: dict, labels: dict) -> None:
     st.caption("Elo uses only wins and losses so far. The score model uses each team's average and spread. "
                "When they disagree, one team has been luckier or unluckier than its scores.")
     d = wp.assign(**{"Team A": wp.team_a.map(labels), "Team B": wp.team_b.map(labels)})
-    d = d.assign(**{"Game": d.phase.map({"playoff": "Playoff / consolation", "regular": "Regular season"})})
-    dataframe(d[["Game", "Team A", "elo_a", "p_a_elo", "p_a_score", "Team B", "elo_b"]]
-                 .rename(columns={"elo_a": "Elo rating A", "p_a_elo": "A wins (by Elo)", "p_a_score": "A wins (by scores)",
-                                  "elo_b": "Elo rating B"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(d)),
-                 column_config={"Elo rating A": st.column_config.NumberColumn(format="%.0f"),
-                                "Elo rating B": st.column_config.NumberColumn(format="%.0f"),
-                                "A wins (by Elo)": st.column_config.NumberColumn(format="percent"),
-                                "A wins (by scores)": st.column_config.NumberColumn(format="percent")})
+    wk = int(r["upcoming_week"])
+    d = d.assign(Game=[game_label(ph, r.get("bracket"), r.get("meta") or {}, a, wk)
+                       for ph, a in zip(d.phase, d.team_a)])
+    show, pct = whole_percent(d[["Game", "Team A", "elo_a", "p_a_elo", "p_a_score", "Team B", "elo_b"]]
+                              .rename(columns={"elo_a": "Elo rating A", "p_a_elo": "A wins (by Elo)",
+                                               "p_a_score": "A wins (by scores)", "elo_b": "Elo rating B"}),
+                              ["A wins (by Elo)", "A wins (by scores)"])
+    pct["A wins (by Elo)"]["help"] = ("From Elo ratings, which use only wins and losses so far: a team that keeps "
+                                      "winning close games rates higher than its scores suggest.")
+    pct["A wins (by scores)"]["help"] = ("From each team's scores this season (average and spread), the same model as "
+                                         "Home's chance before kickoff. Home's live chance also counts points already "
+                                         "scored this week, so it can differ.")
+    dataframe(show, hide_index=True, use_container_width=True, height=table_height(len(d)),
+              column_config={"Elo rating A": st.column_config.NumberColumn(format="%.0f"),
+                             "Elo rating B": st.column_config.NumberColumn(format="%.0f")} | pct)
 
 
 def history_tab(meta: dict) -> None:
@@ -212,21 +261,21 @@ def history_tab(meta: dict) -> None:
         data.append((m, t))
     rows = pd.concat([hi.season_rows(m, t) for m, t in data], ignore_index=True)
     if len(chain) < 2:
-        st.info("Only one season is stored for this league, so there's no history yet. Pull earlier seasons with "
-                f"`python ingest.py --platform {meta['platform']} --league {meta['league_id']} "
-                f"--season {meta['season']} --history`. "
-                + ("This league has no previous season on Sleeper." if meta["platform"] == "sleeper"
-                   and not meta.get("previous_league_id") else "")
-                + ("ESPN lists no previous seasons for this league." if meta["platform"] == "espn"
-                   and not meta.get("previous_seasons") else ""))
+        st.caption("Only one season is stored for this league, so there's no history yet. "
+                   + ("This league has no previous season on Sleeper." if meta["platform"] == "sleeper"
+                      and not meta.get("previous_league_id") else "")
+                   + ("ESPN lists no previous seasons for this league." if meta["platform"] == "espn"
+                      and not meta.get("previous_seasons") else ""))
+    team_of = team_names_for_managers(rows)
     at = hi.all_time(rows)
     at["best_finish"] = at.best_finish.map(lambda x: "—" if pd.isna(x) else f"{int(x)}")
+    at.insert(0, "Team", at.manager.map(team_of).fillna(at.manager))
     st.markdown("**All-time standings**")
     table(at.rename(columns={"manager": "Manager", "seasons": "Seasons", "win_pct": "Win %",
                              "pf_per_season": "PF / season", "ap_win_pct": "All-play %", "luck": "Luck (wins)",
                              "playoffs": "Playoffs", "titles": "Titles", "best_finish": "Best finish",
-                             "avg_reg_rank": "Avg reg. rank"}), "alltime", pin="Manager", heat="Luck (wins)", bars=["Win %"],
-          core=["Manager", "Seasons", "W", "L", "Win %", "Playoffs", "Titles", "Best finish"],
+                             "avg_reg_rank": "Avg reg. rank"}), "alltime", pin="Team", heat="Luck (wins)", bars=["Win %"],
+          core=["Team", "Manager", "Seasons", "W", "L", "Win %", "Playoffs", "Titles", "Best finish"],
           extra=["T", "PF", "PF / season", "All-play %", "Luck (wins)", "Avg reg. rank"],
           formats={"Win %": st.column_config.NumberColumn(format="%.3f"),
                    "All-play %": st.column_config.NumberColumn(format="%.3f"),
@@ -243,9 +292,9 @@ def history_tab(meta: dict) -> None:
     piv = rows.pivot_table(index="Manager", columns="season", values="reg_rank", aggfunc="first")
     table(rows.sort_values(["season", "reg_rank"], ascending=[False, True])
           .rename(columns={"season": "Season", "team_name": "Team", "ap_win_pct": "All-play %", "luck": "Luck",
-                           "reg_rank": "Reg. rank", "made_playoffs": "Playoffs"}), "byseason", pin="Manager",
-          core=["Season", "Manager", "Record", "Reg. rank", "Playoffs", "Finish"],
-          extra=["Team", "PF", "All-play %", "Luck"], max_height=600,
+                           "reg_rank": "Reg. rank", "made_playoffs": "Playoffs"}), "byseason", pin="Team",
+          core=["Season", "Team", "Manager", "Record", "Reg. rank", "Playoffs", "Finish"],
+          extra=["PF", "All-play %", "Luck"], max_height=600,
           formats={"PF": st.column_config.NumberColumn(format="%.1f"),
                    "All-play %": st.column_config.NumberColumn(format="%.3f"),
                    "Luck": st.column_config.NumberColumn(format="%+.2f")})
