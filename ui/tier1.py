@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import altair as alt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
 from ui.tables import dataframe, my_team, with_my_team
-from ui.common import P, chart, md_escape, table, table_height, team_labels
+from ui.common import P, chart, md_escape, me_name, theme_mode, table, table_height, team_labels, you_axis, you_label, you_opacity, you_stroke
+from ui.tables import SLATE as _SLATE
 from ui.errors import guarded
 
 METHOD = """
@@ -96,18 +98,25 @@ def standings_tab(s: pd.DataFrame) -> None:
     st.subheader("Luck: actual wins minus all-play expected wins")
     d = s.assign(actual=s.W + 0.5 * s["T"])[["team", "record", "all_play", "expected_wins", "actual", "luck"]]
     d = d.assign(sign=(d.luck >= 0).map({True: "Luckier than all-play", False: "Unluckier than all-play"}))
-    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14).encode(
-        x=alt.X("luck:Q", title="Wins above (+) or below (−) all-play expectation"),
-        y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
+    lo, hi = int(np.floor(min(d.luck.min(), 0))), int(np.ceil(max(d.luck.max(), 0)))
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, strokeWidth=1.5).encode(
+        x=alt.X("luck:Q", title="Wins above (+) or below (−) all-play expectation",
+                axis=alt.Axis(values=list(range(lo, hi + 1)), format="+d")),
+        y=alt.Y("team:N", sort="-x", title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("sign:N", scale=alt.Scale(domain=["Luckier than all-play", "Unluckier than all-play"],
-                                                  range=[P.pos, P.neg]), legend=alt.Legend(title=None, orient="top")),
+                                                  range=[P.pos, P.neg]), legend=alt.Legend(title=None)),
+        opacity=you_opacity(), stroke=you_stroke(),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("record:N", title="Record"),
                  alt.Tooltip("all_play:N", title="All-play"),
                  alt.Tooltip("expected_wins:Q", title="Expected wins", format=".2f"),
                  alt.Tooltip("actual:Q", title="Actual wins", format=".1f"),
                  alt.Tooltip("luck:Q", title="Luck (wins)", format="+.2f")])
     rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=P.axis).encode(x="x:Q")
-    st.altair_chart(chart((bars + rule).properties(height=alt.Step(30))), use_container_width=True)
+    mine = d[d.team == me_name()]
+    right = mine.empty or float(mine.luck.iloc[0]) >= 0
+    you = you_label(d, "team", x="luck:Q", y=alt.Y("team:N", sort="-x"),
+                    text=lambda r: f"You · {r.luck:+.2f} wins", dx=8 if right else -8, align="left" if right else "right")
+    st.altair_chart(chart((bars + rule + you).properties(height=alt.Step(30))), use_container_width=True)
 
     st.subheader("Standings")
     cols = {"team": "Team", "record": "Record", "PF": "PF", "PA": "PA", "all_play": "All-play",
@@ -189,11 +198,12 @@ def close_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, margin: float) -> 
     outcomes = ["Win", "Loss"] + (["Tie"] if (d.outcome == "Tie").any() else [])
     band = alt.Chart(pd.DataFrame({"a": [-margin], "b": [margin]})).mark_rect(color=P.grid, opacity=0.7).encode(
         x="a:Q", x2="b:Q")
-    dots = alt.Chart(d).mark_circle(size=70, opacity=0.9, stroke=P.surface, strokeWidth=1).encode(
+    dots = alt.Chart(d).mark_circle(size=70, stroke=P.surface, strokeWidth=1).encode(
         x=alt.X("margin:Q", title="Margin (points)"),
-        y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
+        y=alt.Y("team:N", sort=order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("outcome:N", scale=alt.Scale(domain=outcomes, range=[P.pos, P.neg, P.muted][:len(outcomes)]),
-                        legend=alt.Legend(title=None, orient="top")),
+                        legend=alt.Legend(title=None)),
+        opacity=you_opacity(),
         tooltip=[alt.Tooltip("week:O", title="Week"), alt.Tooltip("team:N", title="Team"),
                  alt.Tooltip("opp:N", title="Opponent"), alt.Tooltip("points:Q", format=".2f", title="Points"),
                  alt.Tooltip("opp_points:Q", format=".2f", title="Opp points"),
@@ -205,16 +215,19 @@ def consistency_tab(s: pd.DataFrame) -> None:
     st.subheader("Scoring level vs. volatility")
     st.caption("Right = scores more. Up = swings more from week to week. Hover for top- and bottom-quarter weeks.")
     d = s[["team", "PF", "sd", "cv", "boom_rate", "bust_rate"]].assign(ppg=s.PF / s.weeks)
-    pts = alt.Chart(d).mark_circle(size=90, color=P.pos, stroke=P.surface, strokeWidth=2).encode(
+    pts = alt.Chart(d).mark_circle(size=90, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=2).encode(
+        opacity=you_opacity(), stroke=you_stroke(),
         x=alt.X("ppg:Q", title="Points per game", scale=alt.Scale(zero=False)),
         y=alt.Y("sd:Q", title="Week-to-week spread (points)", scale=alt.Scale(zero=False)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("ppg:Q", format=".2f", title="Points per game"),
                  alt.Tooltip("sd:Q", format=".2f", title="Spread (pts)"), alt.Tooltip("cv:Q", format=".3f", title="Spread ÷ average"),
                  alt.Tooltip("boom_rate:Q", format=".0%", title="Top-quarter weeks"),
                  alt.Tooltip("bust_rate:Q", format=".0%", title="Bottom-quarter weeks")])
-    lbl = alt.Chart(d).mark_text(align="left", dx=8, fontSize=11, color=P.ink2).encode(
-        x="ppg:Q", y="sd:Q", text="team:N")
-    st.altair_chart(chart((pts + lbl).properties(height=420)), use_container_width=True)
+    ends = set(d.nlargest(2, "ppg").team) | set(d.nsmallest(2, "ppg").team)   # label the extremes, not all 16
+    lbl = alt.Chart(d[d.team.isin(ends) & (d.team != me_name())]).mark_text(
+        align="left", dx=8, fontSize=11, color=P.ink2).encode(x="ppg:Q", y="sd:Q", text="team:N")
+    you = you_label(d, "team", x="ppg:Q", y="sd:Q", text=lambda r: f"You · {r.ppg:.1f} a game")
+    st.altair_chart(chart((pts + lbl + you).properties(height=420)), use_container_width=True)
     dataframe(d[["team", "ppg", "sd", "cv", "boom_rate", "bust_rate"]].sort_values("sd")
                  .rename(columns={"team": "Team", "ppg": "Points per game", "sd": "Spread (pts)",
                                   "cv": "Spread ÷ average", "boom_rate": "Top-quarter weeks",

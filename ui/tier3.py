@@ -13,7 +13,7 @@ from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
 from ui.tables import dataframe, my_team, team_index
-from ui.common import P, chart, md_escape, table, table_height, team_labels
+from ui.common import P, chart, md_escape, table, table_height, team_labels, you_axis, you_opacity
 from ui.errors import guarded, logger
 
 SOURCES_ORDER = ["draft", "trade", "waiver", "free_agent", "commissioner", "other"]
@@ -164,9 +164,10 @@ def building_tab(r: dict, labels: dict) -> None:
     order = draft_share.reindex(s.team.unique()).fillna(0).sort_values(ascending=False).index.tolist()
     bars = alt.Chart(s).mark_bar(height=16, stroke=P.surface, strokeWidth=2).encode(
         x=alt.X("share:Q", stack="normalize", title="Share of season starting points", axis=alt.Axis(format="%")),
-        y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
+        y=alt.Y("team:N", sort=order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("Source:N", scale=alt.Scale(domain=order_src, range=colors),
-                        legend=alt.Legend(title=None, orient="top")),
+                        legend=alt.Legend(title=None)),
+        opacity=you_opacity(),
         order=alt.Order("source_order:Q"),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("Source:N"),
                  alt.Tooltip("points:Q", format=".1f", title="Starting points"),

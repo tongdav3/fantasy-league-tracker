@@ -1,6 +1,8 @@
 """Shared UI helpers: data loading, team labels, chart styling."""
 from __future__ import annotations
 
+import json
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -14,7 +16,7 @@ from core.store import LeagueRef
 # and read the visitor's current theme on every run.
 _PALETTES = {
     "light": {
-        "surface": "#ffffff", "ink": "#191919", "ink2": "#666666", "grid": "#e7e7e7", "axis": "#c2c2c2",
+        "surface": "#f3f3f0", "ink": "#121417", "ink2": "#5a6068", "grid": "#e2e3de", "axis": "#c2c4bd",
         "series": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
         "pos": "#257de0", "neg": "#ec4647", "muted": "#c2c2c2",
         # diverging: strong positive -> weak positive -> neutral -> weak negative -> strong negative
@@ -25,7 +27,7 @@ _PALETTES = {
         "cell_text": "#191919", "cell_text_strong": "#ffffff",   # text on weak / strong cells
     },
     "dark": {
-        "surface": "#191919", "ink": "#efefef", "ink2": "#9c9c9c", "grid": "#303030", "axis": "#474747",
+        "surface": "#0d1118", "ink": "#e8ebef", "ink2": "#929cab", "grid": "#1c2330", "axis": "#3a4352",
         "series": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
         "pos": "#338ced", "neg": "#eb6263", "muted": "#5e5e5e",
         "diverging": ["#6aabf1", "#1b64be", "#383838", "#a93a3b", "#eb6263"],
@@ -56,15 +58,69 @@ class _Palette:
 P = _Palette()
 
 
+DIM = 0.45   # every team but yours, in a chart that marks yours
+
+
+def me_name() -> str | None:
+    """The visitor's team in this league (its label), as set by app.py; None outside a league page."""
+    try:
+        return st.session_state.get("fl_table_team")
+    except Exception:  # noqa: BLE001 - outside a Streamlit run
+        return None
+
+
+_UNSET = object()
+
+
+def you_opacity(field: str = "team", me=_UNSET):
+    """Full strength for your team's marks, DIM for everyone else; no dimming when no team is chosen."""
+    me = me_name() if me is _UNSET else me
+    if me is None:
+        return alt.value(1)
+    return alt.condition(f"datum[{json.dumps(field)}] === {json.dumps(me)}", alt.value(1), alt.value(DIM))
+
+
+def you_stroke(field: str = "team", me=_UNSET):
+    """An ink outline on your team's marks only."""
+    me = me_name() if me is _UNSET else me
+    if me is None:
+        return alt.value(None)
+    return alt.condition(f"datum[{json.dumps(field)}] === {json.dumps(me)}", alt.value(P.ink), alt.value(None))
+
+
+def you_axis(me=_UNSET, **kw) -> alt.Axis:
+    """A category axis whose label for your team is ink and bold."""
+    me = me_name() if me is _UNSET else me
+    if me is None:
+        return alt.Axis(**kw)
+    test = f"datum.value === {json.dumps(me)}"
+    return alt.Axis(labelFontWeight={"condition": {"test": test, "value": 700}, "value": 400},
+                    labelColor={"condition": {"test": test, "value": P.ink}, "value": P.ink2}, **kw)
+
+
+def you_label(df: pd.DataFrame, field: str, x: str, y: str, text, me=_UNSET, dx: int = 8, align: str = "left"):
+    """A direct label on your team's mark ("You · +1.27 wins"); an empty layer when no team is chosen."""
+    me = me_name() if me is _UNSET else me
+    rows = df[df[field] == me].copy() if me is not None else df.iloc[0:0].copy()
+    rows["_you"] = [text(r) for r in rows.itertuples()]
+    return alt.Chart(rows).mark_text(align=align, dx=dx, fontSize=12, fontWeight=600, color=P.ink).encode(
+        x=x, y=y, text="_you:N")
+
+
 def chart(c: alt.Chart) -> alt.Chart:
-    """Recessive axes/grid in the current theme, transparent background, system sans."""
-    return (c.configure_axis(gridColor=P.grid, domainColor=P.axis, tickColor=P.axis,
-                             labelColor=P.ink2, titleColor=P.ink2, labelFontSize=12, titleFontSize=12,
-                             titleFontWeight="normal")
+    """The site's chart style: hairline grid from the site tokens, no gridlines or ticks on category axes,
+    about six ticks on number axes, top legends that don't clip, transparent background, Barlow."""
+    # .configure() replaces the whole config, so it goes first and the specific settings after it
+    return (c.configure(font="Barlow, system-ui, -apple-system, 'Segoe UI', sans-serif", background="transparent")
+            .configure_axis(gridColor=P.grid, domain=False, ticks=False, labelColor=P.ink2, titleColor=P.ink2,
+                            labelFontSize=12, titleFontSize=12, titleFontWeight="normal", labelPadding=6)
+            .configure_axisBand(grid=False, labelFontSize=13)
+            .configure_axisQuantitative(tickCount=6)
+            .configure_axisTemporal(tickCount=6)
             .configure_view(strokeWidth=0)
-            .configure_legend(labelColor=P.ink2, titleColor=P.ink2)
-            .configure_title(color=P.ink)
-            .configure(font="Barlow, system-ui, -apple-system, 'Segoe UI', sans-serif", background="transparent"))
+            .configure_legend(labelColor=P.ink2, titleColor=P.ink2, orient="top", direction="horizontal",
+                              labelLimit=0, symbolType="circle")
+            .configure_title(color=P.ink))
 
 
 @st.cache_data(show_spinner=False)

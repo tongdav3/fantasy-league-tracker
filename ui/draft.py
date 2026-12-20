@@ -10,7 +10,7 @@ from metrics import draft as dr
 from metrics import team_scores as ts
 from metrics import values as vl
 from ui.tables import dataframe, my_team, team_index
-from ui.common import P, chart, md_escape, table, table_height, team_labels
+from ui.common import P, chart, md_escape, me_name, table, table_height, team_labels, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 METHOD = """
@@ -125,16 +125,20 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     ts_ = r["teams"].copy()
 
     st.subheader("Every pick: season points vs. draft slot")
-    pts = alt.Chart(g).mark_point(size=70, opacity=0.9, filled=True, stroke=P.surface, strokeWidth=1).encode(
+    pts = alt.Chart(g).mark_point(size=70, filled=True, strokeWidth=1.5).encode(
         x=alt.X("pick_no:Q", title="Overall pick"), y=alt.Y("points:Q", title="Season points"),
-        color=alt.Color("verdict:N", scale=verdict_scale(), legend=alt.Legend(title=None, orient="top")),
+        color=alt.Color("verdict:N", scale=verdict_scale(), legend=alt.Legend(title=None)),
         shape=alt.Shape("verdict:N", scale=alt.Scale(domain=VERDICT_ORDER, range=["circle", "square", "triangle-up"]),
-                        legend=alt.Legend(title=None, orient="top")),
+                        legend=alt.Legend(title=None)),
+        opacity=you_opacity(), stroke=you_stroke(),
         tooltip=[alt.Tooltip("pick_no:Q", title="Pick"), alt.Tooltip("player:N", title="Player"),
                  alt.Tooltip("team:N", title="Drafted by"), alt.Tooltip("drafted:N", title="Drafted as"),
                  alt.Tooltip("finished:N", title="Finished as"), alt.Tooltip("points:Q", format=".1f", title="Points"),
                  alt.Tooltip("vop:Q", format="+.1f", title="+/- par"), alt.Tooltip("verdict:N", title="Verdict")])
-    st.altair_chart(chart(pts.properties(height=360)), use_container_width=True)
+    best = g[g.team == me_name()].nlargest(1, "points")         # label your best pick, not all 15
+    you = you_label(best if len(best) else g, "team", x="pick_no:Q", y="points:Q",
+                    text=lambda r: f"You · {r.player}")
+    st.altair_chart(chart((pts + you).properties(height=360)), use_container_width=True)
     with st.expander("Table view"):
         dataframe(g.sort_values("pick_no")[["pick_no", "player", "team", "points", "verdict"]]
                      .rename(columns={"pick_no": "Pick", "player": "Player", "team": "Team",

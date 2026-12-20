@@ -13,7 +13,8 @@ from metrics import odds as od
 from metrics import team_scores as ts
 from metrics.matchup import playoff_label
 from ui.tables import dataframe, my_team, with_my_team
-from ui.common import P, chart, load_league, table, table_height, team_labels
+from ui.tables import SLATE as _SLATE
+from ui.common import P, chart, load_league, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 N_SIMS = 10000
@@ -209,12 +210,14 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
     st.subheader("Championship odds")
     st.caption(f"{N_SIMS:,} simulations of the winners bracket from its current state "
                f"(playoffs start in week {meta['playoff_week_start']}).")
-    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=P.series[0]).encode(
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=1.5).encode(
         x=alt.X("p_title:Q", title="Chance to win the title", axis=alt.Axis(format="%")),
-        y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
+        y=alt.Y("team:N", sort="-x", title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
+        opacity=you_opacity(), stroke=you_stroke(),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("p_title:Q", format=".1%", title="Title"),
                  alt.Tooltip("p_final:Q", format=".1%", title="Reach title game")])
-    st.altair_chart(chart(bars.properties(height=alt.Step(30))), use_container_width=True)
+    you = you_label(d, "team", x="p_title:Q", y=alt.Y("team:N", sort="-x"), text=lambda r: f"You · {r.p_title:.0%}")
+    st.altair_chart(chart((bars + you).properties(height=alt.Step(30))), use_container_width=True)
     shown, pct = whole_percent(d.sort_values("p_title", ascending=False)[["team", "p_final", "p_title"]]
                                .rename(columns={"team": "Team", "p_final": "Reach title game", "p_title": "Win title"}),
                                ["Reach title game", "Win title"])
