@@ -15,7 +15,7 @@ import streamlit as st
 import config
 from core import store
 from platforms import PLATFORMS
-from metrics.matchup import build_matchup, default_week, week_options
+from metrics.matchup import build_matchup, default_week, season_strip, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui.errors import guarded_page, logger
 from ui import site as site_css
@@ -425,7 +425,7 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
             st.rerun()
     url = {k: st.query_params[k] for k in st.query_params}
     render_matchup(m, page_query(url, label), first_game_day(tables.get("nfl_schedule"), week),
-                   you=label not in ss.get("linked_teams", set()))
+                   you=label not in ss.get("linked_teams", set()), strip=season_strip(tables, meta, team_id))
     with st.expander("Privacy and your saved link"):
         privacy()
 

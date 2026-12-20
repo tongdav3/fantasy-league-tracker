@@ -200,12 +200,38 @@ def bench_table_html(m: Matchup, now_ms: int | None = None) -> str:
     return f'<h3 class="sec">Your bench</h3><table aria-label="Your bench"><tbody>{rows}</tbody></table>'
 
 
+def strip_html(strip, shown_week: int) -> str:
+    """Home's season strip: one mark per finished week, W or L, flagged lucky or unlucky; hover, focus or tap shows
+    the week's score, opponent and verdict; the week on show is underlined. CSS only."""
+    if not strip:
+        return ""
+    words = {"W": "Won", "L": "Lost", "T": "Tied"}
+    marks = []
+    for w in strip:
+        cls = ["wk", w.result.lower()] + (["lucky"] if w.luck == "Lucky win" else ["unlucky"] if w.luck else []) \
+            + (["now"] if w.week == shown_week else [])
+        note = w.luck or ("Playoffs" if w.playoff else "")
+        text = f"Week {w.week} · {words.get(w.result, w.result)} {w.score:.1f}–{w.opp_score:.1f} vs {w.opp}" \
+            + (f" · {note}" if note else "")
+        cur = ' aria-current="true"' if w.week == shown_week else ""
+        marks.append(f'<span class="{" ".join(cls)}" tabindex="0" role="listitem" aria-label="{_e(text)}"{cur}>'
+                     f'<b aria-hidden="true">{_e(w.result)}</b><span class="tiptext" aria-hidden="true">{_e(text)}</span>'
+                     f'</span>')
+    kinds = [(c, t) for c, t, v in (("lucky", "lucky win", "Lucky win"), ("unlucky", "unlucky loss", "Unlucky loss"))
+             if any(w.luck == v for w in strip)]      # the key lists only the flags this season has
+    legend = ('<span class="key">' + " ".join(f'<i class="dot {c}"></i>{t}' for c, t in kinds) + "</span>"
+              if kinds else "")
+    return (f'<section class="strip" aria-label="Season so far"><h3 class="sec"><span>Season so far</span>{legend}</h3>'
+            f'<div class="marks" role="list">{"".join(marks)}</div></section>')
+
+
 def _vars() -> str:
     return css_vars(".home", prefix="h-")
 
 
-def render_matchup(m: Matchup, query: str = "", first_game: str | None = None, you: bool = True) -> None:
-    body = scoreboard_html(m, first_game, query, you) + verdicts_html(m, query)
+def render_matchup(m: Matchup, query: str = "", first_game: str | None = None, you: bool = True,
+                   strip=()) -> None:
+    body = scoreboard_html(m, first_game, query, you) + strip_html(strip, m.week) + verdicts_html(m, query)
     if m.starters:
         body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
     body += bench_table_html(m)

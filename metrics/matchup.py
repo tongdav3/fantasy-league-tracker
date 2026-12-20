@@ -142,6 +142,39 @@ def record_through(m: pd.DataFrame, meta: dict, team_id, week: int) -> str:
     return _record((mine.result == "W").sum(), (mine.result == "L").sum(), (mine.result == "T").sum())
 
 
+@dataclass(frozen=True)
+class StripWeek:
+    """One finished week on Home's season strip."""
+    week: int
+    result: str            # W | L | T
+    score: float
+    opp: str
+    opp_score: float
+    luck: str | None       # "Lucky win" | "Unlucky loss"; None when the result was the expected one (or a playoff week)
+    playoff: bool
+
+
+def season_strip(tables: dict, meta: dict, team_id) -> list[StripWeek]:
+    """The team's finished games this season, week by week (the week still being played is left out), each flagged
+    lucky or unlucky by the same weekly luck verdict Home shows."""
+    from metrics import team_scores as ts
+    m = tables["matchups"]
+    cur = meta.get("current_week")
+    weeks = sorted(int(w) for w in m.week.unique() if cur is None or int(w) < int(cur))
+    if not weeks:
+        return []
+    g = ts.games(m, weeks)
+    phase = m.drop_duplicates(["week", "team_id"]).set_index(["week", "team_id"]).phase if "phase" in m else None
+    reg = m[m.phase == "regular"] if "phase" in m else m
+    out = []
+    for r in g[(g.team_id == team_id) & g.opp_id.notna()].itertuples():
+        playoff = phase is not None and phase.get((r.week, team_id)) == "playoff"
+        tag = None if playoff else _luck(ts.games(reg, [r.week]), team_id, r.week).tag
+        out.append(StripWeek(int(r.week), str(r.result), float(r.points), _team_info(tables["teams"], r.opp_id)[0],
+                             float(r.opp_points), tag if tag in ("Lucky win", "Unlucky loss") else None, playoff))
+    return out
+
+
 def playoff_label(bracket: pd.DataFrame | None, meta: dict, team_id, week: int) -> str | None:
     """Which part of the playoffs the team's week-`week` game is in, from the platform's stored bracket:
     "winners bracket" while it hasn't lost a bracket game, "placement game" after it has, "consolation"

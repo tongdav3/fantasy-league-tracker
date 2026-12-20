@@ -270,3 +270,34 @@ def test_welcome_screen_uses_the_board():
     src = open("app.py").read()
     body = src[src.index("def welcome() -> None:"):src.index("def privacy() -> None:")]
     assert "render_welcome(" in body and "st.title(" not in body
+
+
+# ---- Season strip (feature idea 3; 2026-12-20)
+def test_season_strip_marks_each_week_with_its_detail():
+    from metrics.matchup import StripWeek
+    from ui.home import strip_html
+    s = [StripWeek(1, "W", 80.0, "Bravo", 70.0, None, False),
+         StripWeek(2, "L", 100.0, "Bravo & Co", 115.0, "Unlucky loss", False),
+         StripWeek(15, "W", 120.0, "Delta", 90.0, None, True)]
+    out = strip_html(s, shown_week=2)
+    assert out.count('class="wk ') == 3 and 'class="wk l unlucky now"' in out and 'aria-current="true"' in out
+    assert "Week 2 · Lost 100.0–115.0 vs Bravo &amp; Co · Unlucky loss" in out
+    assert "Week 15 · Won 120.0–90.0 vs Delta · Playoffs" in out
+    assert 'tabindex="0"' in out and "<script" not in out
+    assert strip_html([], 2) == ""
+
+
+def test_home_renders_the_strip_under_the_board():
+    from metrics.matchup import StripWeek
+    import inspect
+    from ui import home
+    assert "strip" in inspect.signature(home.render_matchup).parameters
+    src = open("app.py").read()
+    assert "season_strip(" in src
+
+
+def test_strip_key_lists_only_the_flags_present():
+    from metrics.matchup import StripWeek
+    from ui.home import strip_html
+    out = strip_html([StripWeek(1, "L", 90.0, "B", 95.0, "Unlucky loss", False)], 1)
+    assert "unlucky loss" in out and "lucky win" not in out

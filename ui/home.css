@@ -73,6 +73,33 @@
   .home .vrow:hover .flap .face.back { opacity: 1; }
 }
 
+/* Season strip: a mark per finished week under the board. Wins are board tiles, losses outlined; a yellow corner dot
+   flags a lucky win, a red one an unlucky loss; a ring in the accent marks the week on show. Hover, focus or tap shows
+   the week's detail as a line under the strip (anchored to the strip, so it never runs off a phone screen). */
+.home .strip { margin-top: 18px; }
+.home .strip .sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.home .strip .key { font-size: 12px; font-weight: 400; color: var(--h-ink2); display: inline-flex; align-items: center;
+  gap: 5px; }
+.home .strip .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-left: 6px; }
+.home .strip .dot.lucky { background: var(--h-hot); }
+.home .strip .dot.unlucky { background: var(--h-out); }
+.home .strip .marks { position: relative; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 6px; }
+.home .strip .wk { --ring: 0 0 0 0 transparent; width: 26px; height: 30px; display: flex; align-items: center;
+  justify-content: center; border-radius: 4px; font: 600 14px/1 "Barlow Semi Condensed", Barlow, sans-serif;
+  cursor: default; outline: none; background-repeat: no-repeat; transition: box-shadow .15s; }
+.home .strip .wk b { font-weight: 600; }
+.home .strip .wk.w { background-color: var(--h-board); color: var(--h-bink); box-shadow: var(--ring); }
+.home .strip .wk.l, .home .strip .wk.t { color: var(--h-ink2); box-shadow: inset 0 0 0 1px var(--h-line), var(--ring); }
+.home .strip .wk.lucky { background-image: radial-gradient(circle at calc(100% - 6px) 6px, var(--h-hot) 3px, transparent 3.6px); }
+.home .strip .wk.unlucky { background-image: radial-gradient(circle at calc(100% - 6px) 6px, var(--h-out) 3px, transparent 3.6px); }
+.home .strip .wk.now { --ring: 0 0 0 2px var(--h-bg), 0 0 0 4px var(--h-accent); }
+.home .strip .wk:hover, .home .strip .wk:focus-visible { --ring: 0 0 0 2px var(--h-bg), 0 0 0 4px var(--h-ink2); }
+.home .strip .wk .tiptext { position: absolute; left: 0; top: 100%; max-width: 100%; z-index: 5;
+  background: var(--h-board); color: var(--h-bink); font: 500 13px/1.4 Barlow, sans-serif; padding: 6px 10px;
+  border-radius: 6px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, visibility .15s; }
+.home .strip .wk:hover .tiptext, .home .strip .wk:focus .tiptext { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .home .strip .wk, .home .strip .wk .tiptext { transition: none; } }
+
 /* Win chance: a "?" that explains how the number is worked out, on hover, focus or tap. */
 .home .tip { position: relative; cursor: help; border-radius: 4px; outline: none; }
 .home .tip .q { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%;

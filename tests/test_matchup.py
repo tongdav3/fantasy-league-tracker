@@ -333,3 +333,16 @@ def test_player_line_has_opponent_and_kickoff(league):
 def test_player_line_without_opponent_columns_still_has_kickoff(league):
     m = build_matchup(league.tables, league.meta, 1, 3, KICK - 1)   # older stored schedule: no opponent
     assert (m.starters[0][0].game, m.starters[0][0].kickoff_ms) == (None, week_kick(3) + 10 * HOUR)
+
+
+# ---- Season strip on Home (feature idea 3; 2026-12-20)
+def test_season_strip_has_one_mark_per_finished_week(league):
+    from metrics.matchup import StripWeek, season_strip
+    s = season_strip(league.tables, league.meta, 1)
+    assert s == [StripWeek(1, "W", 80.0, "Bravo", 70.0, None, False),
+                 StripWeek(2, "L", 100.0, "Bravo", 115.0, "Unlucky loss", False)]   # week 3 is still being played
+
+
+def test_season_strip_skips_weeks_without_a_game(league):
+    from metrics.matchup import season_strip
+    assert [w.week for w in season_strip(league.tables, league.meta, 3)] == [2]      # no game in week 1
