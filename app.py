@@ -443,6 +443,11 @@ def home() -> None:
     matchup_home(label, meta, tables)
 
 
+def home_alias() -> None:
+    """/home forwards to Home with the address's leagues and team intact."""
+    st.switch_page(PAGES["home"], query_params={k: st.query_params.get_all(k) for k in st.query_params})
+
+
 def league_page(module, page: str):
     def run() -> None:
         site_css.page_accent(page)
@@ -471,12 +476,15 @@ def league_page(module, page: str):
 
 
 PAGES = {
-    "home": st.Page(guarded_page(home, "home"), title="Home", icon=":material/home:", default=True, url_path="home"),
+    # Home is served at "/" (the default page). Its own path is "matchup", so "/home" is free for the
+    # hidden page below, which forwards old and hand-typed /home links instead of "Page not found".
+    "home": st.Page(guarded_page(home, "home"), title="Home", icon=":material/home:", default=True, url_path="matchup"),
     "scores": st.Page(league_page(tier1, "scores"), title="Scores & luck", icon=":material/scoreboard:", url_path="scores"),
     "lineups": st.Page(league_page(tier2, "lineups"), title="Lineups", icon=":material/groups:", url_path="lineups"),
     "draft": st.Page(league_page(draft, "draft"), title="Draft", icon=":material/format_list_numbered:", url_path="draft"),
     "moves": st.Page(league_page(tier3, "moves"), title="Trades & moves", icon=":material/swap_horiz:", url_path="moves"),
     "odds": st.Page(league_page(tier4, "odds"), title="Odds & history", icon=":material/insights:", url_path="odds"),
+    "home_alias": st.Page(home_alias, title="Home", url_path="home", visibility="hidden"),
 }
 site_css.inject()   # site-wide stylesheet and line colours (DESIGN.md); includes the nav focus ring
 st.navigation(list(PAGES.values()), position="top").run()

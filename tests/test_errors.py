@@ -173,3 +173,30 @@ def test_values_outage_says_so_without_the_error_text(monkeypatch, caplog):
     assert any(w.value.startswith("FantasyCalc values are unavailable right now") for w in at.warning)
     assert SECRET not in _shown(at)
     assert _logged(caplog)
+
+
+def test_data_pull_warnings_never_carry_raw_error_text():
+    """Warnings shown at the top of league pages say what's missing in plain words; the exception goes to the
+    app logs (owner, 2026-12-20)."""
+    import ast
+    import config
+    bad = []
+    for rel in ("platforms/espn/adapter.py", "platforms/sleeper/adapter.py", "core/nfl_schedule.py"):
+        src = (config.PROJECT_ROOT / rel).read_text()
+        for node in ast.walk(ast.parse(src)):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "append"
+                    and ast.unparse(node.func.value).endswith("warnings")):
+                text = ast.unparse(node)
+                if "{e}" in text or "{exc}" in text or "{err}" in text:
+                    bad.append(f"{rel}:{node.lineno}")
+        if "{e}" in src and "logger" not in src:
+            bad.append(f"{rel}: no logger")
+    assert not bad, bad
+
+
+def test_slash_home_forwards_to_home_instead_of_page_not_found():
+    """/home was 'Page not found' (Home is served at /). A hidden page at /home forwards to Home, keeping the
+    league and team in the address."""
+    import config
+    src = (config.PROJECT_ROOT / "app.py").read_text()
+    assert 'url_path="home", visibility="hidden"' in src and "st.switch_page(" in src

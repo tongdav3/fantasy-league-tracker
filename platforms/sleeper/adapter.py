@@ -13,6 +13,10 @@ from platforms.base import AdapterOutput, PlatformAdapter
 from platforms.sleeper import scoring as engine
 from platforms.sleeper.client import SleeperClient, UndocumentedEndpointError, UndocumentedSleeper
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 # Sleeper slot names are the canonical vocabulary already; these are the
 # only renames needed.
 SLOT_RENAMES: dict[str, str] = {}
@@ -331,11 +335,13 @@ class SleeperAdapter(PlatformAdapter):
                 try:
                     stats_w[w] = self.undoc.stats(league["season"], w, final=fin)
                 except UndocumentedEndpointError as e:
-                    warnings.append(f"Raw stats unavailable ({e}); scoring-engine features will be skipped.")
+                    logger.warning("Sleeper raw stats unavailable", exc_info=True)
+                    warnings.append("Player stats are unavailable from Sleeper right now; some scoring checks are skipped.")
                 try:
                     proj_w[w] = self.undoc.projections(league["season"], w, final=fin)
                 except UndocumentedEndpointError as e:
-                    warnings.append(f"Projections unavailable ({e}); projection features will be skipped.")
+                    logger.warning("Sleeper projections unavailable", exc_info=True)
+                    warnings.append("Projections are unavailable from Sleeper right now; projection features are skipped.")
 
         m, lineups, roster_players = build_matchup_tables(matchups, roster_slots, window, pws)
         t, mv, pk, fb = build_transaction_tables(txns)

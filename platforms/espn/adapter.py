@@ -25,6 +25,10 @@ from platforms.base import AdapterOutput, PlatformAdapter
 from platforms.espn.client import EspnClient, EspnLeagueIdError
 from platforms.sleeper.adapter import FAAB_COLS, MOVE_COLS, PICK_COLS, TX_COLS
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 SLOT_MAP = {0: "QB", 2: "RB", 3: "WRRB_FLEX", 4: "WR", 5: "REC_FLEX", 6: "TE", 7: "SUPER_FLEX",
             8: "DL", 9: "DL", 10: "LB", 11: "DL", 12: "DB", 13: "DB", 14: "DB", 15: "IDP_FLEX",
             16: "DEF", 17: "K", 18: "P", 20: "BN", 21: "IR", 23: "FLEX"}
@@ -388,13 +392,15 @@ class EspnAdapter(PlatformAdapter):
                 try:
                     pool[w] = c.player_pool_week(league_id, season, w, window.is_final(w))
                 except Exception as e:  # noqa: BLE001 - degrade gracefully
-                    warnings.append(f"ESPN player pool week {w} unavailable ({e}); "
+                    logger.warning("ESPN player pool week %s unavailable", w, exc_info=True)
+                    warnings.append(f"ESPN player pool week {w} unavailable; "
                                     "free-agent points/projections will be missing.")
         try:
             universe = c.player_universe(season)
         except Exception as e:  # noqa: BLE001
             universe = []
-            warnings.append(f"ESPN player list unavailable ({e}); names come from rosters only.")
+            logger.warning("ESPN player list unavailable", exc_info=True)
+            warnings.append("ESPN player list unavailable; names come from rosters only.")
 
         n_qb_slots = sum(1 for x in starter_slots if x in ("QB", "SUPER_FLEX"))
         rank_type = "SUPERFLEX" if n_qb_slots >= 2 else ("PPR" if any(
@@ -404,7 +410,8 @@ class EspnAdapter(PlatformAdapter):
             ranks = c.draft_ranks(league_id, season, rank_type)
         except Exception as e:  # noqa: BLE001 - draft analysis falls back to the league's own draft order
             ranks = []
-            warnings.append(f"ESPN draft rankings unavailable ({e}); draft alternatives use this league's draft order.")
+            logger.warning("ESPN draft rankings unavailable", exc_info=True)
+            warnings.append("ESPN draft rankings unavailable; draft alternatives use this league's draft order.")
         matchups = build_matchups(league, window)
         lineups, roster_players, seen = build_lineups(rosters, starter_slots)
         warnings += check_lineups_vs_scores(lineups, matchups)

@@ -18,6 +18,10 @@ import pandas as pd
 import config
 from core.http import CachedHttp
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 COLUMNS = ["week", "team", "kickoff_ms", "source", "opponent", "home", "time_known"]
 ALIASES = {"WSH": "WAS", "LA": "LAR", "JAC": "JAX", "OAK": "LV", "SD": "LAC"}
 ESPN_TEAMS = {1: "ATL", 2: "BUF", 3: "CHI", 4: "CIN", 5: "CLE", 6: "DAL", 7: "DEN", 8: "DET", 9: "GB",
@@ -73,7 +77,8 @@ def load(season: str, cfg: config.Config | None = None) -> tuple[pd.DataFrame, l
             return df.drop_duplicates(["week", "team"]).reset_index(drop=True), warnings
         warnings.append("ESPN NFL schedule was empty.")
     except Exception as e:  # noqa: BLE001 - fall back below
-        warnings.append(f"ESPN NFL schedule unavailable ({e}).")
+        logger.warning("ESPN NFL schedule unavailable", exc_info=True)
+        warnings.append("ESPN's NFL schedule is unavailable right now.")
     try:
         http = CachedHttp(cfg.cache_dir, config.RATE_LIMITS_PER_MINUTE["sleeper"])
         games = http.get_json(f"https://api.sleeper.app/schedule/nfl/regular/{season}",
@@ -82,5 +87,6 @@ def load(season: str, cfg: config.Config | None = None) -> tuple[pd.DataFrame, l
                         "a game day may be placed on the wrong side of a game.")
         return _from_sleeper(games).drop_duplicates(["week", "team"]).reset_index(drop=True), warnings
     except Exception as e:  # noqa: BLE001
-        warnings.append(f"No NFL schedule available ({e}); trade windows count every game of the trade week.")
+        logger.warning("No NFL schedule available", exc_info=True)
+        warnings.append("No NFL schedule is available right now; trade windows count every game of the trade week.")
         return pd.DataFrame(columns=COLUMNS), warnings
