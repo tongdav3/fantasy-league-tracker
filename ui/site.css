@@ -24,7 +24,8 @@
 
 /* Headings: page title large and tight; subheaders become small section labels. */
 [data-testid="stMain"] h1 { font-weight: 600; letter-spacing: -0.01em; }
-[data-testid="stMain"] h3 { font-size: 13px; font-weight: 600; color: var(--fl-ink2); letter-spacing: 0; }
+/* Section headings on league pages: the tab's real question, readable at a glance (Home keeps its own labels). */
+[data-testid="stMain"] h3 { font-size: 17px; font-weight: 600; color: var(--fl-ink); letter-spacing: 0; }
 [data-testid="stCaptionContainer"] { opacity: 1; }
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: var(--fl-ink2); }
 /* Less empty space above the page title, so each page's board starts higher. */

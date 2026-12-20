@@ -189,11 +189,11 @@ def settings_note(params: dict) -> str | None:
 
 
 def league_caption(meta: dict) -> str:
-    """Data caption under every league page's title."""
+    """Data caption under every league page's title (the page name): which league, and how fresh."""
     from ui.home import data_time     # ui.home imports this module
     platform = {"sleeper": "Sleeper", "espn": "ESPN"}.get(meta["platform"], meta["platform"])
-    return (f"{platform}, season {meta['season']}, {meta['num_teams']} teams, "
-            f"lineup {' / '.join(meta['starter_slots'])}, data from {data_time(meta['ingested_at'])}")
+    return (f"{md_escape(meta.get('name', ''))}, {platform}, season {meta['season']}, {meta['num_teams']} teams, "
+            f"data from {data_time(meta['ingested_at'])}")
 
 
 MD_SPECIAL = "\\`*_{}[]()#+-.!|$<>~"

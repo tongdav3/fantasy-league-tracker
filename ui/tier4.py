@@ -123,6 +123,10 @@ def render(meta: dict, tables: dict, params: dict) -> None:
     if int(meta.get("num_divisions") or 1) > 1:
         st.warning("This league has divisions. Playoff odds ignore division winners and seed on record + points.")
     left = int(r["sim"]["table"].games_left.max()) if "sim" in r else 1
+    if "sim" in r:
+        pws = meta.get("playoff_week_start")
+        st.caption(f"After week {r['sim']['through_week']} · {weeks_left_text(left)}"
+                   + (f" · playoffs from week {pws}" if pws else ""))
     bracket = tables.get("playoff_bracket")
     r["bracket"], r["meta"] = bracket, meta
     tabs = st.tabs(["Playoff odds", "Championship odds", "Win probability", "History", "Method"],
@@ -273,7 +277,7 @@ def history_tab(meta: dict) -> None:
     at = hi.all_time(rows)
     at["best_finish"] = at.best_finish.map(lambda x: "—" if pd.isna(x) else f"{int(x)}")
     at.insert(0, "Team", at.manager.map(team_of).fillna(at.manager))
-    st.markdown("**All-time standings**")
+    st.subheader("All-time standings")
     table(at.rename(columns={"manager": "Manager", "seasons": "Seasons", "win_pct": "Win %",
                              "pf_per_season": "PF / season", "ap_win_pct": "All-play %", "luck": "Luck (wins)",
                              "playoffs": "Playoffs", "titles": "Titles", "best_finish": "Best finish",
@@ -286,7 +290,7 @@ def history_tab(meta: dict) -> None:
                    "PF / season": st.column_config.NumberColumn(format="%.1f"),
                    "Luck (wins)": st.column_config.NumberColumn(format="%+.2f"),
                    "Avg reg. rank": st.column_config.NumberColumn(format="%.1f")})
-    st.markdown("**Manager by season**")
+    st.subheader("Team by season")
     names = rows.groupby("manager_id").manager_name.last()
     rows["Manager"] = rows.manager_id.map(names)
     rows["Record"] = [ts.record_str(w, l, t) for w, l, t in zip(rows.W, rows.L, rows["T"])]
@@ -305,7 +309,8 @@ def history_tab(meta: dict) -> None:
     if len(chain) > 1:
         with st.expander("Regular-season rank by season"):
             dataframe(piv, use_container_width=True)
-    st.markdown("**Head to head** (every game, all stored seasons, playoffs included)")
+    st.subheader("Head to head")
+    st.caption("Every game, all stored seasons, playoffs included.")
     h2h = hi.head_to_head(data, include_playoffs=True)
     if h2h.empty:
         st.info("No completed games.")

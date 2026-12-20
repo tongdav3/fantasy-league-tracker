@@ -216,11 +216,13 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
         pc = ["week", "Team", "full_name", "waiver_bid", "started_points", "points_per_dollar"]  # half-width tables
         c1, c2 = st.columns(2)
         with c1:
-            st.markdown("**Best FAAB bids** (most starting points per dollar)")
+            st.subheader("Best FAAB bids")
+            st.caption("Most starting points per dollar.")
             dataframe(paid.nlargest(10, "points_per_dollar")[pc].rename(columns=ren), hide_index=True,
                          use_container_width=True, column_config=nc, height=table_height(10))
         with c2:
-            st.markdown("**Worst FAAB bids** (biggest bids, fewest points per dollar)")
+            st.subheader("Worst FAAB bids")
+            st.caption("Biggest bids, fewest points per dollar.")
             worst = paid.assign(score=paid.points_per_dollar).sort_values(["score", "waiver_bid"],
                                                                           ascending=[True, False])
             worst = worst[worst.waiver_bid >= worst.waiver_bid.quantile(0.5)].head(10)

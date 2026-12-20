@@ -41,11 +41,18 @@ def test_no_jargon_on_any_page(label, page):
 
 def test_data_caption_reads_data_from():
     from ui.common import league_caption
-    meta = {"platform": "sleeper", "season": "2026", "num_teams": 16, "starter_slots": ["QB", "RB"],
-            "ingested_at": "2026-12-19T04:16:08"}
+    meta = {"name": "Yards of $Fun", "platform": "sleeper", "season": "2026", "num_teams": 16,
+            "starter_slots": ["QB", "RB"], "ingested_at": "2026-12-19T04:16:08"}
     cap = league_caption(meta)
-    assert cap.startswith("Sleeper, season 2026, 16 teams, lineup QB / RB, data from ")
-    assert "·" not in cap
+    # review 2026-12-20: the page name is the title, so the league is named here; the lineup moved to Lineups › Method
+    assert cap.startswith("Yards of \\$Fun, Sleeper, season 2026, 16 teams, data from ")
+    assert "·" not in cap and "lineup" not in cap
+
+
+def test_league_pages_are_titled_with_the_page_name():
+    import config
+    src = (config.PROJECT_ROOT / "app.py").read_text()
+    assert "st.title(PAGE_TITLES[page])" in src and 'st.title(md_escape(meta["name"]))\n        st.caption' not in src
 
 
 def _chart_titled_sd():

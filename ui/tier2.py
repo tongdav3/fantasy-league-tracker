@@ -102,6 +102,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
         inspector_tab(r, tables, labels, name, weeks)
     with tabs[7], guarded("Lineups: Method"):
         st.markdown(METHOD)
+        st.markdown(f"**This league's lineup:** {' / '.join(meta['starter_slots'])}")
 
 
 # ----------------------------------------------------------------------------

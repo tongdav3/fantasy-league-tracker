@@ -443,6 +443,10 @@ def home() -> None:
     matchup_home(label, meta, tables)
 
 
+PAGE_TITLES = {"scores": "Scores & luck", "lineups": "Lineups", "draft": "Draft", "moves": "Trades & moves",
+               "odds": "Odds & history"}
+
+
 def home_alias() -> None:
     """/home forwards to Home with the address's leagues and team intact."""
     st.switch_page(PAGES["home"], query_params={k: st.query_params.get_all(k) for k in st.query_params})
@@ -466,7 +470,7 @@ def league_page(module, page: str):
             return
         team = my_teams().get(label)
         table_style.set_context(team_labels(tables["teams"]).get(team) if team is not None else None, page)
-        st.title(md_escape(meta["name"]))
+        st.title(PAGE_TITLES[page])
         st.caption(league_caption(meta))
         for w in meta.get("warnings", []):
             st.warning(w)
