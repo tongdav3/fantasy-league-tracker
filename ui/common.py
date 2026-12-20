@@ -1,6 +1,7 @@
 """Shared UI helpers: data loading, team labels, chart styling."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 
 import altair as alt
@@ -62,11 +63,48 @@ DIM = 0.45   # every team but yours, in a chart that marks yours
 
 
 def me_name() -> str | None:
-    """The visitor's team in this league (its label), as set by app.py; None outside a league page."""
+    """The team the charts highlight: one picked by clicking a table row (inside `spotlight`), else the visitor's
+    team in this league (its label, as set by app.py); None outside a league page."""
     try:
-        return st.session_state.get("fl_table_team")
+        return st.session_state.get("fl_spot") or st.session_state.get("fl_table_team")
     except Exception:  # noqa: BLE001 - outside a Streamlit run
         return None
+
+
+def _my_label() -> str | None:
+    try:
+        return st.session_state.get("fl_table_team")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _spot() -> str | None:
+    try:
+        return st.session_state.get("fl_spot")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def picked_team(selection, teams: list) -> str | None:
+    """The team in the row a visitor selected ({"selection": {"rows": [i]}}), or None."""
+    try:
+        rows = list(selection["selection"]["rows"])
+    except (TypeError, KeyError):
+        return None
+    return teams[rows[0]] if rows and 0 <= rows[0] < len(teams) else None
+
+
+@contextmanager
+def spotlight(key: str):
+    """Within the block, charts highlight the team picked in table `key` (falling back to yours). The table can sit
+    below its chart: the pick is read from the previous run's selection and team order, kept in session state."""
+    ss = st.session_state
+    team = picked_team(ss.get(f"{key}_sel"), ss.get(f"{key}_teams") or [])
+    ss["fl_spot"] = team
+    try:
+        yield team
+    finally:
+        ss["fl_spot"] = None
 
 
 _UNSET = object()
@@ -102,7 +140,8 @@ def you_label(df: pd.DataFrame, field: str, x: str, y: str, text, me=_UNSET, dx:
     """A direct label on your team's mark ("You · +1.27 wins"); an empty layer when no team is chosen."""
     me = me_name() if me is _UNSET else me
     rows = df[df[field] == me].copy() if me is not None else df.iloc[0:0].copy()
-    rows["_you"] = [text(r) for r in rows.itertuples()]
+    who = str(me) if me == _spot() and me != _my_label() else "You"   # a spotlit team is named, not called "You"
+    rows["_you"] = [text(r).replace("You ·", f"{who} ·", 1) for r in rows.itertuples()]
     return alt.Chart(rows).mark_text(align=align, dx=dx, fontSize=12, fontWeight=600, color=P.ink).encode(
         x=x, y=y, text="_you:N")
 
@@ -149,12 +188,14 @@ def fmt_signed(x: float, digits: int = 2) -> str:
 
 def table(df: pd.DataFrame, key: str, core: list[str], extra: list[str] | None = None, pin: str | None = None,
           formats: dict | None = None, height: int | None = None, max_height: int | None = None,
-          heat: str | None = None, heat_kind: str = "diverging", bars=()) -> None:
+          heat: str | None = None, heat_kind: str = "diverging", bars=(), select: str | None = None) -> None:
     """A dataframe that fits the page: the core columns by default, the rest behind an
     "All columns" toggle, and the identifying column pinned so it stays visible when scrolling.
 
     formats: {column: Streamlit column_config} for any shown column.
     heat / heat_kind / bars: table treatment B (ui/tables.py) for the table's key column and its totals.
+    select: the team column; a visitor can then select a row to spotlight that team in the tab's chart
+    (wrap the chart in `spotlight(key)`).
     """
     extra = [c for c in (extra or []) if c in df.columns]
     show_all = bool(extra) and st.toggle("All columns", key=f"{key}_all", value=False)
@@ -166,8 +207,13 @@ def table(df: pd.DataFrame, key: str, core: list[str], extra: list[str] | None =
     if max_height:
         h = min(h, max_height)
     from ui.tables import dataframe   # ui.tables imports this module
+    pick = {}
+    if select and select in df.columns:
+        st.session_state[f"{key}_teams"] = df[select].tolist()
+        pick = {"on_select": "rerun", "selection_mode": "single-row", "key": f"{key}_sel"}
+        st.caption("Select a row (the box at its left) to spotlight that team in the chart.")
     dataframe(df[cols], hide_index=True, use_container_width=True, height=h, column_config=cfg,
-              heat=heat if heat in cols else None, heat_kind=heat_kind, bars=[b for b in bars if b in cols])
+              heat=heat if heat in cols else None, heat_kind=heat_kind, bars=[b for b in bars if b in cols], **pick)
 
 
 # ----------------------------------------------------------------------------

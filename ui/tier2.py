@@ -9,7 +9,7 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from ui.tables import dataframe, my_team, team_index
 from ui.tables import SLATE as _SLATE
-from ui.common import P, chart, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
+from ui.common import P, chart, spotlight, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
 
 
@@ -111,22 +111,24 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     s.insert(0, "team", s.index.map(labels))
 
     st.subheader("Season efficiency: actual ÷ best possible starting points")
-    lo = max(0.0, float(s.efficiency.min()) - 0.03)
-    dots = alt.Chart(s).mark_circle(size=110, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=2).encode(
-        opacity=you_opacity(), stroke=you_stroke(),
-        x=alt.X("efficiency:Q", title="Efficiency (actual ÷ best possible)", axis=alt.Axis(format="%"),
-                scale=alt.Scale(domain=[lo, 1.0])),
-        y=alt.Y("team:N", sort="-x", title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
-        tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("efficiency:Q", format=".1%", title="Efficiency"),
-                 alt.Tooltip("bench_left:Q", format=".1f", title="Bench points left"),
-                 alt.Tooltip("perfect_weeks:Q", title="Perfect weeks"),
-                 alt.Tooltip("losses_optimal_would_win:Q", title="Losses your best lineup would have won")])
-    stems = alt.Chart(s).mark_rule(color=P.axis, strokeWidth=1).encode(
-        x=alt.X("efficiency:Q", scale=alt.Scale(domain=[lo, 1.0])), x2=alt.datum(1.0),
-        y=alt.Y("team:N", sort="-x"))
-    you = you_label(s, "team", x="efficiency:Q", y=alt.Y("team:N", sort="-x"),
-                    text=lambda r: f"You · {r.efficiency:.1%}", dx=10)
-    st.altair_chart(chart((stems + dots + you).properties(height=alt.Step(30))), use_container_width=True)
+    with spotlight("efficiency"):
+        lo = max(0.0, float(s.efficiency.min()) - 0.03)
+        order = s.sort_values("efficiency", ascending=False).team.tolist()   # an explicit order: a layered chart drops sort="-x"
+        dots = alt.Chart(s).mark_circle(size=110, color=_SLATE["dark" if theme_mode() == "dark" else "light"], strokeWidth=2).encode(
+            opacity=you_opacity(), stroke=you_stroke(),
+            x=alt.X("efficiency:Q", title="Efficiency (actual ÷ best possible)", axis=alt.Axis(format="%"),
+                    scale=alt.Scale(domain=[lo, 1.0])),
+            y=alt.Y("team:N", sort=order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
+            tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("efficiency:Q", format=".1%", title="Efficiency"),
+                     alt.Tooltip("bench_left:Q", format=".1f", title="Bench points left"),
+                     alt.Tooltip("perfect_weeks:Q", title="Perfect weeks"),
+                     alt.Tooltip("losses_optimal_would_win:Q", title="Losses your best lineup would have won")])
+        stems = alt.Chart(s).mark_rule(color=P.axis, strokeWidth=1).encode(
+            x=alt.X("efficiency:Q", scale=alt.Scale(domain=[lo, 1.0])), x2=alt.datum(1.0),
+            y=alt.Y("team:N", sort=order))
+        you = you_label(s, "team", x="efficiency:Q", y=alt.Y("team:N", sort=order),
+                        text=lambda r: f"You · {r.efficiency:.1%}", dx=10)
+        st.altair_chart(chart((stems + dots + you).properties(height=alt.Step(30))), use_container_width=True)
     st.caption("Each line runs from the team's efficiency to a perfect 100%. Shorter = closer to the best possible lineup.")
 
     table(s[["team", "efficiency", "bench_left", "losses_optimal_would_win", "actual", "optimal", "avg_bench_left",
@@ -135,7 +137,7 @@ def efficiency_tab(r: dict, labels: dict) -> None:
                            "bench_left": "Bench pts left", "avg_bench_left": "Per week",
                            "efficiency": "Efficiency", "perfect_weeks": "Perfect weeks",
                            "losses_optimal_would_win": "Losses your best lineup would have won"}),
-          "efficiency", pin="Team", heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"],
+          "efficiency", pin="Team", heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"], select="Team",
           core=["Team", "Efficiency", "Bench pts left", "Losses your best lineup would have won"],
           extra=["Actual", "Best possible", "Per week", "Perfect weeks"],
           formats={c: st.column_config.NumberColumn(format="%.1f")
@@ -219,9 +221,10 @@ def projected_tab(r: dict, labels: dict) -> None:
     s["team"] = s.index.map(labels)
     s["sign"] = (s["diff"] >= 0).map({True: "Beat projection", False: "Fell short"})
     st.subheader("Starting points vs. projection, season total")
+    proj_order = s.sort_values("diff", ascending=False).team.tolist()
     bars = alt.Chart(s).mark_bar(cornerRadiusEnd=4, height=14).encode(
         x=alt.X("diff:Q", title="Actual − projected starting points"),
-        y=alt.Y("team:N", sort="-x", title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
+        y=alt.Y("team:N", sort=proj_order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("sign:N", scale=alt.Scale(domain=["Beat projection", "Fell short"], range=[P.pos, P.neg]),
                         legend=alt.Legend(title=None)),
         opacity=you_opacity(), stroke=you_stroke(),

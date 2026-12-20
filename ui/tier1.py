@@ -8,7 +8,7 @@ import streamlit as st
 
 from metrics import team_scores as ts
 from ui.tables import dataframe, my_team, with_my_team
-from ui.common import P, chart, md_escape, me_name, theme_mode, table, table_height, team_labels, you_axis, you_label, you_opacity, you_stroke
+from ui.common import P, chart, md_escape, me_name, spotlight, theme_mode, table, table_height, team_labels, you_axis, you_label, you_opacity, you_stroke
 from ui.tables import SLATE as _SLATE
 from ui.errors import guarded
 
@@ -96,27 +96,29 @@ def render(meta: dict, tables: dict, params: dict) -> None:
 # ----------------------------------------------------------------------------
 def standings_tab(s: pd.DataFrame) -> None:
     st.subheader("Luck: actual wins minus all-play expected wins")
-    d = s.assign(actual=s.W + 0.5 * s["T"])[["team", "record", "all_play", "expected_wins", "actual", "luck"]]
-    d = d.assign(sign=(d.luck >= 0).map({True: "Luckier than all-play", False: "Unluckier than all-play"}))
-    lo, hi = int(np.floor(min(d.luck.min(), 0))), int(np.ceil(max(d.luck.max(), 0)))
-    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, strokeWidth=1.5).encode(
-        x=alt.X("luck:Q", title="Wins above (+) or below (−) all-play expectation",
-                axis=alt.Axis(values=list(range(lo, hi + 1)), format="+d")),
-        y=alt.Y("team:N", sort="-x", title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
-        color=alt.Color("sign:N", scale=alt.Scale(domain=["Luckier than all-play", "Unluckier than all-play"],
-                                                  range=[P.pos, P.neg]), legend=alt.Legend(title=None)),
-        opacity=you_opacity(), stroke=you_stroke(),
-        tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("record:N", title="Record"),
-                 alt.Tooltip("all_play:N", title="All-play"),
-                 alt.Tooltip("expected_wins:Q", title="Expected wins", format=".2f"),
-                 alt.Tooltip("actual:Q", title="Actual wins", format=".1f"),
-                 alt.Tooltip("luck:Q", title="Luck (wins)", format="+.2f")])
-    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=P.axis).encode(x="x:Q")
-    mine = d[d.team == me_name()]
-    right = mine.empty or float(mine.luck.iloc[0]) >= 0
-    you = you_label(d, "team", x="luck:Q", y=alt.Y("team:N", sort="-x"),
-                    text=lambda r: f"You · {r.luck:+.2f} wins", dx=8 if right else -8, align="left" if right else "right")
-    st.altair_chart(chart((bars + rule + you).properties(height=alt.Step(30))), use_container_width=True)
+    with spotlight("standings"):
+        d = s.assign(actual=s.W + 0.5 * s["T"])[["team", "record", "all_play", "expected_wins", "actual", "luck"]]
+        d = d.assign(sign=(d.luck >= 0).map({True: "Luckier than all-play", False: "Unluckier than all-play"}))
+        lo, hi = int(np.floor(min(d.luck.min(), 0))), int(np.ceil(max(d.luck.max(), 0)))
+        order = d.sort_values("luck", ascending=False).team.tolist()   # an explicit order: a layered chart drops sort="-x"
+        bars = alt.Chart(d).mark_bar(cornerRadiusEnd=4, height=14, strokeWidth=1.5).encode(
+            x=alt.X("luck:Q", title="Wins above (+) or below (−) all-play expectation",
+                    axis=alt.Axis(values=list(range(lo, hi + 1)), format="+d")),
+            y=alt.Y("team:N", sort=order, title=None, axis=you_axis(labelLimit=180, labelOverlap=False)),
+            color=alt.Color("sign:N", scale=alt.Scale(domain=["Luckier than all-play", "Unluckier than all-play"],
+                                                      range=[P.pos, P.neg]), legend=alt.Legend(title=None)),
+            opacity=you_opacity(), stroke=you_stroke(),
+            tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("record:N", title="Record"),
+                     alt.Tooltip("all_play:N", title="All-play"),
+                     alt.Tooltip("expected_wins:Q", title="Expected wins", format=".2f"),
+                     alt.Tooltip("actual:Q", title="Actual wins", format=".1f"),
+                     alt.Tooltip("luck:Q", title="Luck (wins)", format="+.2f")])
+        rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=P.axis).encode(x="x:Q")
+        mine = d[d.team == me_name()]
+        right = mine.empty or float(mine.luck.iloc[0]) >= 0
+        you = you_label(d, "team", x="luck:Q", y=alt.Y("team:N", sort=order),
+                        text=lambda r: f"You · {r.luck:+.2f} wins", dx=8 if right else -8, align="left" if right else "right")
+        st.altair_chart(chart((bars + rule + you).properties(height=alt.Step(30))), use_container_width=True)
 
     st.subheader("Standings")
     cols = {"team": "Team", "record": "Record", "PF": "PF", "PA": "PA", "all_play": "All-play",
@@ -124,7 +126,7 @@ def standings_tab(s: pd.DataFrame) -> None:
             "expected_wins": "Exp. wins", "luck": "Luck", "opp_ppg": "Opp PPG",
             "schedule_luck_pts": "Easier schedule (pts)", "best_schedule_record": "Best sched.",
             "worst_schedule_record": "Worst sched."}
-    table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF"],
+    table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF"], select="Team",
           core=["Team", "Luck", "Record", "Exp. wins", "PF"],
           extra=["All-play %", "Record + median", "Easier schedule (pts)", "PA", "All-play", "Median rec.", "Opp PPG",
                  "Best sched.", "Worst sched."],

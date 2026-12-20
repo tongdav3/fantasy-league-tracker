@@ -58,3 +58,17 @@ def test_every_league_page_chart_marks_your_team(page):
     at.run()
     specs = [json.dumps(json.loads(ch.proto.spec), ensure_ascii=False) for ch in at.get("vega_lite_chart")]
     assert any(ME in s and "\"_you\"" in s for s in specs), page   # the label layer; its text travels as data
+
+
+@needs
+@pytest.mark.parametrize("page", ["scores", "lineups", "odds"])
+def test_layered_team_charts_keep_their_value_order(page):
+    """A layered chart drops sort="-x" (Vega-Lite can't merge it across layers) and falls back to A-Z."""
+    at = AppTest.from_function(_render_page, args=(SLEEPER, page), default_timeout=180)
+    at.session_state["fl_table_team"] = ME
+    at.run()
+    for ch in at.get("vega_lite_chart"):
+        spec = json.loads(ch.proto.spec)
+        for layer in spec.get("layer", []):
+            y = layer.get("encoding", {}).get("y", {})
+            assert not (y.get("field") == "team" and y.get("sort") == "-x"), page
