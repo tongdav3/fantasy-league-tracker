@@ -30,7 +30,7 @@ SOURCE_NAMES = {"draft": "Draft", "trade": "Trade", "waiver": "Waiver", "free_ag
 METHOD = """
 **Window.** Completed regular-season weeks.
 
-**Waiver replacement baseline** (locked spec). For each week and position: the average
+**Waiver replacement baseline.** For each week and position: the average
 projection (league scoring) of the 5 best-projected players at that position who were on no
 roster that week. Projections of 0 aren't stored, so if fewer than 5 have a projection
 (e.g. bye weeks), the rest count as 0.
@@ -39,16 +39,12 @@ roster that week. Projections of 0 aren't stored, so if fewer than 5 have a proj
 joined the team on or before that week: trade, waiver, free agent or commissioner move.
 With no such add, if the team drafted him it's *draft*; otherwise *other* (keepers, pre-draft adds).
 
-**Draft retrospective.** A player's regular-season points (league scoring, for whichever
-team he was on) compared with what his pick number usually produces in this draft: a
-least-squares fit, points = a + b·ln(pick). Value over expectation (VOE) = points − expected.
-
 **Waiver value / FAAB.** For each waiver or free-agent add: the starting points the acquiring
 team got from that player through the end of the regular season. If the player was dropped
 and re-added, each add only gets credit for its own stretch. Points per dollar is shown only
 for bids of $1 or more.
 
-**Trade impact** (locked spec, *a hindsight result, not a measure of trade skill*).
+**Trade impact** (*a hindsight result, not a measure of trade skill*).
 - **Window:** games played *after* the trade, through the last regular-season week.
   *Revised 2026-12-19:* in the trade week, a player's game counts only if it kicked off after
   the trade went through (NFL kickoff times). A baseline fill counts in the trade week only
@@ -66,7 +62,7 @@ for bids of $1 or more.
   position (QB, K, DEF) is its own group. Extras come only from groups where the larger side
   has more players. QB + WR for QB fills a WR (an even QB + WR vs QB + WR trade). 2 QB for 1 QB
   fills a QB. Within a group, the larger side's lowest scorers are the extras. **Fills count at
-  75% of their projection** (`trade_fill_factor` in config.py), because projections ignore
+  75% of their projection**, because projections ignore
   the injuries and byes a real fill-in would suffer.
 - **Picks and FAAB** are listed but not valued. Trades that moved no players aren't scored.
 
@@ -202,6 +198,7 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
                  column_config={c: st.column_config.NumberColumn(format="%.1f")
                                 for c in ["Starting pts from adds", "Best single add", "Pts from paid adds"]}
                  | {"Pts per $": st.column_config.NumberColumn(format="%.2f")})
+    p = p.assign(type=p["type"].map(lambda x: SOURCE_NAMES.get(x, str(x).replace("_", " ").capitalize())))
     pc = ["week", "Team", "full_name", "position", "type", "waiver_bid", "weeks_started", "started_points",
           "rostered_points", "points_per_dollar"]
     ren = {"week": "Week", "full_name": "Player", "position": "Pos", "type": "Type", "waiver_bid": "Bid",
@@ -393,8 +390,8 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
             dataframe(piv.round(2), use_container_width=True, height=table_height(len(piv)))
             fills = f" (includes empty-slot fills {row.baseline_points:.2f})" if row.baseline_points else ""
             st.caption(f"Side total **{row.value:.2f}**{fills} · margin {row.margin:+.2f}")
-    if "before_trade_points" in d and (d.before_trade_points != 0).any():
-        pre = d[d.before_trade_points != 0]
+    pre = d[d.before_trade_points.notna() & (d.before_trade_points != 0)] if "before_trade_points" in d else d.iloc[0:0]
+    if len(pre):
         st.caption("Not counted (game kicked off before the trade): " + "; ".join(
             f"{name(p)} week {w}: {v:.2f}" for p, w, v in zip(pre.player_id, pre.week, pre.before_trade_points)))
     b = r["baseline"]
@@ -505,4 +502,4 @@ def finder_tab(r: dict, tables: dict, labels: dict, name, meta: dict, weeks: lis
           formats={"A gain/wk": st.column_config.NumberColumn(format="%+.2f"),
                    "B gain/wk": st.column_config.NumberColumn(format="%+.2f")})
     st.caption("Rank at incoming position = that team's season positional-strength rank at the position it "
-               "receives (Tier 2). A weak rank there is why the trade helps.")
+               "receives (from Lineups › Positional strength). A weak rank there is why the trade helps.")

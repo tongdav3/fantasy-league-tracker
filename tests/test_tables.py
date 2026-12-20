@@ -71,10 +71,27 @@ def test_heat_skips_missing_values():
 
 
 def test_bars_span_the_data():
-    cfg = T.bar_configs(_df(), ["PF", "Hit rate"], {"PF": st.column_config.NumberColumn(format="%.1f")})
+    cfg = T.bar_configs(_df(), ["PF", "Hit rate"], {"PF": st.column_config.NumberColumn(format="%.1f")}, mode="light")
     assert cfg["PF"]["type_config"]["min_value"] == 0 and cfg["PF"]["type_config"]["max_value"] == 1500.0
     assert cfg["PF"]["type_config"]["format"] == "%.1f"
-    assert cfg["Hit rate"]["type_config"]["max_value"] == 1.0
+
+
+def test_rates_show_as_whole_percents_on_a_full_scale():
+    """A 0–1 rate is shown x100 as a whole percent, and its bar is full only at 100%."""
+    df = T.percent_bars(_df(), ["Hit rate"])
+    assert df["Hit rate"].tolist() == [50.0, 25.0, 75.0]
+    cfg = T.bar_configs(df, ["Hit rate"], {}, mode="light", shares={"Hit rate"})
+    assert cfg["Hit rate"]["type_config"]["format"] == "%.0f%%" and cfg["Hit rate"]["type_config"]["max_value"] == 100
+
+
+def test_whole_number_bars_have_no_decimals():
+    df = pd.DataFrame({"Close games": [4.0, 3.0, 0.0]})
+    assert T.bar_configs(df, ["Close games"], {}, mode="light")["Close games"]["type_config"]["format"] == "%d"
+
+
+def test_amount_bars_are_neutral_slate_not_the_good_blue():
+    cfg = T.bar_configs(_df(), ["PF"], {}, mode="dark")
+    assert cfg["PF"]["type_config"]["color"] == T.SLATE["dark"]
 
 
 def test_values_are_never_changed():

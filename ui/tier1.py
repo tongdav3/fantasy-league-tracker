@@ -115,12 +115,12 @@ def standings_tab(s: pd.DataFrame) -> None:
             "expected_wins": "Exp. wins", "luck": "Luck", "opp_ppg": "Opp PPG",
             "schedule_luck_pts": "Easier schedule (pts)", "best_schedule_record": "Best sched.",
             "worst_schedule_record": "Worst sched."}
-    table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF", "All-play %"],
+    table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF"],
           core=["Team", "Record", "PF", "All-play %", "Record + median", "Exp. wins", "Luck", "Easier schedule (pts)"],
           extra=["PA", "All-play", "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
           formats={"PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
                    "PA": st.column_config.NumberColumn(format="%.1f", help="Points against"),
-                   "All-play %": st.column_config.NumberColumn(format="%.3f"),
+                   "All-play %": st.column_config.NumberColumn(format="percent"),
                    "Exp. wins": st.column_config.NumberColumn(format="%.2f"),
                    "Luck": st.column_config.NumberColumn(format="%+.2f"),
                    "Opp PPG": st.column_config.NumberColumn(format="%.1f"),
@@ -176,8 +176,8 @@ def close_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, margin: float) -> 
                  .rename(columns={"team": "Team", "close_record": "Close record", "close_games": "Close games",
                                   "avg_win_margin": "Avg win margin", "avg_loss_margin": "Avg loss margin"}),
                  bars=["Close games"], hide_index=True, use_container_width=True, height=table_height(len(t)),
-                 column_config={"Avg win margin": st.column_config.NumberColumn(format="%.2f"),
-                                "Avg loss margin": st.column_config.NumberColumn(format="%.2f")})
+                 column_config={"Avg win margin": st.column_config.NumberColumn(format="%.1f"),
+                                "Avg loss margin": st.column_config.NumberColumn(format="%.1f")})
 
     st.subheader("Every game's margin")
     st.caption("One dot per game, from that team's side. The shaded band marks close games.")
@@ -219,8 +219,8 @@ def consistency_tab(s: pd.DataFrame) -> None:
                                   "cv": "Spread ÷ average", "boom_rate": "Top-quarter weeks",
                                   "bust_rate": "Bottom-quarter weeks"}),
                  heat="Top-quarter weeks", heat_kind="sequential", bars=["Points per game"], hide_index=True, use_container_width=True, height=table_height(len(d)),
-                 column_config={"Points per game": st.column_config.NumberColumn(format="%.2f"),
-                                "Spread (pts)": st.column_config.NumberColumn(format="%.2f"),
+                 column_config={"Points per game": st.column_config.NumberColumn(format="%.1f"),
+                                "Spread (pts)": st.column_config.NumberColumn(format="%.1f"),
                                 "Spread ÷ average": st.column_config.NumberColumn(format="%.3f"),
                                 "Top-quarter weeks": st.column_config.NumberColumn(format="percent"),
                                 "Bottom-quarter weeks": st.column_config.NumberColumn(format="percent")})
@@ -237,7 +237,7 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
                                   "points_rating": "Points rating", "pr_rank": "Points rank"}),
                  heat="Elo rating", heat_kind="sequential", bars=["Points rating"], hide_index=True, use_container_width=True, height=table_height(len(t)),
                  column_config={"Elo rating": st.column_config.NumberColumn(
-                                    format="%.1f", help="Chess-style rating from wins and losses. 1500 is average."),
+                                    format="%.0f", help="Chess-style rating from wins and losses. 1500 is average."),
                                 "Points rating": st.column_config.NumberColumn(format="%.1f")})
 
     st.subheader("Elo by week")

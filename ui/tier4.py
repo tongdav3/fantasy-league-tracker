@@ -19,7 +19,7 @@ from ui.errors import guarded
 N_SIMS = 10000
 
 METHOD = """
-**Score model** (spec). Each team's weekly score ~ Normal(its mean, its SD) over the
+**Score model.** Each team's weekly score ~ Normal(its mean, its SD) over the
 regular-season weeks played so far. With fewer than 3 games, the team's SD is replaced by the
 league-wide SD. Weeks are treated as independent, and injuries, byes and roster changes aren't
 modeled beyond what's in the scores.
@@ -41,7 +41,7 @@ round adds its two weeks). Games already played use the real result. The week in
 simulated in full; its partial scores are ignored. Sleeper's bracket comes straight from Sleeper.
 ESPN's is rebuilt from the seeds (fixed bracket, top seeds get byes).
 
-**Win probability.** Elo: P = 1 / (1 + 10^((R_opp − R)/400)), with ratings from the Elo in Tier 1
+**Win probability.** Elo: P = 1 / (1 + 10^((R_opp − R)/400)), with ratings from the Elo on Scores & luck
 through all completed games. Shown next to the score model's P(your score > their score).
 
 **History.** A league's seasons are linked by Sleeper's previous-league link, or for ESPN by the
@@ -277,8 +277,8 @@ def history_tab(meta: dict) -> None:
                              "avg_reg_rank": "Avg reg. rank"}), "alltime", pin="Team", heat="Luck (wins)", bars=["Win %"],
           core=["Team", "Manager", "Seasons", "W", "L", "Win %", "Playoffs", "Titles", "Best finish"],
           extra=["T", "PF", "PF / season", "All-play %", "Luck (wins)", "Avg reg. rank"],
-          formats={"Win %": st.column_config.NumberColumn(format="%.3f"),
-                   "All-play %": st.column_config.NumberColumn(format="%.3f"),
+          formats={"Win %": st.column_config.NumberColumn(format="percent"),
+                   "All-play %": st.column_config.NumberColumn(format="percent"),
                    "PF": st.column_config.NumberColumn(format="%.1f"),
                    "PF / season": st.column_config.NumberColumn(format="%.1f"),
                    "Luck (wins)": st.column_config.NumberColumn(format="%+.2f"),
@@ -287,6 +287,7 @@ def history_tab(meta: dict) -> None:
     names = rows.groupby("manager_id").manager_name.last()
     rows["Manager"] = rows.manager_id.map(names)
     rows["Record"] = [ts.record_str(w, l, t) for w, l, t in zip(rows.W, rows.L, rows["T"])]
+    rows["made_playoffs"] = rows.made_playoffs.map(lambda x: "Yes" if x is True or x == 1 else "—")
     rows["Finish"] = [("🏆 1st" if c else f"{int(p)}") if pd.notna(p) else ("in progress" if not done else "—")
                       for c, p, done in zip(rows.champion, rows.final_place, rows.season_complete)]
     piv = rows.pivot_table(index="Manager", columns="season", values="reg_rank", aggfunc="first")
@@ -296,7 +297,7 @@ def history_tab(meta: dict) -> None:
           core=["Season", "Team", "Manager", "Record", "Reg. rank", "Playoffs", "Finish"],
           extra=["PF", "All-play %", "Luck"], max_height=600,
           formats={"PF": st.column_config.NumberColumn(format="%.1f"),
-                   "All-play %": st.column_config.NumberColumn(format="%.3f"),
+                   "All-play %": st.column_config.NumberColumn(format="percent"),
                    "Luck": st.column_config.NumberColumn(format="%+.2f")})
     if len(chain) > 1:
         with st.expander("Regular-season rank by season"):

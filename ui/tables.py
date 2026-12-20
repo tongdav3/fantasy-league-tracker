@@ -127,19 +127,40 @@ def _heat_fn(vals: pd.Series, kind: str, pal: dict):
     return fn
 
 
-def bar_configs(df: pd.DataFrame, bars, formats: dict | None) -> dict:
-    """A thin bar behind each listed number column, from zero (or the lowest value, if negative) to the highest;
-    a rate (every value between 0 and 1) runs to 1."""
+SLATE = {"light": "#7b8494", "dark": "#8b95a5"}   # amount-only bars: neutral, so blue and red keep meaning good and bad
+
+
+def _is_rate(vals: pd.Series) -> bool:
+    return bool(len(vals)) and bool(((vals >= 0) & (vals <= 1)).all())
+
+
+def percent_bars(df: pd.DataFrame, cols) -> pd.DataFrame:
+    """Rate columns (every value between 0 and 1) shown x100, so they read as whole percents."""
+    df = df.copy()
+    for c in [c for c in cols if c in df.columns]:
+        vals = pd.to_numeric(df[c], errors="coerce")
+        if _is_rate(vals.dropna()):
+            df[c] = vals * 100
+    return df
+
+
+def bar_configs(df: pd.DataFrame, bars, formats: dict | None, mode: str = "light", shares=frozenset()) -> dict:
+    """A thin slate bar behind each listed number column, from zero (or the lowest value, if negative) to the
+    highest. A rate (listed in `shares`, already x100) is a whole percent on a 0–100 bar; a whole-number column
+    shows no decimals."""
     out = {}
     for col in [c for c in bars if c in df.columns]:
         vals = pd.to_numeric(df[col], errors="coerce").dropna()
         if vals.empty:
             continue
-        share = bool(((vals >= 0) & (vals <= 1)).all())   # a rate: the bar is full only at 100%
         old = (formats or {}).get(col) or {}
         fmt = (old.get("type_config") or {}).get("format")
-        out[col] = {**st.column_config.ProgressColumn(format=fmt or "%.1f", min_value=min(0, float(vals.min())),
-                                                      max_value=1.0 if share else float(vals.max())),
+        if col in shares:
+            fmt, lo, hi = "%.0f%%", 0, 100
+        else:
+            fmt = fmt or ("%d" if (vals % 1 == 0).all() else "%.1f")
+            lo, hi = min(0, float(vals.min())), float(vals.max())
+        out[col] = {**st.column_config.ProgressColumn(format=fmt, min_value=lo, max_value=hi, color=SLATE[mode]),
                     **{k: old[k] for k in ("label", "help", "pinned", "width") if old.get(k) is not None}}
     return out
 
@@ -148,8 +169,11 @@ def dataframe(df: pd.DataFrame, *, heat: str | None = None, heat_kind: str = "di
               column_config: dict | None = None, **kwargs):
     """st.dataframe with treatment B; same arguments, plus heat/heat_kind/bars."""
     my_team, page = _context()
+    mode = theme_mode()
     cfg = dict(column_config or {})
+    shares = {c for c in bars if c in df.columns and _is_rate(pd.to_numeric(df[c], errors="coerce").dropna())}
+    df = percent_bars(df, shares)
     styler = style(df, my_team=my_team, signed=signed_columns(cfg), heat=heat, heat_kind=heat_kind,
-                   mode=theme_mode(), page=page, formatted=set(cfg) | set(bars))
-    cfg.update(bar_configs(df, bars, cfg))
+                   mode=mode, page=page, formatted=set(cfg) | set(bars))
+    cfg.update(bar_configs(df, bars, cfg, mode=mode, shares=shares))
     return st.dataframe(styler, column_config=cfg, **kwargs)

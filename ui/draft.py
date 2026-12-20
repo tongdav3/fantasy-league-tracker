@@ -186,8 +186,8 @@ def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
 
     st.subheader(f"Every pick: {md_escape(team)}")
     t = t.assign(**{
-        "Alternative": [f"{name(a)} ({ap:.0f})" if a else "—" for a, ap in zip(t.best_alt, t.best_alt_points)],
-        "Same position": [f"{name(a)} ({ap:.0f})" if a else "—"
+        "Alternative": [f"{name(a)} ({ap:.0f})" if isinstance(a, str) and a else "—" for a, ap in zip(t.best_alt, t.best_alt_points)],
+        "Same position": [f"{name(a)} ({ap:.0f})" if isinstance(a, str) and a else "—"
                           for a, ap in zip(t.best_alt_same_pos, t.best_alt_same_pos_points)],
     })
     cols = {"round": "Rd", "pick_no": "Pick", "player": "Player", "drafted": "As", "finished": "Finish",

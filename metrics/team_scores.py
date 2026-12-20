@@ -247,25 +247,25 @@ def weekly_awards(g: pd.DataFrame) -> pd.DataFrame:
     for week, wk in x.groupby("week"):
         top = wk.loc[wk.points.idxmax()]
         rows.append({"week": week, "award": "Top score", "team_id": top.team_id, "opp_id": top.opp_id,
-                     "value": top.points, "detail": f"{top.points:.2f} pts"})
+                     "value": top.points, "detail": f"{top.points:.1f} pts"})
         winners = wk[wk.result == "W"]
         if len(winners):
             b = winners.loc[winners.margin.idxmax()]
             rows.append({"week": week, "award": "Biggest blowout", "team_id": b.team_id, "opp_id": b.opp_id,
-                         "value": b.margin, "detail": f"{b.points:.2f}-{b.opp_points:.2f} (+{b.margin:.2f})"})
+                         "value": b.margin, "detail": f"{b.points:.1f}–{b.opp_points:.1f} (+{b.margin:.1f})"})
             c = winners.loc[winners.margin.idxmin()]
             rows.append({"week": week, "award": "Closest game", "team_id": c.team_id, "opp_id": c.opp_id,
-                         "value": c.margin, "detail": f"{c.points:.2f}-{c.opp_points:.2f} (+{c.margin:.2f})"})
+                         "value": c.margin, "detail": f"{c.points:.1f}–{c.opp_points:.1f} (+{c.margin:.2f})"})
         lucky = wk[(wk.result == "W") & (wk.points < wk["median"])]
         if len(lucky):
             r = lucky.loc[lucky.points.idxmin()]
             rows.append({"week": week, "award": "Luckiest win", "team_id": r.team_id, "opp_id": r.opp_id,
-                         "value": r.points, "detail": f"won with {r.points:.2f} (median {r['median']:.2f})"})
+                         "value": r.points, "detail": f"won with {r.points:.1f} (median {r['median']:.1f})"})
         tough = wk[(wk.result == "L") & (wk.ap_share >= 0.75)]
         if len(tough):
             r = tough.loc[tough.points.idxmax()]
             rows.append({"week": week, "award": "Toughest loss", "team_id": r.team_id, "opp_id": r.opp_id,
-                         "value": r.points, "detail": f"lost with {r.points:.2f} "
+                         "value": r.points, "detail": f"lost with {r.points:.1f} "
                                                       f"(beat {r.ap_share:.0%} of the league)"})
     return pd.DataFrame(rows, columns=["week", "award", "team_id", "opp_id", "value", "detail"])
 

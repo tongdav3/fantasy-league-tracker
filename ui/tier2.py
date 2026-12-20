@@ -13,9 +13,9 @@ from ui.errors import guarded
 
 
 METHOD = """
-**Window.** Completed regular-season weeks, the same as Tier 1.
+**Window.** Completed regular-season weeks, the same as Scores & luck.
 
-**Optimal lineup.** As specified: fill the single-position slots (QB, RB, WR, TE, K, DEF)
+**Best possible lineup.** Fill the single-position slots (QB, RB, WR, TE, K, DEF)
 with the highest-scoring eligible players, then fill the flex slots greedily from the best
 remaining eligible players, most restrictive flex first (e.g. WR/TE flex before
 RB/WR/TE flex before superflex). Ties are broken by player id. Every team-week is also solved
@@ -131,7 +131,7 @@ def efficiency_tab(r: dict, labels: dict) -> None:
                                   "efficiency": "Efficiency", "perfect_weeks": "Perfect weeks",
                                   "losses_optimal_would_win": "Losses your best lineup would have won"}),
                  heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"], hide_index=True, use_container_width=True, height=table_height(len(s)),
-                 column_config={c: st.column_config.NumberColumn(format="%.2f")
+                 column_config={c: st.column_config.NumberColumn(format="%.1f")
                                 for c in ["Actual", "Best possible", "Bench pts left", "Per week"]}
                  | {"Efficiency": st.column_config.NumberColumn(format="percent")})
 
@@ -196,7 +196,7 @@ def dead_tab(r: dict, labels: dict, name) -> None:
     if len(d):
         d["Team"] = d.team_id.map(labels)
         d["Player"] = d.player_id.map(name)
-        dataframe(d[["week", "Team", "slot", "Player", "nfl_team", "reason"]]
+        dataframe(d[["week", "Team", "slot", "Player", "nfl_team", "reason"]].fillna("—")
                      .rename(columns={"week": "Week", "slot": "Slot", "nfl_team": "NFL team", "reason": "Reason"}),
                      hide_index=True, use_container_width=True, height=min(table_height(len(d)), 600))
 
@@ -265,18 +265,19 @@ def players_tab(r: dict, labels: dict) -> None:
     c1, c2 = st.columns([3, 2])
     with c1:
         st.subheader("Points by player")
-        dataframe(t[["full_name", "position", "nfl_team", "weeks_rostered", "weeks_started", "started_points",
+        dataframe(t.assign(nfl_team=t.nfl_team.fillna("—"))[["full_name", "position", "nfl_team", "weeks_rostered",
+                                                               "weeks_started", "started_points",
                         "bench_points", "total_points"]]
                      .rename(columns={"full_name": "Player", "position": "Pos", "nfl_team": "NFL",
                                       "weeks_rostered": "Wks rostered", "weeks_started": "Wks started",
                                       "started_points": "Started pts", "bench_points": "Bench pts",
                                       "total_points": "Total pts"}),
                      hide_index=True, use_container_width=True, height=min(table_height(len(t)), 700),
-                     column_config={c: st.column_config.NumberColumn(format="%.2f")
+                     column_config={c: st.column_config.NumberColumn(format="%.1f")
                                     for c in ["Started pts", "Bench pts", "Total pts"]})
     with c2:
         st.subheader("Points by position")
-        pos = t.groupby("position")[["started_points", "bench_points"]].sum().sort_values(
+        pos = t.groupby("position")[["started_points", "bench_points"]].sum().rename_axis("Position").sort_values(
             "started_points", ascending=False)
         pos["share_of_starting"] = pos.started_points / pos.started_points.sum()
         dataframe(pos.rename(columns={"started_points": "Started pts", "bench_points": "Bench pts",
@@ -305,19 +306,19 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
     opt = r["opt"][(r["opt"].week == week) & (r["opt"].team_id == tid)]
     side = pd.DataFrame({"Slot": act.slot.values, "Started": act.player_id.map(name).values,
                          "Pts": act.points.values, "Best possible": opt.player_id.map(name).values,
-                         "Opt pts": opt.points.values})
+                         "Best possible pts": opt.points.values})
     dataframe(side, hide_index=True, use_container_width=True, height=table_height(len(side)),
-                 column_config={"Pts": st.column_config.NumberColumn(format="%.2f"),
-                                "Opt pts": st.column_config.NumberColumn(format="%.2f")})
+                 column_config={"Pts": st.column_config.NumberColumn(format="%.1f"),
+                                "Best possible pts": st.column_config.NumberColumn(format="%.1f")})
     rp = tables["roster_players"]
     bench = rp[(rp.week == week) & (rp.team_id == tid) & ~rp.is_starter].sort_values("points", ascending=False)
-    st.markdown("**Bench / IR:** " + (", ".join(f"{name(p)} {v:.2f}" + (" [IR]" if s == "IR" else "")
+    st.markdown("**Bench / IR:** " + (", ".join(f"{name(p)} {v:.1f}" + (" [IR]" if s == "IR" else "")
                                                 for p, v, s in zip(bench.player_id, bench.points, bench.slot))
                                       or "none"))
     reg = r["regret"][(r["regret"].week == week) & (r["regret"].team_id == tid)]
     if len(reg):
         st.markdown("**Regret swaps:** " + "; ".join(
-            f"started {name(a)} ({ap:.2f}) over {name(b)} ({bp:.2f}): −{lost:.2f}"
+            f"started {name(a)} ({ap:.1f}) over {name(b)} ({bp:.1f}): −{lost:.1f}"
             for a, ap, b, bp, lost in zip(reg.started_id, reg.started_points, reg.benched_id,
                                           reg.benched_points, reg.points_lost)))
     else:
