@@ -213,7 +213,8 @@ Both are self-hosted from `static/fonts/` under the SIL Open Font License and de
 - **Body** (Barlow 400, 15px): verdict backing lines; Streamlit's own text keeps its default size. Lineup points are 16px, ink at 700 for the higher score in the row and ink secondary at 400 for the lower.
 - **Flap** (Barlow 600, 14px): flip-cell faces. Verdict questions are 14px ink secondary.
 - **Label** (Barlow 500, 13px): board row labels, records, details, tails, captions, status strip, tabs and nav at their own size.
-- **Section label** (Barlow 600, 13px, ink secondary, no tracking): Streamlit subheaders and Home's section headings ("This week's verdicts", "Starting lineups").
+- **Section label** (Barlow 600, 13px, ink secondary, no tracking): Home's section headings ("This week's verdicts", "Season so far", "Starting lineups").
+- **Section heading** (Barlow 600, 17px, ink): Streamlit subheaders on league pages, the tab's question.
 - **Small** (Barlow 500–600, 12px): table heads, positions, slots, the result pill, the time-zone note. Injury tags are 11px at 700 with 0.02em tracking.
 
 ### Named Rules
@@ -268,14 +269,28 @@ Rows ruled by hairlines above and below: question (14px ink secondary), flip cel
 ### Top navigation
 Streamlit's top navigation with its Material icons hidden. Each link is 500 weight ink secondary, preceded by a 10px dot in its page's line colour; hover turns the text ink and scales the dot to 1.4×; the current page is ink with a 3px underline in its line colour; focus is a 2px outline in the current page's colour.
 
+On phones the navigation moves into the sidebar with the same dots and colours; the current page gets a 3px bar in its colour instead of a filled pill. Narrow windows fold the last pages into "N more ▾", styled as one more nav item. Once a league is open the sidebar starts collapsed.
+
 ### Tabs
-500 weight; hover and selected turn ink; the selected tab's indicator is 3px in the page's line colour.
+Inactive tabs are 500 ink secondary; hover turns ink; the selected tab is 600 ink with a 3px indicator in the page's line colour.
+
+### Focus and press
+One focus ring everywhere: 2px in the page's line colour, 2px offset, keyboard focus only; selects and inputs get the same colour as a border plus a 1px ring. Buttons, expanders and nav links sink 1px for 80ms when pressed.
+
+### Season strip (Home)
+"Season so far" under the board: a 26 by 30px mark per finished week, a board tile for a win (bink letter) and a hairline outline for a loss (ink secondary). A 6px corner dot flags a lucky win (accent) or an unlucky loss (out red); the key lists only the flags present. The week on show carries a 2px accent ring; hover or focus rings it in ink secondary and shows the week's detail as a board-coloured line under the strip.
+
+### Welcome board
+With no league open, the welcome screen is a solo board: the site name as the page's h1 in board ink, "Season" and the season in split-flap tiles, then what the site is for. The open-league form follows below on the page.
 
 ### Lineup table (Home)
 Hairline-ruled, mirrored about the slot column: names 500 with a 12px ink-secondary position, game and kickoff line; points centred in fixed 64px columns, the higher of each pair ink 700; slots 12px ink secondary. A row tints to 7% of the page's line colour on hover. A starters total row closes it without a rule. Injury tags follow the name as 11px 700 abbreviations in warn or out, with the full status in a visually hidden span.
 
+### Chart tooltips
+A line on the board: board navy with board ink, 13px, keys in board ink secondary and values at 600 with tabular figures, 5px corners and no shadow.
+
 ### Streamlit elements
-Subheaders become section labels; captions are ink secondary at full opacity; `st.metric` values use Semi Condensed 600 with ink-secondary labels; expanders sit on hairline borders with 6px corners; links in markdown are ink with a 1px underline in the page's line colour that thickens to 3px on hover. Every Streamlit 1.68 `data-testid` the stylesheet targets is pinned in `ui/site.py` `TESTIDS`.
+Subheaders are 17px 600 ink section headings on league pages; captions are ink secondary at full opacity; `st.metric` values use Semi Condensed 600 with ink-secondary labels; expanders sit on hairline borders with 6px corners; links in markdown are ink with a 1px underline in the page's line colour that thickens to 3px on hover. Every Streamlit 1.68 `data-testid` the stylesheet targets is pinned in `ui/site.py` `TESTIDS`.
 
 ### Tables
 Every league-page table goes through `ui/tables.py` (treatment B, owner 2026-12-20), because Streamlit draws `st.dataframe` on a canvas that CSS can't reach. Values never change, so sorting and search work as before.
@@ -284,6 +299,9 @@ Every league-page table goes through `ui/tables.py` (treatment B, owner 2026-12-
 - **Heat scale:** one key column per table. Diverging (blue to red, symmetric about zero; the near-zero middle is left unfilled) for good-or-bad measures such as luck, +/- par and net points; sequential (light to deep blue) for ratings and rates such as efficiency, Elo and playoff odds. Strong cells switch to the palette's strong cell text. In dark mode the lowest sequential step is left unfilled, and a column with two or fewer distinct values gets no heat at all.
 - **Bars:** a thin ProgressColumn behind totals and shares (PF, bench points, started points, projected wins); a rate (every value between 0 and 1) fills only at 100%.
 - Columns without an explicit format keep Streamlit's tidy display (whole numbers bare, others to four decimals).
+- **Sparklines:** week-by-week shapes (weekly scores, Elo by week, odds by week) are LineChartColumns in the neutral slate, on one y-scale per column so teams compare.
+- **Spotlight:** on Standings, Efficiency and Draft rankings a row can be selected; the tab's chart then highlights and names that team instead of yours.
+- The pinned identifying column stays in Streamlit's faded style (it can't be overridden); see decisions.md.
 
 ## Do's and Don'ts
 

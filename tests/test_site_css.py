@@ -164,3 +164,13 @@ def test_tab_title_and_favicon():
     assert 'page_title="Fantasy League Tracker"' in src and '"favicon.png"' in src
     import pathlib
     assert pathlib.Path("static/favicon.png").read_bytes()[:4] == b"\x89PNG"
+
+
+def test_design_rules_hold_in_the_stylesheets():
+    """DESIGN.md: no hard-coded hex in CSS, no gradients, no drop shadows (box-shadow only for hairlines and rings)."""
+    for name in ("site.css", "home.css", "board.css"):
+        css = open(f"ui/{name}").read()
+        assert not re.search(r"#[0-9a-fA-F]{3,6}\b(?![-\w])", re.sub(r"#vg-tooltip-element", "", css)), name
+        solid = re.findall(r"linear-gradient\((var\(--[\w-]+\)), \1\)", css)   # one colour: a drawn shape, not a fade
+        assert css.count("gradient(") == len(solid), name
+        assert not re.search(r"box-shadow:\s*0 \d+px \d+px", css), name

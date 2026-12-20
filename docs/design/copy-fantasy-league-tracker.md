@@ -6,7 +6,7 @@ The site sounds like a sharp leaguemate who has run the numbers: direct, specifi
 
 **Numbers first, then what they mean.**
 - Lead with the figure the person can check against Sleeper or ESPN, then say what it means in one clause. Not a lecture, and no number without a meaning.
-- Do: "152.7 was the 3rd-best score of week 14: against every team you'd have gone 13–2."
+- Do: "You scored 152.7 in week 14: against every team you'd have gone 13–2." (the flip shows "3rd of 16 scores")
 - Don't: "Your all-play win share for the period was 0.867."
 
 **Results, never people.**
@@ -59,7 +59,7 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 
 | Element | Copy |
 |---|---|
-| Heading | Fantasy League Tracker |
+| Heading | Fantasy League Tracker (on a solo board, with "Season" and the season in split-flap tiles) |
 | Intro | See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, for any Sleeper league or public ESPN league. † |
 | Form heading | Open your league |
 | Platform label | Platform |
@@ -91,7 +91,7 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Element | State | Copy |
 |---|---|---|
 | Heading | any | Week ⟨n⟩ matchup |
-| Heading | playoff week | Week ⟨n⟩ · playoffs |
+| Heading | playoff week | Week ⟨n⟩ · winners bracket / placement game / consolation (Week ⟨n⟩ · playoffs if unknown) |
 | Caption | final | ⟨League⟩ · final scores · data from ⟨time⟩ |
 | Caption | in progress | ⟨League⟩ · games still being played · data from ⟨time⟩ |
 | Week picker label | any | Week |
@@ -111,7 +111,8 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Luck verdict | lost, beat at least half | Unlucky loss |
 | Luck verdict | lost, beat fewer than half | Expected loss |
 | Luck verdict | in progress | Not final |
-| Luck line | final | ⟨score⟩ was the ⟨rank⟩ score of week ⟨n⟩: against every team you'd have gone ⟨W–L⟩. |
+| Luck line | final | You scored ⟨score⟩ in week ⟨n⟩: against every team you'd have gone ⟨W–L⟩. |
+| Luck flip (back) | final | ⟨rank⟩ of ⟨N⟩ scores · Best of ⟨N⟩ scores |
 | Luck line | in progress | Luck is judged once every game this week is final. |
 | Luck link | any | More in Scores & luck |
 | Lineup row label | any | Lineup |
@@ -121,7 +122,8 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Lineup verdict | points left, result unchanged | No cost |
 | Lineup line | perfect | You started your best possible lineup. |
 | Lineup line | cost you the win | Your best possible lineup would have scored ⟨opt⟩, enough to beat ⟨opponent⟩'s ⟨opp pts⟩. |
-| Lineup line | no cost | ⟨x⟩ points were left on the bench, not enough to change the result. |
+| Lineup line | no cost | Your best possible lineup would have scored ⟨opt⟩, not enough to change the result. |
+| Lineup flip (back) | final | ⟨x⟩ on the bench |
 | Lineup line | in progress | The lineup check runs once every game this week is final. |
 | Lineup link | any | More in Lineups |
 | Lineup table heads | any | ⟨your team⟩ · Pts · Slot · Pts · ⟨opponent⟩ |
@@ -130,6 +132,9 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Bench heading | any | Your bench |
 | Bench marker | bench player outscored a starter | Scored ⟨x⟩ more than ⟨starter⟩ |
 | Phone bench button | any | Your bench |
+| Season strip heading | any | Season so far |
+| Season strip key | any flagged week | lucky win · unlucky loss (only those present) |
+| Season strip detail | per week | Week ⟨n⟩ · Won/Lost ⟨score⟩–⟨opp score⟩ vs ⟨opponent⟩ · Lucky win / Unlucky loss / Playoffs |
 | Privacy expander | any | Privacy and your saved link |
 
 ### Home: reopening a bookmarked league
@@ -214,3 +219,20 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 | Odds & history, Win probability columns | Elo A · A wins (Elo) · A wins (scores) | Elo rating A · A wins (by Elo) · A wins (by scores) |
 | Odds & history, bracket caption | playoffs start week ⟨playoff_week_start⟩ | playoffs start in week ⟨n⟩ |
 | Every page, data caption | data pulled 2026-12-19 03:13:08 | data from today, 3:13 AM |
+
+### Added 2026-12-20 (visual review and feature ideas)
+
+| Element | State | Copy |
+|---|---|---|
+| Browser tab | any | Fantasy League Tracker |
+| Dark-mode hint (sidebar) | any | Dark mode: ⋮ (top right) → Dark. |
+| Row-select hint (Standings, Efficiency, Draft rankings) | any | Select a row (the box at its left) to spotlight that team in the chart. |
+| Chart label on a spotlit team | another team selected | ⟨Team⟩ · ⟨figure⟩ (your own team stays "You · ⟨figure⟩") |
+| Sparkline columns | any | Weekly scores · Elo by week · Odds by week |
+| Championship odds section | team chosen | Your path to the title |
+| Path line | this week, sure to play | **⟨Round⟩** (week ⟨n⟩): vs ⟨opponent⟩, ⟨p⟩ to win. |
+| Path line | next round | **⟨Round⟩** (week ⟨n⟩): win and you play ⟨A (p)⟩ or ⟨B (p)⟩. |
+| Path line | later round | **⟨Round⟩** (week ⟨n⟩): ⟨p⟩ to get there, most likely against ⟨A (p)⟩, ⟨B (p)⟩ or ⟨k⟩ others. |
+| Path line | out | ⟨Team⟩ is out of the title race. |
+| Path line | not in bracket | ⟨Team⟩ isn't in the winners bracket, so there's no path to the title. |
+| Path caption | any | From the same simulations as the chart. Percents next to a team are the chance of meeting them, if you get there. A week still being played counts from season scores, not live ones. |

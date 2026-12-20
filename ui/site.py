@@ -25,7 +25,7 @@ def _root_vars() -> str:
     dots = "".join(f"--fl-c-{p}:{light_dark(c['light'], c['dark'])};" for p, c in PAGE_COLOURS.items())
     series = "".join(f"--fl-s{i}:{light_dark(lt, dk)};"
                      for i, (lt, dk) in enumerate(zip(_PALETTES["light"]["series"][:3], _PALETTES["dark"]["series"][:3])))
-    return css_vars(SCOPE, prefix="fl-")[:-1] + dots + series + "}"
+    return css_vars(SCOPE, prefix="fl-")[:-1] + dots + series + "}" + css_vars("#vg-tooltip-element", prefix="fl-")
 
 
 def accent_css(page: str) -> str:

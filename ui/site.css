@@ -112,12 +112,12 @@
 [data-testid="stBaseButton-tertiary"]:hover { color: var(--fl-ink); text-decoration-color: var(--fl-page); }
 [data-testid="stBaseButton-tertiary"] * { color: inherit; }
 
-/* Chart tooltips read like a line on the board. Vega puts the tooltip on the page body, outside the theme scope, so the
-   board's colours are written out (the board is navy in both themes). */
-#vg-tooltip-element.vg-tooltip { background: #0e1a2e; color: #f1f0ea; border: none; border-radius: 5px;
-  font-family: Barlow, sans-serif; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); padding: 8px 12px; }
-#vg-tooltip-element.vg-tooltip td.key { color: #8f9bb0; }
-#vg-tooltip-element.vg-tooltip td.value { color: #f1f0ea; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Chart tooltips read like a line on the board. Vega puts the tooltip on the page body, outside the theme scope, so
+   ui/site.py sets the board tokens on the tooltip element itself (light values: the board is navy in both themes). */
+#vg-tooltip-element.vg-tooltip { background: var(--fl-board); color: var(--fl-bink); border: none; border-radius: 5px;
+  font-family: Barlow, sans-serif; font-size: 13px; padding: 8px 12px; }
+#vg-tooltip-element.vg-tooltip td.key { color: var(--fl-bink2); }
+#vg-tooltip-element.vg-tooltip td.value { color: var(--fl-bink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-testid="stApp"] *, [data-testid="stApp"] *::before { transition: none !important; }

@@ -208,14 +208,16 @@ def strip_html(strip, shown_week: int) -> str:
     words = {"W": "Won", "L": "Lost", "T": "Tied"}
     marks = []
     for w in strip:
-        cls = ["wk", w.result.lower()] + (["lucky"] if w.luck == "Lucky win" else ["unlucky"] if w.luck else []) \
+        cls = ["mk", w.result.lower()] + (["lucky"] if w.luck == "Lucky win" else ["unlucky"] if w.luck else []) \
             + (["now"] if w.week == shown_week else [])
         note = w.luck or ("Playoffs" if w.playoff else "")
         text = f"Week {w.week} · {words.get(w.result, w.result)} {w.score:.1f}–{w.opp_score:.1f} vs {w.opp}" \
             + (f" · {note}" if note else "")
         cur = ' aria-current="true"' if w.week == shown_week else ""
+        flag = '<i class="flag" aria-hidden="true"></i>' if w.luck else ""
         marks.append(f'<span class="{" ".join(cls)}" tabindex="0" role="listitem" aria-label="{_e(text)}"{cur}>'
-                     f'<b aria-hidden="true">{_e(w.result)}</b><span class="tiptext" aria-hidden="true">{_e(text)}</span>'
+                     f'<b aria-hidden="true">{_e(w.result)}</b>{flag}'
+                     f'<span class="tiptext" aria-hidden="true">{_e(text)}</span>'
                      f'</span>')
     kinds = [(c, t) for c, t, v in (("lucky", "lucky win", "Lucky win"), ("unlucky", "unlucky loss", "Unlucky loss"))
              if any(w.luck == v for w in strip)]      # the key lists only the flags this season has

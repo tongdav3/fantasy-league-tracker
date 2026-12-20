@@ -248,7 +248,18 @@
 - Why: With steals weighted toward late rounds, a +30 steal in round 14 outranked a +50 pick in round 2, though a high-end starter is worth more than a late flex steal. Steal score is now points above par with no round weight; bust weighting (0.5 + 0.5 × the round's share) is unchanged. The fresh-user review found "Biggest busts" listing Fair picks and teams' "Worst pick" being a Fair pick while the team had Busts. Now Biggest busts lists only Bust picks and Biggest steals only Hit picks, each with a Verdict column; a team's or round's worst pick is its worst Bust and best pick its best Hit, falling back to any verdict only when there is none. The +/- par and Hit rate columns carry hover help explaining why they can disagree (the owner judged that disagreement fair).
 - Rests on: owner's message, 2026-12-20; metrics/draft.py capital_scores, pick_by_verdict, biggest_busts, biggest_steals; tests/test_draft.py.
 
-## Pinned Team column stays faded (2026-12-20)
-Streamlit 1.68 draws every pinned dataframe column in its "faded" style, and a pandas Styler colour can't override it.
-Full-ink team names would mean unpinning the column, which loses the sticky names when a wide table scrolls sideways on
-a phone. Kept pinned; owner to choose if the trade should go the other way.
+## 2026-12-20 · Pinned Team column stays faded (open for the owner)
+- Decided by: Claude, pending the owner
+- Why: The design review asked for the pinned Team column in full ink. Streamlit 1.68 draws every pinned dataframe column in its "faded" style, and a pandas Styler colour can't override it. Full-ink names would mean unpinning the column, which loses the sticky names when a wide table scrolls sideways on a phone. Kept pinned.
+- Rests on: Streamlit's DataFrame bundle (pinned cells use style "faded"); checked in the browser.
+
+## 2026-12-20 · Visual review: high, medium and low findings, and the four bigger ideas
+- Decided by: Owner (implement all of them), Claude (how)
+- What changed: page titles name the page and the caption names the league; section headings readable; dark board lifted off the page (board #172032, tile #222d42); heat left off the neutral middle, the lowest dark sequential step and any column with two or fewer values; one focus ring in the page colour; controls press 1px; quieter chrome (tabs, multiselect tags with each team's line colour, notices, forms, toolbar, board-style chart tooltips, link-style quiet buttons); viewer toolbar; phone nav in the line colours, no page icons, sidebar collapsed once a league is open, a title that scales; kickoff times never split; Perfect gets the solid front; flip backs add a number the sentence doesn't (so the luck and no-cost lines were reworded); split-flap favicon and full tab title; select a table row to spotlight that team in the chart; sparklines; a welcome screen on the board.
+- Judgement calls: Playoff odds keeps five default columns, so Wins moved behind All columns to make room for Odds by week (Standings already shows records). The spotlight is offered where a table and a you-highlighting chart share a tab (Standings, Efficiency, Draft rankings); Trades and Playoff odds have no such chart. While building it, layered team bar charts were found listing teams A-Z (Vega-Lite drops sort="-x" across layers since the "You" label layer was added); they now pass an explicit order.
+- Rests on: owner's message, 2026-12-20; design review artifact; tests/test_site_css.py, test_heat_and_dark.py, test_spotlight.py, test_charts.py.
+
+## 2026-12-20 · Feature ideas: your path to the title, and the season strip
+- Decided by: Owner (ideas 2 and 3), Claude (form)
+- Why: Championship odds now says, for your team, this week's opponent and win chance, who you'd meet next if you win, and your chance of reaching the title game, all read from the same bracket simulations as the chart (so they add up to its numbers). Home gains a strip of the season's finished weeks under the board: W or L, with a yellow dot for a lucky win and a red one for an unlucky loss (Home's own weekly luck verdict), the week's score and opponent on hover or tap, and a ring on the week on show. The detail appears as a line under the strip rather than a bubble over a mark, so it never runs off a phone screen.
+- Rests on: owner's message, 2026-12-20; metrics/odds.py title_path, metrics/matchup.py season_strip; tests/test_title_path.py, tests/test_matchup.py, tests/test_home_render.py.

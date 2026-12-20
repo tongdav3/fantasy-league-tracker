@@ -280,7 +280,7 @@ def test_season_strip_marks_each_week_with_its_detail():
          StripWeek(2, "L", 100.0, "Bravo & Co", 115.0, "Unlucky loss", False),
          StripWeek(15, "W", 120.0, "Delta", 90.0, None, True)]
     out = strip_html(s, shown_week=2)
-    assert out.count('class="wk ') == 3 and 'class="wk l unlucky now"' in out and 'aria-current="true"' in out
+    assert out.count('class="mk ') == 3 and 'class="mk l unlucky now"' in out and out.count('class="flag"') == 1 and 'aria-current="true"' in out
     assert "Week 2 · Lost 100.0–115.0 vs Bravo &amp; Co · Unlucky loss" in out
     assert "Week 15 · Won 120.0–90.0 vs Delta · Playoffs" in out
     assert 'tabindex="0"' in out and "<script" not in out

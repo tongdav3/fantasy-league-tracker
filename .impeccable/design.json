@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T04:38:46+00:00",
+  "generatedAt": "2026-12-20T09:43:42+00:00",
   "title": "Design System: Fantasy League Tracker",
   "extensions": {
     "colorMeta": {
@@ -215,17 +215,17 @@
       "board-dark": {
         "role": "primary",
         "displayName": "Departure Navy (dark theme)",
-        "canonical": "#05080d",
-        "oklch": "oklch(13.3% 0.013 255.5)",
+        "canonical": "#172032",
+        "oklch": "oklch(24.4% 0.037 263.5)",
         "tonalRamp": [
-          "#0a0b0d",
-          "#222529",
-          "#3e4248",
-          "#5c6269",
-          "#7d838a",
-          "#a0a5ac",
-          "#c6c9cf",
-          "#edeff1"
+          "#090b10",
+          "#1f2531",
+          "#394253",
+          "#576176",
+          "#778399",
+          "#9ba5ba",
+          "#c1c9d9",
+          "#eaeff6"
         ]
       },
       "board-ink": {
@@ -264,15 +264,15 @@
       "board-ink-secondary-dark": {
         "role": "primary",
         "displayName": "Board Ink Secondary (dark theme)",
-        "canonical": "#7d899c",
-        "oklch": "oklch(62.7% 0.032 259.6)",
+        "canonical": "#8d99ac",
+        "oklch": "oklch(68.0% 0.031 259.6)",
         "tonalRamp": [
           "#090b0f",
           "#1f252f",
-          "#394251",
+          "#3a4251",
           "#576273",
-          "#778396",
-          "#9ba6b7",
+          "#788395",
+          "#9ba6b6",
           "#c2cad6",
           "#ebeff5"
         ]
@@ -296,17 +296,17 @@
       "tile-dark": {
         "role": "primary",
         "displayName": "Tile Navy (dark theme)",
-        "canonical": "#101824",
-        "oklch": "oklch(20.7% 0.027 258.3)",
+        "canonical": "#222d42",
+        "oklch": "oklch(29.7% 0.041 262.8)",
         "tonalRamp": [
-          "#090b0f",
-          "#20252d",
-          "#3b434e",
-          "#586271",
-          "#798393",
-          "#9ca6b4",
-          "#c3cad4",
-          "#ebeff4"
+          "#080b11",
+          "#1e2532",
+          "#384255",
+          "#556279",
+          "#75839b",
+          "#99a6bc",
+          "#c0cadb",
+          "#eaeff7"
         ]
       },
       "seam": {
@@ -328,17 +328,17 @@
       "seam-dark": {
         "role": "primary",
         "displayName": "Seam (dark theme)",
-        "canonical": "#020407",
-        "oklch": "oklch(10.5% 0.013 250.2)",
+        "canonical": "#0a0f18",
+        "oklch": "oklch(16.8% 0.021 261.9)",
         "tonalRamp": [
-          "#0a0b0d",
-          "#222529",
-          "#3e4348",
-          "#5c6268",
-          "#7d838a",
-          "#a0a6ac",
-          "#c5cace",
-          "#eceff1"
+          "#0a0b0e",
+          "#22252b",
+          "#3d424c",
+          "#5b626d",
+          "#7c838f",
+          "#9fa5b0",
+          "#c5c9d2",
+          "#eceff3"
         ]
       },
       "signal-yellow": {
