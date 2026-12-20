@@ -322,10 +322,10 @@ def trades_tab(r: dict, labels: dict, name) -> None:
         t = mine_first(t, mine)
     if mine:
         t.insert(t.columns.get_loc("Winner") + 1, "Your margin", my_margin(t, mine))
-    table(t, "trades", core=["Week", "Team A", "A received", "Team B", "B received", "Winner",
-                             "Your margin" if mine else "Margin"], bars=[] if mine else ["Margin"],
-          extra=["Margin" if mine else "", "A value", "B value", "A paper", "B paper", "Paper winner", "Agree?",
-                 "Picks/FAAB", "Note"],
+    table(t, "trades", core=["Week", "Team A", "Team B", "Winner", "Your margin" if mine else "Margin"],
+          bars=[] if mine else ["Margin"],
+          extra=["A received", "B received", "Margin" if mine else "", "A value", "B value", "A paper", "B paper",
+                 "Paper winner", "Agree?", "Picks/FAAB", "Note"],
           formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["A value", "B value", "Margin"]}
           | {"Your margin": st.column_config.NumberColumn(format="%+.1f", help="How this trade came out for your "
                                                           "team: points received minus points given after it."),
@@ -347,8 +347,9 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
                "(with the waiver floor and empty-slot fills). Hindsight, not a measure of trade skill.")
     net = tr.net_by_team(sides)
     net.insert(0, "Team", net.team_id.map(labels))
-    dataframe(net.drop(columns="team_id").rename(columns={"trades": "Trades", "won": "Won", "lost": "Lost",
-                                                             "tied": "Tied", "net": "Net points"}), heat="Net points",
+    net = net.drop(columns="team_id").rename(columns={"trades": "Trades", "won": "Won", "lost": "Lost",
+                                                      "tied": "Tied", "net": "Net points"})
+    dataframe(net[["Team", "Net points", "Won", "Lost", "Tied"]], heat="Net points",   # trades = won + lost + tied
                  hide_index=True, use_container_width=True, height=table_height(len(net)),
                  column_config={"Net points": st.column_config.NumberColumn(format="%+.1f", help=NET_HELP),
                                 "Won": st.column_config.NumberColumn(help=WON_HELP),

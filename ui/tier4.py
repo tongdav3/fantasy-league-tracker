@@ -163,8 +163,8 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
         cols |= {"p_if_win": "If win next", "p_if_lose": "If lose next"}
     show = seed_order(tb)[list(cols)].rename(columns=cols)
     show, pct = whole_percent(show, ["Playoffs", "1 seed", cols.get("p_bye", "_"), "If win next", "If lose next"])
-    core = ["Team", "Wins", "Projected wins", "Playoffs", cols.get("p_bye", "1 seed"), "Status"] + \
-        (["If win next", "If lose next"] if left > 0 else [])
+    core = (["Team", "Playoffs", "Wins", "If win next", "If lose next"] if left > 0
+            else ["Team", "Playoffs", "Wins", cols.get("p_bye", "1 seed"), "Status"])
     table(show, "odds", pin="Team", core=core, extra=[c for c in show.columns if c not in core],
           heat="Playoffs", heat_kind="sequential", bars=["Projected wins"],
           formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "Spread (pts)", "Projected wins"]})

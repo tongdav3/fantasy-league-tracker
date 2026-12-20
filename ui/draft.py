@@ -148,30 +148,29 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     ts_["Worst pick"] = ts_.worst_pick.map(name)
     ts_["hit_rate"] = ts_.hit_rate * 100
     show = ts_[["Team", "vop", "hits", "busts", "hit_rate", "started_for_drafter", "Best pick", "Worst pick"]]
-    dataframe(show.rename(columns={"vop": "+/- par", "hits": "Hits", "busts": "Busts", "hit_rate": "Hit rate",
-                                      "started_for_drafter": "Started pts"}),
-                 heat="+/- par", bars=["Started pts"], hide_index=True, use_container_width=True, height=table_height(len(show)),
-                 column_config={"Team": st.column_config.TextColumn(pinned=True),
-                                "+/- par": st.column_config.NumberColumn(format="%+.0f", help=PAR_HELP),
-                                "Hit rate": st.column_config.NumberColumn(format="%.0f%%", help=HIT_HELP),
-                                "Started pts": st.column_config.NumberColumn(format="%.0f")})
+    table(show.rename(columns={"vop": "+/- par", "hits": "Hits", "busts": "Busts", "hit_rate": "Hit rate",
+                               "started_for_drafter": "Started pts"}),
+          "draft_rank", pin="Team", heat="+/- par", bars=["Started pts"],
+          core=["Team", "+/- par", "Hits", "Busts", "Hit rate"], extra=["Started pts", "Best pick", "Worst pick"],
+          formats={"+/- par": st.column_config.NumberColumn(format="%+.0f", help=PAR_HELP),
+                   "Hit rate": st.column_config.NumberColumn(format="%.0f%%", help=HIT_HELP),
+                   "Started pts": st.column_config.NumberColumn(format="%.0f")})
 
-    c1, c2 = st.columns(2)
-    cols = ["round", "pick_no", "player", "team", "drafted", "finished", "verdict", "vop"]
-    ren = {"round": "Rd", "pick_no": "Pick", "player": "Player", "team": "Team", "drafted": "As",
-           "finished": "Finish", "verdict": "Verdict", "vop": "+/- par", "bust_score": "Weighted"}
+    cols = ["round", "pick_no", "player", "team", "as_finish", "verdict", "vop"]
+    ren = {"round": "Rd", "pick_no": "Pick", "player": "Player", "team": "Team", "as_finish": "As → finish",
+           "verdict": "Verdict", "vop": "+/- par", "bust_score": "Weighted"}
     cfg = {"+/- par": st.column_config.NumberColumn(format="%+.0f"),
+           "Team": st.column_config.TextColumn(width="medium"), "Player": st.column_config.TextColumn(width="medium"),
            "Weighted": st.column_config.NumberColumn(format="%+.0f", help="+/- par weighted by round: an early "
                                                      "bust counts fully, a last-round bust about half")}
+    g = g.assign(as_finish=g.drafted + " → " + g.finished)
     steals, busts = dr.biggest_steals(g, 10), dr.biggest_busts(g, 10)
-    with c1:
-        st.markdown("**Biggest steals**")
-        dataframe(steals[cols].rename(columns=ren), hide_index=True, use_container_width=True,
-                  height=table_height(len(steals)), column_config=cfg)
-    with c2:
-        st.markdown("**Biggest busts**")
-        dataframe(busts[cols + ["bust_score"]].rename(columns=ren), hide_index=True, use_container_width=True,
-                  height=table_height(len(busts)), column_config=cfg)
+    st.subheader("Biggest steals")
+    dataframe(steals[cols].rename(columns=ren), hide_index=True, use_container_width=True,
+              height=table_height(len(steals)), column_config=cfg)
+    st.subheader("Biggest busts")
+    dataframe(busts[cols + ["bust_score"]].rename(columns=ren), hide_index=True, use_container_width=True,
+              height=table_height(len(busts)), column_config=cfg)
     st.caption("Steals are Hit picks ranked by points over par. Busts are Bust picks ranked by points under par, "
                "weighted so an early bust counts most.")
 

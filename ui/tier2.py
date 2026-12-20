@@ -124,16 +124,18 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     st.altair_chart(chart((stems + dots).properties(height=alt.Step(30))), use_container_width=True)
     st.caption("Each line runs from the team's efficiency to a perfect 100%. Shorter = closer to the best possible lineup.")
 
-    dataframe(s[["team", "actual", "optimal", "bench_left", "avg_bench_left", "efficiency", "perfect_weeks",
-                    "losses_optimal_would_win"]]
-                 .rename(columns={"team": "Team", "actual": "Actual", "optimal": "Best possible",
-                                  "bench_left": "Bench pts left", "avg_bench_left": "Per week",
-                                  "efficiency": "Efficiency", "perfect_weeks": "Perfect weeks",
-                                  "losses_optimal_would_win": "Losses your best lineup would have won"}),
-                 heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"], hide_index=True, use_container_width=True, height=table_height(len(s)),
-                 column_config={c: st.column_config.NumberColumn(format="%.1f")
-                                for c in ["Actual", "Best possible", "Bench pts left", "Per week"]}
-                 | {"Efficiency": st.column_config.NumberColumn(format="percent")})
+    table(s[["team", "efficiency", "bench_left", "losses_optimal_would_win", "actual", "optimal", "avg_bench_left",
+             "perfect_weeks"]]
+          .rename(columns={"team": "Team", "actual": "Actual", "optimal": "Best possible",
+                           "bench_left": "Bench pts left", "avg_bench_left": "Per week",
+                           "efficiency": "Efficiency", "perfect_weeks": "Perfect weeks",
+                           "losses_optimal_would_win": "Losses your best lineup would have won"}),
+          "efficiency", pin="Team", heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"],
+          core=["Team", "Efficiency", "Bench pts left", "Losses your best lineup would have won"],
+          extra=["Actual", "Best possible", "Per week", "Perfect weeks"],
+          formats={c: st.column_config.NumberColumn(format="%.1f")
+                   for c in ["Actual", "Best possible", "Bench pts left", "Per week"]}
+          | {"Efficiency": st.column_config.NumberColumn(format="percent")})
 
     st.subheader("Bench points left, by week")
     e = r["eff"].assign(team=lambda x: x.team_id.map(labels))

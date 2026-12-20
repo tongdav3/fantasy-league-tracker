@@ -90,6 +90,7 @@ def test_lineups_never_says_optimal_outside_the_method():
 def test_standings_names_say_what_they_measure():
     at = AppTest.from_function(_render_page, args=(LEAGUES[0]["ref"].label, "scores"), default_timeout=180)
     at.run()
+    at.toggle(key="standings_all").set_value(True).run()     # the renamed columns sit behind "All columns"
     cols = " ".join(_visible(at))
     assert "Sched. luck" not in cols and "True rec." not in cols
     assert "Easier schedule (pts)" in cols and "Record + median" in cols

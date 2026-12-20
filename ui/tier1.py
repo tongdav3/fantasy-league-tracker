@@ -116,8 +116,9 @@ def standings_tab(s: pd.DataFrame) -> None:
             "schedule_luck_pts": "Easier schedule (pts)", "best_schedule_record": "Best sched.",
             "worst_schedule_record": "Worst sched."}
     table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF"],
-          core=["Team", "Record", "PF", "All-play %", "Record + median", "Exp. wins", "Luck", "Easier schedule (pts)"],
-          extra=["PA", "All-play", "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
+          core=["Team", "Luck", "Record", "Exp. wins", "PF"],
+          extra=["All-play %", "Record + median", "Easier schedule (pts)", "PA", "All-play", "Median rec.", "Opp PPG",
+                 "Best sched.", "Worst sched."],
           formats={"PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
                    "PA": st.column_config.NumberColumn(format="%.1f", help="Points against"),
                    "All-play %": st.column_config.NumberColumn(format="percent"),
