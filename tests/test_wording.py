@@ -102,3 +102,32 @@ def test_bench_points_read_as_a_cost_not_the_blue_good_scale():
     at.run()
     spec = next(ch.proto.spec for ch in at.get("vega_lite_chart") if "bench_left" in ch.proto.spec and '"rect"' in ch.proto.spec)
     assert _PALETTES["light"]["cost"][-1] in spec and _PALETTES["light"]["sequential"][-1] not in spec
+
+
+BANNED = [r"\bTier [0-9]", r"\bspec\b", r"[Aa]s specified", r"config\.py", r"python ", r"\bVOE\b",
+          r"[Rr]etrospective", r"\bnan\b", r"free_agent", r"trade_fill_factor"]
+
+
+def _cells(at):
+    out = []
+    for df in at.dataframe:
+        v = getattr(df.value, "data", df.value)
+        out += [" ".join(map(str, getattr(v, "columns", [])))]
+        if hasattr(v, "select_dtypes"):
+            for col in v.select_dtypes(include="object").columns:
+                out += [str(x) for x in v[col].tolist()]
+    return out
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+@pytest.mark.parametrize("label", [l["ref"].label for l in LEAGUES])
+@pytest.mark.parametrize("page", PAGES)
+def test_no_internal_words_or_raw_values(label, page):
+    import re
+    at = AppTest.from_function(_render_page, args=(label, page), default_timeout=180)
+    at.run()
+    texts = _visible(at) + _cells(at)
+    bad = sorted({f"{pat} :: {t[:90]}" for t in texts for pat in BANNED if re.search(pat, t)})
+    assert not bad, bad[:8]
+    cells = _cells(at)
+    assert "None" not in cells and "position" not in " ".join(cells[:1] if False else [c for c in cells if c == "position"])
