@@ -262,7 +262,7 @@ def test_verdict_links_open_the_matching_tab_team_and_week():
 def test_welcome_board_has_the_title_season_tiles_and_line():
     from ui.home import welcome_html
     out = welcome_html("2026")
-    assert '<h1 class="lbl">Fantasy League Tracker</h1>' in out and 'class="fl-board solo welcome"' in out
+    assert '<h1 class="lbl">FantasyEngine</h1>' in out and 'class="fl-board solo welcome"' in out
     assert 'aria-label="2026"' in out and "luck, lineup choices, trades, draft and playoff odds" in out
 
 

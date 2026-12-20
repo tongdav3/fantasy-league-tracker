@@ -1,4 +1,4 @@
-# Fantasy League Tracker: copy for Home and the plain-language fixes
+# FantasyEngine (formerly Fantasy League Tracker): copy for Home and the plain-language fixes
 
 ## Voice and Tone Framework
 
@@ -59,7 +59,7 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 
 | Element | Copy |
 |---|---|
-| Heading | Fantasy League Tracker (on a solo board, with "Season" and the season in split-flap tiles) |
+| Heading | FantasyEngine (on a solo board, with "Season" and the season in split-flap tiles) |
 | Intro | See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, for any Sleeper league or public ESPN league. † |
 | Form heading | Open your league |
 | Platform label | Platform |
@@ -224,7 +224,7 @@ Strings marked ⟨x⟩ fill from data. Strings marked † run long in translatio
 
 | Element | State | Copy |
 |---|---|---|
-| Browser tab | any | Fantasy League Tracker |
+| Browser tab | any | FantasyEngine |
 | Dark-mode hint (sidebar) | any | Dark mode: ⋮ (top right) → Dark. |
 | Row-select hint (Standings, Efficiency, Draft rankings) | any | Select a row (the box at its left) to spotlight that team in the chart. |
 | Chart label on a spotlit team | another team selected | ⟨Team⟩ · ⟨figure⟩ (your own team stays "You · ⟨figure⟩") |

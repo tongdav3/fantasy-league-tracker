@@ -1,5 +1,5 @@
 ---
-name: Fantasy League Tracker
+name: FantasyEngine
 description: Season analytics for Sleeper and ESPN fantasy-football leagues, set as a station departures board.
 colors:
   sheet: "#f3f3f0"
@@ -147,7 +147,7 @@ components:
     textColor: "{colors.ink}"
 ---
 
-# Design System: Fantasy League Tracker
+# Design System: FantasyEngine
 
 ## Overview
 

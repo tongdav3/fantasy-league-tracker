@@ -20,6 +20,9 @@ DEFAULT_PLATFORM = os.environ.get("FT_PLATFORM", "sleeper")
 DEFAULT_LEAGUE = os.environ.get("FT_LEAGUE", "")  # Sleeper: league_id or username; ESPN: league id
 DEFAULT_SEASON = os.environ.get("FT_SEASON", "2026")
 
+# The site's name: browser tab, welcome board, README. Change it here (and in the docs that name it).
+APP_NAME = "FantasyEngine"
+
 # --- HTTP -------------------------------------------------------------------
 SLEEPER_BASE = "https://api.sleeper.app/v1"
 ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl"

@@ -161,7 +161,9 @@ def test_sidebar_starts_collapsed_once_a_league_is_open():
 
 def test_tab_title_and_favicon():
     src = open("app.py").read()
-    assert 'page_title="Fantasy League Tracker"' in src and '"favicon.png"' in src
+    assert "page_title=config.APP_NAME" in src and '"favicon.png"' in src
+    import config
+    assert config.APP_NAME == "FantasyEngine"
     import pathlib
     assert pathlib.Path("static/favicon.png").read_bytes()[:4] == b"\x89PNG"
 

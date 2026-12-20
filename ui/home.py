@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
+from config import APP_NAME
 from metrics.matchup import Matchup, PlayerLine
 from ui.board import Cell, board_html, board_style, flap_html, tiles_html
 from ui.theme import css_vars
@@ -247,7 +248,7 @@ WELCOME_LINE = ("See how your fantasy team is really doing: luck, lineup choices
 def welcome_html(season: str) -> str:
     """The welcome screen as a solo board: the site's name, the season in split-flap tiles, and what it's for."""
     return (f'<section class="fl-board solo welcome" aria-label="Welcome"><div class="cell">'
-            f'<h1 class="lbl">Fantasy League Tracker</h1><span class="sub">Season</span>{tiles_html(str(season))}'
+            f'<h1 class="lbl">{_e(APP_NAME)}</h1><span class="sub">Season</span>{tiles_html(str(season))}'
             f'<p class="msg">{_e(WELCOME_LINE)}</p></div></section>')
 
 

@@ -29,7 +29,7 @@ Opened from a bookmark once a week during the NFL season, mostly on a laptop; Ho
 - Laptop-first; on a phone, default table columns must fit without sideways scrolling.
 
 ## Brand Commitments
-- Name: Fantasy League Tracker.
+- Name: FantasyEngine (renamed from Fantasy League Tracker on 2026-12-20; one constant, `config.APP_NAME`).
 - Voice: numbers first, then what they mean; verdicts describe results, never people; honest about hindsight (docs/design/copy-fantasy-league-tracker.md).
 - Terms kept as is: all-play, par, points above replacement, PF, PA, ADP, Elo.
 

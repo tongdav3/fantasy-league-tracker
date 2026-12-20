@@ -1,4 +1,4 @@
-# Fantasy League Tracker (Sleeper + ESPN)
+# FantasyEngine (Sleeper + ESPN)
 
 Personal, read-only analytics for one fantasy football league-season at a time.
 Works for any Sleeper or ESPN league.
