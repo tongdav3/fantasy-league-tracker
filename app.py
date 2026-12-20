@@ -328,7 +328,7 @@ with st.sidebar:
             "elo_start": float(cfg.metrics.elo_start),
             "include_playoffs": st.checkbox("Include playoff weeks", key="set_include_playoffs"),
         }
-    st.caption("Dark mode: ⋮ (top right) → Settings → Theme.")
+    st.caption("Dark mode: ⋮ (top right) → Dark.")
 
 
 # ---------------------------------------------------------------- pages

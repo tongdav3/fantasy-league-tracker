@@ -67,6 +67,8 @@
   .fl-bw .d { font-size: 60px; width: 46px; height: 76px; }
   .fl-bw .d.pt { width: 16px; }
 }
+/* On touch screens a tap flips faster: no hover preview, so the wait is felt. */
+@media (hover: none) { .fl-bw .flap .card { transition-duration: .25s; } }
 @media (prefers-reduced-motion: reduce) {
   .fl-bw .d, .fl-bw .flap .card { transition: none; }
   .fl-bw .tiles:hover .d { transform: none; }

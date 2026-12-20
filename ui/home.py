@@ -117,7 +117,8 @@ def verdicts_html(m: Matchup, query: str = "") -> str:
         rows.append(f'<div class="vrow"><span class="q">{q}</span><span class="vt">{tag}</span>'
                     f'<span class="line">{_e(v.line)}</span>'
                     f'<a class="go" href="{_e(href)}" style="--c:var(--fl-c-{page})">'
-                    f'<i aria-hidden="true"></i>More in {_e(label)}<span aria-hidden="true">→</span></a></div>')
+                    f'<i aria-hidden="true"></i><span class="lbl">More in {_e(label)}</span>'
+                    f'<span class="arr" aria-hidden="true">→</span></a></div>')
     if not rows:
         return ""
     flips = any(v is not None and v.back for v in (m.luck, m.lineup))

@@ -26,9 +26,9 @@
 .home .go { display: inline-flex; align-items: center; gap: 8px; justify-self: end; font-size: 13px; font-weight: 600;
   color: var(--h-ink); text-decoration: none; white-space: nowrap; border-radius: 4px; }
 .home .go i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-.home .go span { transition: transform .2s; }
-.home .vrow:hover .go span, .home .go:focus-visible span { transform: translateX(4px); }
-.home .go:hover { text-decoration: underline; text-decoration-color: var(--c); text-underline-offset: 3px; }
+.home .go .arr { transition: transform .2s; }
+.home .vrow:hover .go .arr, .home .go:focus-visible .arr { transform: translateX(4px); }
+.home .go:hover .lbl { text-decoration: underline; text-decoration-color: var(--c); text-underline-offset: 3px; }
 .home .go:focus-visible { outline: 2px solid var(--h-accent); outline-offset: 2px; }
 
 /* Lineups: mirrored about the page's centre line (equal name columns, fixed points and slot columns). */
@@ -62,7 +62,7 @@
   .home th.c, .home td.sl { width: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home .go span, .home tbody tr { transition: none; }
+  .home .go .arr, .home tbody tr { transition: none; }
   .home .vrow:hover .flap .card { transform: none; }
   .home .vrow:hover .flap .face.front { opacity: 0; }
   .home .vrow:hover .flap .face.back { opacity: 1; }

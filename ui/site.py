@@ -5,13 +5,17 @@ from pathlib import Path
 
 import streamlit as st
 
+from ui.common import _PALETTES
 from ui.theme import PAGE_COLOURS, css_vars, light_dark
 
 CSS = Path(__file__).with_name("site.css").read_text()
 
 # Every Streamlit 1.68 data-testid that site.css targets; tests fail if the two drift apart.
 TESTIDS = frozenset({"stApp", "stTopNavLink", "stIconMaterial", "stMain", "stMainBlockContainer", "stCaptionContainer", "stTab", "stTabs",
-                     "stMetricValue", "stMetricLabel", "stExpander", "stDataFrame", "stMarkdownContainer"})
+                     "stMetricValue", "stMetricLabel", "stExpander", "stDataFrame", "stMarkdownContainer",
+                     "stSelectbox", "stMultiSelect", "stTextInputRootElement", "stNumberInputContainer",
+                     "stSidebarNavLink", "stAlertContainer", "stForm", "stHeaderActionElements", "stElementToolbar",
+                     "stBaseButton-tertiary"})
 
 
 SCOPE = '[data-testid="stApp"]'   # Streamlit sets color-scheme here, so light-dark() follows the theme
@@ -19,7 +23,9 @@ SCOPE = '[data-testid="stApp"]'   # Streamlit sets color-scheme here, so light-d
 
 def _root_vars() -> str:
     dots = "".join(f"--fl-c-{p}:{light_dark(c['light'], c['dark'])};" for p, c in PAGE_COLOURS.items())
-    return css_vars(SCOPE, prefix="fl-")[:-1] + dots + "}"
+    series = "".join(f"--fl-s{i}:{light_dark(lt, dk)};"
+                     for i, (lt, dk) in enumerate(zip(_PALETTES["light"]["series"][:3], _PALETTES["dark"]["series"][:3])))
+    return css_vars(SCOPE, prefix="fl-")[:-1] + dots + series + "}"
 
 
 def accent_css(page: str) -> str:

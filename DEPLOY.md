@@ -68,7 +68,7 @@ To change them later: on share.streamlit.io, click the **⋮** next to the app, 
 
 ## Dark mode
 
-Top-right **⋮ → Settings → Theme**: Light, Dark, or "Use system setting" (follows your device).
+Top-right **⋮**: System (follows your device), Light or Dark.
 Charts switch with it.
 
 ## Day to day

@@ -112,3 +112,7 @@ def test_halves_stay_side_by_side_on_a_laptop_beside_the_sidebar():
     restack = ".fl-bw .fl-board.halves { grid-template-columns: minmax(0, 1fr); }"
     blocks = re.findall(r"@container \(([^)]*)\)[^{]*\{((?:[^{}]|\{[^}]*\})*)\}", BOARD_CSS)
     assert [q for q, body in blocks if restack in body] == ["max-width: 480px"]
+
+
+def test_tap_flips_faster_on_touch_screens():
+    assert "@media (hover: none) { .fl-bw .flap .card { transition-duration: .25s; } }" in BOARD_CSS

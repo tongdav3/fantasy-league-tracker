@@ -32,9 +32,9 @@
 [data-testid="stMainBlockContainer"] { padding-top: 3rem; }
 
 /* Tabs: the selected tab in the page's line colour. */
-[data-testid="stTab"] { font-weight: 500; transition: color .15s; }
+[data-testid="stTab"] { font-weight: 500; color: var(--fl-ink2); transition: color .15s; }
 [data-testid="stTab"]:hover { color: var(--fl-ink); }
-[data-testid="stTab"][aria-selected="true"] { color: var(--fl-ink); }
+[data-testid="stTab"][aria-selected="true"] { color: var(--fl-ink); font-weight: 600; }
 [data-testid="stTabs"] .react-aria-SelectionIndicator { background: var(--fl-page) !important; height: 3px !important; }
 
 /* Remaining headline metrics (analyzers): condensed figures. */
@@ -49,6 +49,58 @@
 [data-testid="stMarkdownContainer"] a { color: var(--fl-ink); text-decoration-color: var(--fl-page);
   text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-thickness .15s; }
 [data-testid="stMarkdownContainer"] a:hover { text-decoration-thickness: 3px; }
+
+/* One focus ring: 2px in the page's line colour on every control, keyboard focus only. */
+[data-testid="stApp"] :is(button, a, summary, [role="tab"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--fl-page) !important; outline-offset: 2px; box-shadow: none !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div:focus-within,
+[data-testid="stTextInputRootElement"]:focus-within,
+[data-testid="stNumberInputContainer"]:focus-within {
+  border-color: var(--fl-page) !important; box-shadow: 0 0 0 1px var(--fl-page) !important; }
+
+/* Press: controls sink 1px for 80ms, so a click is felt. */
+[data-testid="stApp"] :is(button, summary, [data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"]):active {
+  transform: translateY(1px); transition: transform 80ms; }
+
+/* Chosen items in a multiselect: outlined labels, not filled pills. */
+[data-testid="stMultiSelect"] [data-tag] { background: transparent !important; color: var(--fl-ink) !important;
+  border: 1px solid var(--fl-line); font-weight: 500; }
+/* On the "Highlight up to 3 teams" pickers each tag's dot is that team's line colour (series colours go in pick order). */
+:is(.st-key-elo_pick, .st-key-odds_pick) [data-tag]::before { content: ""; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 6px; flex: none; background: var(--fl-ink2); }
+:is(.st-key-elo_pick, .st-key-odds_pick) [data-tag-index="0"]::before { background: var(--fl-s0); }
+:is(.st-key-elo_pick, .st-key-odds_pick) [data-tag-index="1"]::before { background: var(--fl-s1); }
+:is(.st-key-elo_pick, .st-key-odds_pick) [data-tag-index="2"]::before { background: var(--fl-s2); }
+[data-testid="stMultiSelect"] [data-tag] * { color: inherit !important; }
+[data-testid="stMultiSelect"] [data-tag] { display: inline-flex; align-items: center; }
+
+/* Notices: a hairline bar on the left, no tinted box. */
+[data-testid="stAlertContainer"] { background: transparent !important; border-left: 2px solid var(--fl-ink2);
+  border-radius: 0; padding-left: 14px; }
+[data-testid="stAlertContainer"] * { color: var(--fl-ink) !important; }
+
+/* Forms sit on the page, not in a box; section headings carry no link icon. */
+[data-testid="stForm"] { border: none; padding: 0; }
+[data-testid="stHeaderActionElements"] { display: none; }
+
+/* Chart and table toolbars: flat, secondary ink, no floating card. */
+[data-testid="stElementToolbar"] { box-shadow: none; }
+[data-testid="stElementToolbar"] button { background: transparent; color: var(--fl-ink2); }
+[data-testid="stElementToolbar"] button:hover { color: var(--fl-ink); }
+
+/* Quiet buttons (Change team, Forget this league) read as links. */
+[data-testid="stBaseButton-tertiary"] { color: var(--fl-ink2); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--fl-line); padding-left: 0; padding-right: 0; min-height: 0; }
+[data-testid="stBaseButton-tertiary"]:hover { color: var(--fl-ink); text-decoration-color: var(--fl-page); }
+[data-testid="stBaseButton-tertiary"] * { color: inherit; }
+
+/* Chart tooltips read like a line on the board. Vega puts the tooltip on the page body, outside the theme scope, so the
+   board's colours are written out (the board is navy in both themes). */
+#vg-tooltip-element.vg-tooltip { background: #0e1a2e; color: #f1f0ea; border: none; border-radius: 5px;
+  font-family: Barlow, sans-serif; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); padding: 8px 12px; }
+#vg-tooltip-element.vg-tooltip td.key { color: #8f9bb0; }
+#vg-tooltip-element.vg-tooltip td.value { color: #f1f0ea; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-testid="stApp"] *, [data-testid="stApp"] *::before { transition: none !important; }

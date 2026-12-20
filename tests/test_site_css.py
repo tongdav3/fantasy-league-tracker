@@ -29,7 +29,10 @@ def test_testids_exist_in_the_installed_streamlit():
     js = "".join(p.read_text(errors="ignore")
                  for p in (pathlib.Path(streamlit.__file__).parent / "static" / "static" / "js").glob("*.js"))
     for tid in site.TESTIDS | {"react-aria-SelectionIndicator"}:
-        assert tid in js, tid
+        if tid.startswith("stBaseButton-"):   # built as "stBaseButton-" + kind; the kind is a plain string
+            assert "stBaseButton-" in js and f'`{tid.split("-", 1)[1]}`' in js, tid
+        else:
+            assert tid in js, tid
 
 
 def test_every_page_has_a_nav_dot():
@@ -67,3 +70,64 @@ def test_app_injects_the_stylesheet():
 def test_nav_label_inherits_the_link_colour():
     """Streamlit 1.68 sets an explicit colour on the label span; the link's colour must reach it."""
     assert '[data-testid="stTopNavLink"] * { color: inherit; }' in CSS
+
+
+# ---- Focus, press, tabs and chrome (design review H5, M5, L2-L5, L9; 2026-12-20)
+def _rule(selector_part: str) -> str:
+    """Declarations of every rule whose selector mentions selector_part."""
+    return " ".join(d for sel, d in re.findall(r"([^{}]+)\{([^{}]*)\}", CSS) if selector_part in sel)
+
+
+def test_one_focus_ring_in_the_page_colour_on_every_control():
+    for part in ('stSelectbox', 'stMultiSelect', 'stTextInputRootElement', 'stNumberInputContainer', ':focus-visible'):
+        assert "var(--fl-page)" in _rule(part), part
+
+
+def test_inactive_tabs_are_secondary_and_the_selected_tab_is_heavier():
+    assert "color: var(--fl-ink2)" in _rule('[data-testid="stTab"] ')
+    assert "font-weight: 600" in _rule('stTab"][aria-selected="true"]')
+
+
+def test_controls_press_down():
+    assert "translateY(1px)" in _rule(":active")
+
+
+def test_chrome_restyled():
+    assert "display: none" in _rule("stHeaderActionElements")
+    assert "border: none" in _rule('stForm"]')
+    assert "background: transparent" in _rule("stAlertContainer")
+    assert "transparent" in _rule('[data-tag]')
+    assert "box-shadow: none" in _rule("stElementToolbar")
+    assert "text-decoration: underline" in _rule("stBaseButton-tertiary")
+
+
+def test_visitors_get_the_viewer_toolbar():
+    import tomllib
+    cfg = tomllib.loads(open(".streamlit/config.toml").read())
+    assert cfg["client"]["toolbarMode"] == "viewer"
+
+
+def test_dark_mode_hint_matches_the_menu():
+    src = open("app.py").read()
+    assert "Settings → Theme" not in src and "⋮ (top right) → Dark" in src
+
+
+def test_destination_links_underline_the_label_only():
+    home_css = open("ui/home.css").read()
+    assert ".home .go:hover .lbl" in home_css and not re.search(r"\.home \.go:hover \{", home_css)
+
+
+def test_stylesheets_have_nothing_that_looks_like_a_tag():
+    """st.html's sanitiser drops a whole <style> whose text contains '<' + a letter or '/' (even in a comment)."""
+    for name in ("site.css", "home.css", "board.css"):
+        assert not re.search(r"<[/\w]", open(f"ui/{name}").read()), name
+
+
+def test_highlight_tags_carry_their_line_colour():
+    from ui.common import _PALETTES
+    root = site._root_vars()
+    assert f"--fl-s0:light-dark({_PALETTES['light']['series'][0]},{_PALETTES['dark']['series'][0]})" in root
+    for key in ("elo_pick", "odds_pick"):
+        assert f".st-key-{key}" in CSS
+    for i in range(3):
+        assert f'[data-tag-index="{i}"]::before {{ background: var(--fl-s{i}); }}' in CSS

@@ -5,13 +5,15 @@ gatherUsageStats = false
 # details go to the app log (⋮ → Manage app). Pages and tabs catch their own errors first (ui/errors.py).
 [client]
 showErrorDetails = "none"
+# Visitors get the viewer menu (no Deploy button or developer options).
+toolbarMode = "viewer"
 
 # Self-hosted font: static/ is served at app/static/, so visitors never contact a font service.
 [server]
 enableStaticServing = true
 
 # Departure board theme (DESIGN.md; tokens in ui/theme.py): off-white timetable light, blue-black night dark.
-# Visitors switch with the menu (top right ⋮ → Settings → Theme); "Use system setting" follows their device.
+# Visitors switch with the menu (top right ⋮ → System, Light or Dark); "Use system setting" follows their device.
 [theme]
 font = "Barlow, sans-serif"
 baseRadius = "0.375rem"
