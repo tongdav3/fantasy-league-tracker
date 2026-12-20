@@ -127,3 +127,15 @@ def test_unformatted_numbers_keep_streamlits_tidy_display():
     assert "11.000000" not in html and ">11<" in html and ">101.2346<" in html and ">99.5<" in html
     assert "0.500000" in html   # a column with its own Streamlit format is left to Streamlit
 
+
+
+# ---- Sparklines (design review bigger idea 3; 2026-12-20)
+def test_sparkline_is_a_slate_line_chart():
+    cfg = T.sparkline("Weekly scores", mode="dark")
+    assert cfg["type_config"]["type"] == "line_chart" and cfg["type_config"]["color"] == T.SLATE["dark"]
+    assert cfg["label"] == "Weekly scores"
+
+
+def test_spark_values_runs_week_by_week_per_team():
+    long = pd.DataFrame({"team_id": [1, 1, 2, 2], "week": [2, 1, 1, 2], "v": [20.0, 10.0, 5.0, 6.0]})
+    assert T.spark_values(long, "v", [2, 1, 3]) == [[5.0, 6.0], [10.0, 20.0], []]

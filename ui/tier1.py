@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
-from ui.tables import dataframe, my_team, with_my_team
+from ui.tables import dataframe, my_team, spark_values, sparkline, with_my_team
 from ui.common import P, chart, md_escape, me_name, spotlight, theme_mode, table, table_height, team_labels, you_axis, you_label, you_opacity, you_stroke
 from ui.tables import SLATE as _SLATE
 from ui.errors import guarded
@@ -68,6 +68,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
     summary = ts.season_summary(g, k=params["elo_k"], start=params["elo_start"],
                                 close_margin=params["close_margin"])
     summary.insert(0, "team", summary.index.map(labels))
+    summary["weekly"] = spark_values(g, "points", summary.index)
 
     in_progress = meta.get("current_week")
     st.caption(f"Weeks {weeks[0]}–{weeks[-1]} ({len(weeks)} weeks)"
@@ -125,12 +126,14 @@ def standings_tab(s: pd.DataFrame) -> None:
             "ap_win_pct": "All-play %", "median_record": "Median rec.", "true_record": "Record + median",
             "expected_wins": "Exp. wins", "luck": "Luck", "opp_ppg": "Opp PPG",
             "schedule_luck_pts": "Easier schedule (pts)", "best_schedule_record": "Best sched.",
-            "worst_schedule_record": "Worst sched."}
+            "worst_schedule_record": "Worst sched.", "weekly": "Weekly scores"}
     table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF"], select="Team",
           core=["Team", "Luck", "Record", "Exp. wins", "PF"],
-          extra=["All-play %", "Record + median", "Easier schedule (pts)", "PA", "All-play", "Median rec.", "Opp PPG",
-                 "Best sched.", "Worst sched."],
-          formats={"PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
+          extra=["Weekly scores", "All-play %", "Record + median", "Easier schedule (pts)", "PA", "All-play",
+                 "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
+          formats={"Weekly scores": sparkline(help="Points scored each week, on one scale for every team.",
+                                              y_min=min(min(w) for w in s.weekly if w), y_max=max(max(w) for w in s.weekly if w)),
+                   "PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
                    "PA": st.column_config.NumberColumn(format="%.1f", help="Points against"),
                    "All-play %": st.column_config.NumberColumn(format="percent"),
                    "Exp. wins": st.column_config.NumberColumn(format="%.2f"),
@@ -245,19 +248,23 @@ def consistency_tab(s: pd.DataFrame) -> None:
 def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> None:
     st.subheader("Power rankings")
     st.caption("Two ratings shown side by side and never blended. See the Method tab for formulas.")
+    el = ts.elo(g, k=params["elo_k"], start=params["elo_start"])
     t = s[["team", "record", "elo", "points_rating"]].copy()
+    t["elo_by_week"] = spark_values(el, "elo", t.index)
     t["elo_rank"] = t.elo.rank(ascending=False, method="min").astype(int)
     t["pr_rank"] = t.points_rating.rank(ascending=False, method="min").astype(int)
     dataframe(t.sort_values("elo", ascending=False)
                  .rename(columns={"team": "Team", "record": "Record", "elo": "Elo rating", "elo_rank": "Elo rank",
-                                  "points_rating": "Points rating", "pr_rank": "Points rank"}),
+                                  "points_rating": "Points rating", "pr_rank": "Points rank",
+                                  "elo_by_week": "Elo by week"}),
                  heat="Elo rating", heat_kind="sequential", bars=["Points rating"], hide_index=True, use_container_width=True, height=table_height(len(t)),
                  column_config={"Elo rating": st.column_config.NumberColumn(
                                     format="%.0f", help="Chess-style rating from wins and losses. 1500 is average."),
-                                "Points rating": st.column_config.NumberColumn(format="%.1f")})
+                                "Points rating": st.column_config.NumberColumn(format="%.1f"),
+                                "Elo by week": sparkline(help="Elo after each week, on one scale for every team.",
+                                                         y_min=float(el.elo.min()), y_max=float(el.elo.max()))})
 
     st.subheader("Elo by week")
-    el = ts.elo(g, k=params["elo_k"], start=params["elo_start"])
     el["team"] = el.team_id.map(labels)
     final = el[el.week == el.week.max()].sort_values("elo", ascending=False)
     default = with_my_team(final.team.head(3).tolist(), final.team.tolist(), my_team())

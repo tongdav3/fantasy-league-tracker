@@ -81,3 +81,21 @@ def test_a_stale_link_falls_back_quietly():
     at.query_params["insp_week"] = "99"
     at.run()
     assert not at.exception
+
+
+# ---- Sparklines on the main tables (design review bigger idea 3; 2026-12-20)
+def _columns(at):
+    return [list(d.value.columns) for d in at.dataframe]
+
+
+@needs
+def test_standings_all_columns_has_weekly_scores():
+    at = _run("scores")
+    next(t for t in at.toggle if t.key == "standings_all").set_value(True).run()
+    assert any("Weekly scores" in c for c in _columns(at))
+    assert any("Elo by week" in c for c in _columns(at))      # power rankings: always shown
+
+
+@needs
+def test_playoff_odds_shows_the_odds_trend():
+    assert any("Odds by week" in c for c in _columns(_run("odds")))

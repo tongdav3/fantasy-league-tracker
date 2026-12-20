@@ -12,7 +12,7 @@ from metrics import history as hi
 from metrics import odds as od
 from metrics import team_scores as ts
 from metrics.matchup import playoff_label
-from ui.tables import dataframe, my_team, with_my_team
+from ui.tables import dataframe, my_team, spark_values, sparkline, with_my_team
 from ui.tables import SLATE as _SLATE
 from ui.common import P, chart, load_league, table, table_height, team_labels, theme_mode, you_axis, you_label, you_opacity, you_stroke
 from ui.errors import guarded
@@ -164,15 +164,21 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     if "p_bye" in tb:
         cols["p_bye"] = f"Bye (top {sim['byes']})"
     cols |= {"Status": "Status"}
+    bw_all = r["by_week"]
+    if len(bw_all) and bw_all.week.nunique() > 1:
+        tb["trend"] = spark_values(bw_all, "p_playoffs", tb.index)
+        cols |= {"trend": "Odds by week"}
     if left > 0:
         cols |= {"p_if_win": "If win next", "p_if_lose": "If lose next"}
     show = seed_order(tb)[list(cols)].rename(columns=cols)
     show, pct = whole_percent(show, ["Playoffs", "1 seed", cols.get("p_bye", "_"), "If win next", "If lose next"])
-    core = (["Team", "Playoffs", "Wins", "If win next", "If lose next"] if left > 0
-            else ["Team", "Playoffs", "Wins", cols.get("p_bye", "1 seed"), "Status"])
+    # Wins sits behind All columns (Standings has the records); the odds trend is the more telling fifth column.
+    core = (["Team", "Playoffs", "Odds by week", "If win next", "If lose next"] if left > 0
+            else ["Team", "Playoffs", "Odds by week", cols.get("p_bye", "1 seed"), "Status"])
     table(show, "odds", pin="Team", core=core, extra=[c for c in show.columns if c not in core],
           heat="Playoffs", heat_kind="sequential", bars=["Projected wins"],
-          formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "Spread (pts)", "Projected wins"]})
+          formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "Spread (pts)", "Projected wins"]}
+          | {"Odds by week": sparkline(help="Playoff odds after each week, from 0% to 100%.", y_min=0, y_max=1)})
 
     bw = r["by_week"]
     if len(bw) and bw.week.nunique() > 1:

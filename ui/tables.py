@@ -138,6 +138,19 @@ def _heat_fn(vals: pd.Series, kind: str, pal: dict, dark: bool = False):
 SLATE = {"light": "#7b8494", "dark": "#8b95a5"}   # amount-only bars: neutral, so blue and red keep meaning good and bad
 
 
+def sparkline(label: str | None = None, help: str | None = None, mode: str | None = None,
+              y_min: float | None = None, y_max: float | None = None) -> dict:
+    """A small week-by-week line in a table cell, in the neutral slate (it shows a shape, not good or bad)."""
+    return st.column_config.LineChartColumn(label, help=help, y_min=y_min, y_max=y_max,
+                                            color=SLATE[mode or theme_mode()])
+
+
+def spark_values(long: pd.DataFrame, value: str, index, key: str = "team_id", week: str = "week") -> list[list[float]]:
+    """One list per id in `index`, the value week by week in week order (empty when the id has none)."""
+    wide = long.pivot_table(index=key, columns=week, values=value, aggfunc="first").sort_index(axis=1)
+    return [[float(v) for v in wide.loc[i].dropna()] if i in wide.index else [] for i in index]
+
+
 def _is_rate(vals: pd.Series) -> bool:
     return bool(len(vals)) and bool(((vals >= 0) & (vals <= 1)).all())
 
