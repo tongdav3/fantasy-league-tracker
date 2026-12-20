@@ -74,7 +74,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
                   if meta.get("final_through_week", 99) < weeks[-1] else ""))
 
     tabs = st.tabs(["Standings & luck", "Schedule swap", "Close games", "Consistency",
-                    "Power rankings", "Weekly awards", "Method"])
+                    "Power rankings", "Weekly awards", "Method"], key="scores_tab", bind="query-params")
     with tabs[0], guarded("Scores & luck: Standings & luck"):
         standings_tab(summary)
     with tabs[1], guarded("Scores & luck: Schedule swap"):

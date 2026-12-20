@@ -81,8 +81,8 @@ def test_bench_note_shown():
 
 def test_verdict_link_names_destination():
     out = verdicts_html(M, "?l=x")
-    assert 'href="scores?l=x"' in out and "More in Scores &amp; luck" in out
-    assert 'href="lineups?l=x"' in out and "More in Lineups" in out
+    assert 'href="scores?l=x&amp;scores_tab=' in out and "More in Scores &amp; luck" in out
+    assert 'href="lineups?l=x&amp;lineups_tab=' in out and "More in Lineups" in out
     assert 'class="tag quiet">Perfect<' in out and 'class="tag">Unlucky loss<' in out
 
 
@@ -232,3 +232,27 @@ def test_verdict_rows_restack_by_container_width():
     from ui.home import CSS
     i = CSS.index("@container (max-width: 760px)")
     assert ".home .vrow { grid-template-columns: 1fr auto;" in CSS[i:]
+
+
+# ---- review 2026-12-20 ----------------------------------------------------------------------
+def test_you_only_when_the_visitor_chose_the_team():
+    assert "· you" in scoreboard_html(M, you=True)
+    assert "· you" not in scoreboard_html(M, you=False)
+
+
+def test_live_chance_names_its_basis_shows_the_pregame_and_explains_both():
+    m = replace(M, status="in_progress", win_prob=0.60, win_prob_kind="live", pregame_prob=0.56)
+    out = scoreboard_html(m)
+    assert "Live win chance: 60%" in out and "56% before kickoff" in out
+    assert 'class="wp tip"' in out and 'tabindex="0"' in out and "projected points" in out
+
+
+def test_pregame_chance_explains_the_score_model():
+    m = replace(M, status="not_started", win_prob=0.58, win_prob_kind="pregame", pregame_prob=0.58)
+    assert "average and spread" in scoreboard_html(m)
+
+
+def test_verdict_links_open_the_matching_tab_team_and_week():
+    out = verdicts_html(M, "?l=x")
+    assert "lineups?l=x&amp;lineups_tab=Lineup+inspector&amp;insp_team=davidt0ng&amp;insp_week=14" in out
+    assert "scores?l=x&amp;scores_tab=Weekly+awards" in out

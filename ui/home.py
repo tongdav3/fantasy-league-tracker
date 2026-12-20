@@ -41,8 +41,8 @@ def _proj_total(m: Matchup, side: int) -> float | None:
     return sum(vals) if vals else None
 
 
-def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") -> str:
-    you = f"{m.team_record} · you"
+def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "", you: bool = True) -> str:
+    you = f"{m.team_record} · you" if you else m.team_record
     if m.kind != "game":
         msg = {
             "bye": f"{m.team} has no game in week {m.week}. Pick another week to see a matchup.",
@@ -72,16 +72,35 @@ def scoreboard_html(m: Matchup, first_game: str | None = None, query: str = "") 
     return strip + board_html(cells, "Scoreboard")
 
 
+WIN_HELP = {
+    "pregame": "Before kickoff: each team's scores this season (their average and spread) decide how often one "
+               "outscores the other. It's the same score model as Odds & history; its Elo chance uses only wins "
+               "and losses, so it can differ.",
+    "live": "Live: points scored so far, plus the projected points of every player still to play, with the usual "
+            "spread. It moves as games finish, so it can sit below the chance before kickoff even while you lead.",
+}
+
+
+def _pct(p: float) -> str:
+    v = round(p * 100)
+    if 0.0 < p < 1.0:
+        v = min(max(v, 1), 99)          # not decided yet: never show 0% or 100%
+    return f"{v:.0f}%"
+
+
 def _win_chance(m: Matchup) -> str:
     if m.win_prob is None:
         return ""
-    p = round(m.win_prob * 100)
-    if 0.0 < m.win_prob < 1.0:
-        p = min(max(p, 1), 99)          # not decided yet: never show 0% or 100%
-    pct = f"{p:.0f}%"
-    label = ("Live win chance" if m.win_prob_kind == "live" else
-             "Win chance" if m.status == "not_started" else "Win chance before kickoff")
-    return f'<span class="wp">{_e(label)}: {pct}</span>'
+    if m.win_prob_kind == "live":
+        text = f"Live win chance: {_pct(m.win_prob)}"
+        if m.pregame_prob is not None:
+            text += f" · {_pct(m.pregame_prob)} before kickoff"
+        why = WIN_HELP["live"] + " " + WIN_HELP["pregame"]
+    else:
+        label = "Win chance" if m.status == "not_started" else "Win chance before kickoff"
+        text, why = f"{label}: {_pct(m.win_prob)}", WIN_HELP["pregame"]
+    return (f'<span class="wp tip" tabindex="0">{_e(text)} <span class="q" aria-hidden="true">?</span>'
+            f'<span class="tiptext" role="tooltip">{_e(why)}</span></span>')
 
 
 def verdicts_html(m: Matchup, query: str = "") -> str:
@@ -92,9 +111,12 @@ def verdicts_html(m: Matchup, query: str = "") -> str:
         page, label = PAGES[q]
         tag = (flap_html(v.tag, v.back, quiet=v.quiet) if v.back else
                f'<span class="{"tag quiet" if v.quiet else "tag"}">{_e(v.tag)}</span>')
+        extra = ({"lineups_tab": "Lineup inspector", "insp_team": m.team, "insp_week": m.week} if page == "lineups"
+                 else {"scores_tab": "Weekly awards"})
+        href = page + (query + "&" if query else "?") + urlencode(extra)
         rows.append(f'<div class="vrow"><span class="q">{q}</span><span class="vt">{tag}</span>'
                     f'<span class="line">{_e(v.line)}</span>'
-                    f'<a class="go" href="{_e(page + query)}" style="--c:var(--fl-c-{page})">'
+                    f'<a class="go" href="{_e(href)}" style="--c:var(--fl-c-{page})">'
                     f'<i aria-hidden="true"></i>More in {_e(label)}<span aria-hidden="true">→</span></a></div>')
     if not rows:
         return ""
@@ -180,8 +202,8 @@ def _vars() -> str:
     return css_vars(".home", prefix="h-")
 
 
-def render_matchup(m: Matchup, query: str = "", first_game: str | None = None) -> None:
-    body = scoreboard_html(m, first_game, query) + verdicts_html(m, query)
+def render_matchup(m: Matchup, query: str = "", first_game: str | None = None, you: bool = True) -> None:
+    body = scoreboard_html(m, first_game, query, you) + verdicts_html(m, query)
     if m.starters:
         body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
     body += bench_table_html(m)

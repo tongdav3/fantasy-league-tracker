@@ -86,6 +86,8 @@ class Matchup:
     has_draft: bool = False               # the league's draft is stored (Home links to Draft before week 1)
     win_prob: float | None = None         # this team's chance to win (odds.pregame_win_prob / live_win_prob)
     win_prob_kind: str | None = None      # "pregame" or "live"
+    pregame_prob: float | None = None     # the chance before kickoff, kept beside a live chance
+    playoff_label: str | None = None      # "winners bracket" | "placement game" | "consolation" (playoff weeks)
 
 
 LUCK_VERDICTS = {"Expected win", "Lucky win", "Unlucky loss", "Expected loss", "Tie"}
@@ -124,6 +126,36 @@ def _ordinal(n: int) -> str:
 
 def _record(w, l, t=0) -> str:
     return f"{int(w)}–{int(l)}" + (f"–{int(t)}" if t else "")
+
+
+def record_through(m: pd.DataFrame, meta: dict, team_id, week: int) -> str:
+    """The team's regular-season record as it stood after `week`: games of that week and earlier that are over.
+    A playoff week shows the whole regular-season record."""
+    from metrics import team_scores as ts
+    reg = m[m.phase == "regular"] if "phase" in m else m
+    cur = meta.get("current_week")
+    weeks = sorted(int(w) for w in reg.week.unique() if int(w) <= week and (cur is None or int(w) < int(cur)))
+    if not weeks:
+        return _record(0, 0)
+    g = ts.games(reg, weeks)
+    mine = g[(g.team_id == team_id) & g.opp_id.notna()]
+    return _record((mine.result == "W").sum(), (mine.result == "L").sum(), (mine.result == "T").sum())
+
+
+def playoff_label(bracket: pd.DataFrame | None, meta: dict, team_id, week: int) -> str | None:
+    """Which part of the playoffs the team's week-`week` game is in, from the platform's stored bracket:
+    "winners bracket" while it hasn't lost a bracket game, "placement game" after it has, "consolation"
+    for teams not in the bracket. None when no bracket is stored."""
+    if bracket is None or bracket.empty or not meta.get("playoff_week_start"):
+        return None
+    rnd = (int(week) - int(meta["playoff_week_start"])) // int(meta.get("playoff_round_weeks") or 1) + 1
+    first = bracket[bracket["round"] == 1]
+    teams = set(pd.concat([first.t1, first.t2]).dropna().astype(int))
+    if int(team_id) not in teams:
+        return "consolation"
+    earlier = bracket[bracket["round"] < rnd]
+    lost = earlier.loser.dropna().astype(int).eq(int(team_id)).any() if "loser" in earlier else False
+    return "placement game" if lost else "winners bracket"
 
 
 def _team_info(teams: pd.DataFrame, team_id) -> tuple[str, str]:
@@ -242,7 +274,8 @@ def _bench(tables, meta, team_id, week, status, now_ms, starters_rows) -> list[P
 def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int) -> Matchup:
     m = tables["matchups"]
     status = week_status(week, meta, tables.get("nfl_schedule", pd.DataFrame(columns=["week", "kickoff_ms"])), now_ms)
-    team, team_rec = _team_info(tables["teams"], team_id)
+    team, _ = _team_info(tables["teams"], team_id)
+    team_rec = record_through(m, meta, team_id, week)
     mine = m[(m.week == week) & (m.team_id == team_id)]
     weeks = sorted(meta.get("weeks_with_matchups") or m.week.unique())
     phase = (str(mine.iloc[0].phase) if len(mine) and "phase" in mine
@@ -273,7 +306,9 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         return solo("playoff_bye" if phase == "playoff" else "bye")
 
     opp_id = opp_row.iloc[0].team_id
-    opp, opp_rec = _team_info(tables["teams"], opp_id)
+    opp, _ = _team_info(tables["teams"], opp_id)
+    opp_rec = record_through(m, meta, opp_id, week)
+    label = playoff_label(tables.get("playoff_bracket"), meta, team_id, week) if phase == "playoff" else None
     from metrics.team_scores import games
     g = games(m, [week])
     me = g[g.team_id == team_id].iloc[0]
@@ -334,7 +369,7 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         lineup = Verdict("Not started", f"Last week: {last_tag[1]}." if last_tag[1] else "", True)
         return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
                        luck, lineup, starters, bench, has_draft=has_draft,
-                       win_prob=win_prob, win_prob_kind=win_kind)
+                       win_prob=win_prob, win_prob_kind=win_kind, pregame_prob=pre, playoff_label=label)
 
     score, opp_score = float(me.points), float(me.opp_points)
     playoff_luck = Verdict("Regular season only", "Luck is judged on regular-season weeks, as on Scores & luck.", True)
@@ -349,4 +384,4 @@ def build_matchup(tables: dict, meta: dict, team_id: int, week: int, now_ms: int
         lineup = _lineup(tables, meta, team_id, week, me, opp)
     return Matchup("game", week, phase, status, team, team_rec, opp, opp_rec, score, opp_score, result,
                    luck, lineup, starters, bench, has_draft=has_draft,
-                       win_prob=win_prob, win_prob_kind=win_kind)
+                   win_prob=win_prob, win_prob_kind=win_kind, pregame_prob=pre, playoff_label=label)

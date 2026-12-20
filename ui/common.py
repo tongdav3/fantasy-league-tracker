@@ -145,6 +145,17 @@ def md_escape(text: str) -> str:
     return "".join("\\" + ch if ch in MD_SPECIAL else ch for ch in str(text))
 
 
+def team_for_user(teams: pd.DataFrame, username: str) -> int | None:
+    """The team a platform username manages (case-insensitive), or None."""
+    name = (username or "").strip().lower()
+    if not name or "manager_names" not in teams:
+        return None
+    for tid, managers in zip(teams.team_id, teams.manager_names):
+        if managers is not None and name in {str(x).lower() for x in managers}:
+            return int(tid)
+    return None
+
+
 def team_options(teams: pd.DataFrame) -> dict[int, str]:
     """team_id -> picker label, sorted by name; duplicate names get "(#id)" (team_labels)."""
     labels = team_labels(teams)

@@ -19,8 +19,8 @@ from ui.errors import guarded_page, logger
 from ui import site as site_css
 from ui import tables as table_style
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_labels,
-                       team_options)
+from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_for_user,
+                       team_labels, team_options)
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -138,7 +138,7 @@ def display_name(label: str) -> str:
         return label
 
 
-def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
+def open_spec(spec: deploy.LeagueSpec, refresh: bool = False, username: str | None = None) -> None:
     ss.pop("forgotten", None)
     with st.spinner("Pulling league data… about 20 seconds for Sleeper, a minute or more for ESPN the first time."):
         try:
@@ -147,6 +147,15 @@ def open_spec(spec: deploy.LeagueSpec, refresh: bool = False) -> None:
                 return
             failed().pop(r.ref.label, None)      # opened fine now, even if a reload failed earlier
             add_league(r.ref.label)
+            who = username or (spec.league if not spec.league.isdigit() else None)
+            if who and my_teams().get(r.ref.label) is None:   # opened by username: that user's team is theirs
+                try:
+                    mine = team_for_user(current_data(r.ref.label)[1]["teams"], who)
+                except Exception:  # noqa: BLE001 - preselecting is a convenience
+                    mine = None
+                if mine is not None:
+                    my_teams()[r.ref.label] = mine
+                    sync_url()
             for w in r.warnings:
                 st.warning(w)
             st.rerun()
@@ -170,7 +179,7 @@ def choose_league() -> None:
     lid = st.selectbox("League", list(names), format_func=names.get, key="choose_league_pick")
     if st.button("Open league", key="choose_league_open", type="primary"):
         ss.pop("choose_league", None)
-        open_spec(deploy.LeagueSpec(c["platform"], lid, c["season"]))
+        open_spec(deploy.LeagueSpec(c["platform"], lid, c["season"]), username=c["user"])
 
 
 def restore_session() -> None:
@@ -365,7 +374,7 @@ def choose_team(label: str, meta: dict, stale: bool) -> None:
                f"data from {data_time(meta['ingested_at'])}")
     with st.container(border=True):
         st.subheader("Which team is yours?")
-        st.markdown("Home shows your team's matchup each week. Pick yours; you can change it any time in the sidebar.")
+        st.markdown("Home shows your team's matchup each week. Pick yours; you can change it any time with the Your team picker at the top of Home.")
         if stale:
             st.caption(f"The team in this link isn't in {md_escape(meta['name'])} {meta['season']}.")
         names = team_names(label)
@@ -396,7 +405,7 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
                             format_func=lambda w: f"Week {w} (latest)" if w == latest else f"Week {w}")
     m = build_matchup(tables, meta, team_id, week, now_ms())
     with head:
-        st.title(f"Week {week} · playoffs" if m.phase == "playoff" else f"Week {week} matchup")
+        st.title(f"Week {week} · {m.playoff_label or 'playoffs'}" if m.phase == "playoff" else f"Week {week} matchup")
         st.caption(f"{md_escape(meta['name'])}, {STATUS_CAPTION[m.status]}, data from {data_time(meta['ingested_at'])}")
         show_settings_note(params)
     if label in ss.get("linked_teams", set()):
@@ -408,7 +417,8 @@ def matchup_home(label: str, meta: dict, tables: dict) -> None:
             sync_url()
             st.rerun()
     url = {k: st.query_params[k] for k in st.query_params}
-    render_matchup(m, page_query(url, label), first_game_day(tables.get("nfl_schedule"), week))
+    render_matchup(m, page_query(url, label), first_game_day(tables.get("nfl_schedule"), week),
+                   you=label not in ss.get("linked_teams", set()))
     with st.expander("Privacy and your saved link"):
         privacy()
 
@@ -438,7 +448,8 @@ def league_page(module, page: str):
         site_css.page_accent(page)
         label = ss.get("selected")
         if not label or label not in my_leagues():
-            st.info("Open a league first: use the form on the Home page or in the sidebar.")
+            st.info("Open a league first: type a Sleeper username or a league id on Home.")
+            st.page_link(PAGES["home"], label="Go to Home")
             return
         if failed_view(label):
             return

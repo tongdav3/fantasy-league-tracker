@@ -60,3 +60,24 @@ def test_chart_highlights_include_my_team():
 def test_without_a_team_the_defaults_are_unchanged():
     s = _select(_run("draft", me=None), "draft_team")
     assert s.value == s.options[0]                          # today's default: the first team in the list
+
+
+@needs
+def test_home_link_opens_the_lineup_inspector_on_that_team_and_week():
+    at = AppTest.from_function(_render_page, args=(SLEEPER, "lineups"), default_timeout=180)
+    at.query_params["lineups_tab"] = "Lineup inspector"
+    at.query_params["insp_team"] = "ayuayu"
+    at.query_params["insp_week"] = "12"
+    at.run()
+    assert not at.exception
+    assert _select(at, "insp_team").value == "ayuayu" and _select(at, "insp_week").value == 12
+    assert next(t for t in at.tabs if t.label == "Lineup inspector")
+
+
+@needs
+def test_a_stale_link_falls_back_quietly():
+    at = AppTest.from_function(_render_page, args=(SLEEPER, "lineups"), default_timeout=180)
+    at.query_params["insp_team"] = "no such team"
+    at.query_params["insp_week"] = "99"
+    at.run()
+    assert not at.exception

@@ -84,7 +84,7 @@ def render(meta: dict, tables: dict, params: dict) -> None:
         st.warning("No projections in the data: the Projected vs. actual tab is empty.")
 
     tabs = st.tabs(["Efficiency", "Regret log", "Dead slots", "Projected vs. actual", "Positional strength",
-                    "Players", "Lineup inspector", "Method"])
+                    "Players", "Lineup inspector", "Method"], key="lineups_tab", bind="query-params")
     with tabs[0], guarded("Lineups: Efficiency"):
         efficiency_tab(r, labels)
     with tabs[1], guarded("Lineups: Regret log"):

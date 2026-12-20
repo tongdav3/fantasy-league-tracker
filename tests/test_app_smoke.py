@@ -114,7 +114,7 @@ def test_home_asks_which_team_when_none_chosen():
 @needs_sleeper
 def test_home_shows_matchup_for_chosen_team():
     at = _home(teams={SLEEPER.label: 3})
-    assert [t.value for t in at.title] == ["Week 15 · playoffs"]
+    assert [t.value for t in at.title] == ["Week 15 · winners bracket"]   # davidt0ng is in the bracket
     assert "davidt0ng" in _html(at) and "<table" in _html(at)
 
 
