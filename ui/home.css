@@ -8,6 +8,11 @@
 .home .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 4px; background: var(--h-hot);
   color: var(--h-hotink); }
 .home .solo .msg { font-size: 15px; margin: 14px 0 0; color: var(--h-bink); }
+/* Welcome: the board's label is the page heading (more specific than the site's h1 rule). */
+.home .fl-board.welcome h1.lbl { font: 600 30px/1.15 Barlow, sans-serif; letter-spacing: -0.01em; margin: 0 0 4px;
+  padding: 0; color: var(--h-bink); }
+.home .fl-board.welcome { margin-top: 32px; }
+.home .fl-board.welcome .msg { font-size: 16px; max-width: 60ch; }
 .home .solo .msg a { color: var(--h-bink); text-decoration-color: var(--h-hot); text-underline-offset: 3px; }
 
 /* Verdicts: a timetable of rows; the verdict cell flips to show the number behind it. */

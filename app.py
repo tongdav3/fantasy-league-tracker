@@ -20,7 +20,7 @@ from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui.errors import guarded_page, logger
 from ui import site as site_css
 from ui import tables as table_style
-from ui.home import data_time, first_game_day, page_query, render_matchup
+from ui.home import data_time, first_game_day, page_query, render_matchup, render_welcome
 from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_for_user,
                        team_labels, team_options)
 
@@ -358,9 +358,7 @@ def failed_view(label: str) -> bool:
 
 
 def welcome() -> None:
-    st.title("Fantasy League Tracker")
-    st.markdown("See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, "
-                "for any Sleeper league or public ESPN league.")
+    render_welcome(config.DEFAULT_SEASON)
     open_form("open_main")
     choose_league()
     privacy()

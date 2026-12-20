@@ -256,3 +256,17 @@ def test_verdict_links_open_the_matching_tab_team_and_week():
     out = verdicts_html(M, "?l=x")
     assert "lineups?l=x&amp;lineups_tab=Lineup+inspector&amp;insp_team=davidt0ng&amp;insp_week=14" in out
     assert "scores?l=x&amp;scores_tab=Weekly+awards" in out
+
+
+# ---- Welcome screen on the board (design review bigger idea 4; 2026-12-20)
+def test_welcome_board_has_the_title_season_tiles_and_line():
+    from ui.home import welcome_html
+    out = welcome_html("2026")
+    assert '<h1 class="lbl">Fantasy League Tracker</h1>' in out and 'class="fl-board solo welcome"' in out
+    assert 'aria-label="2026"' in out and "luck, lineup choices, trades, draft and playoff odds" in out
+
+
+def test_welcome_screen_uses_the_board():
+    src = open("app.py").read()
+    body = src[src.index("def welcome() -> None:"):src.index("def privacy() -> None:")]
+    assert "render_welcome(" in body and "st.title(" not in body

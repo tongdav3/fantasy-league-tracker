@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics.matchup import Matchup, PlayerLine
-from ui.board import Cell, board_html, board_style, flap_html
+from ui.board import Cell, board_html, board_style, flap_html, tiles_html
 from ui.theme import css_vars
 
 CSS = (Path(__file__).with_name("home.css")).read_text()
@@ -210,6 +210,21 @@ def render_matchup(m: Matchup, query: str = "", first_game: str | None = None, y
         body += lineup_table_html(m, m.team, m.opp if m.kind == "game" else None)
     body += bench_table_html(m)
     st.html(f"{board_style()}<style>{_vars()}{CSS}</style><div class=\"home fl-bw\">{body}</div>")
+
+
+WELCOME_LINE = ("See how your fantasy team is really doing: luck, lineup choices, trades, draft and playoff odds, "
+                "for any Sleeper league or public ESPN league.")
+
+
+def welcome_html(season: str) -> str:
+    """The welcome screen as a solo board: the site's name, the season in split-flap tiles, and what it's for."""
+    return (f'<section class="fl-board solo welcome" aria-label="Welcome"><div class="cell">'
+            f'<h1 class="lbl">Fantasy League Tracker</h1><span class="sub">Season</span>{tiles_html(str(season))}'
+            f'<p class="msg">{_e(WELCOME_LINE)}</p></div></section>')
+
+
+def render_welcome(season: str) -> None:
+    st.html(f"{board_style()}<style>{_vars()}{CSS}</style><div class=\"home fl-bw\">{welcome_html(season)}</div>")
 
 
 def first_game_day(nfl_schedule: pd.DataFrame | None, week: int) -> str | None:
