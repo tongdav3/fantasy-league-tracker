@@ -16,8 +16,10 @@ from platforms import PLATFORMS
 from metrics.matchup import build_matchup, default_week, week_options
 from ui import deploy, draft, tier1, tier2, tier3, tier4
 from ui import site as site_css
+from ui import tables as table_style
 from ui.home import data_time, first_game_day, page_query, render_matchup
-from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_options)
+from ui.common import (DEFAULT_SETTINGS, league_caption, load_league, md_escape, settings_note, team_labels,
+                       team_options)
 
 st.set_page_config(page_title="League Tracker", page_icon="🏈", layout="wide")
 cfg = config.Config()
@@ -441,6 +443,8 @@ def league_page(module, page: str):
         except Exception as e:  # noqa: BLE001
             st.error(f"Couldn't load this league ({e}). Try opening it again.")
             return
+        team = my_teams().get(label)
+        table_style.set_context(team_labels(tables["teams"]).get(team) if team is not None else None, page)
         st.title(md_escape(meta["name"]))
         st.caption(league_caption(meta))
         for w in meta.get("warnings", []):

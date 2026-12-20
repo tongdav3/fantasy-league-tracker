@@ -12,6 +12,7 @@ from metrics import lineups as lu
 from metrics import team_scores as ts
 from metrics import trades as tr
 from metrics import values as vl
+from ui.tables import dataframe
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 SOURCES_ORDER = ["draft", "trade", "waiver", "free_agent", "commissioner", "other"]
@@ -177,7 +178,7 @@ def building_tab(r: dict, labels: dict) -> None:
     st.caption("Sorted by draft share. Hover for points.")
     tv = s.pivot(index="team", columns="Source", values="points").reindex(index=order, columns=order_src).fillna(0)
     with st.expander("Table view (starting points)"):
-        st.dataframe(tv.round(1), use_container_width=True, height=table_height(len(tv)))
+        dataframe(tv.round(1), use_container_width=True, height=table_height(len(tv)))
 
 
 def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
@@ -194,7 +195,7 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
     if meta.get("uses_faab"):
         cols |= {"faab_spent": "FAAB spent", "paid_started_points": "Pts from paid adds",
                  "points_per_dollar": "Pts per $"}
-    st.dataframe(bt[list(cols)].rename(columns=cols), hide_index=True, use_container_width=True,
+    dataframe(bt[list(cols)].rename(columns=cols), hide_index=True, use_container_width=True,
                  height=table_height(len(bt)),
                  column_config={c: st.column_config.NumberColumn(format="%.1f")
                                 for c in ["Starting pts from adds", "Best single add", "Pts from paid adds"]}
@@ -216,14 +217,14 @@ def waivers_tab(r: dict, labels: dict, meta: dict) -> None:
         c1, c2 = st.columns(2)
         with c1:
             st.markdown("**Best FAAB bids** (most starting points per dollar)")
-            st.dataframe(paid.nlargest(10, "points_per_dollar")[pc].rename(columns=ren), hide_index=True,
+            dataframe(paid.nlargest(10, "points_per_dollar")[pc].rename(columns=ren), hide_index=True,
                          use_container_width=True, column_config=nc, height=table_height(10))
         with c2:
             st.markdown("**Worst FAAB bids** (biggest bids, fewest points per dollar)")
             worst = paid.assign(score=paid.points_per_dollar).sort_values(["score", "waiver_bid"],
                                                                           ascending=[True, False])
             worst = worst[worst.waiver_bid >= worst.waiver_bid.quantile(0.5)].head(10)
-            st.dataframe(worst[pc].rename(columns=ren), hide_index=True, use_container_width=True,
+            dataframe(worst[pc].rename(columns=ren), hide_index=True, use_container_width=True,
                          column_config=nc, height=table_height(len(worst)))
 
 
@@ -275,7 +276,7 @@ def trades_tab(r: dict, labels: dict, name) -> None:
         agree = (scored["Agree?"] == "Yes").sum()
         st.caption(f"Paper vs. reality: FantasyCalc's value favorite also won on points in {agree} of "
                    f"{len(scored)} scored trades. Basis: {sides.value_basis.iloc[0]}.")
-    table(t, "trades", core=["Week", "Team A", "A received", "Team B", "B received", "Winner", "Margin"],
+    table(t, "trades", core=["Week", "Team A", "A received", "Team B", "B received", "Winner", "Margin"], bars=["Margin"],
           extra=["A value", "B value", "A paper", "B paper", "Paper winner", "Agree?", "Picks/FAAB", "Note"],
           formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["A value", "B value", "Margin"]}
           | {c: st.column_config.NumberColumn(format="%.0f") for c in ["A paper", "B paper"]}
@@ -295,8 +296,8 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
                "(with the waiver floor and empty-slot fills). Hindsight, not a measure of trade skill.")
     net = tr.net_by_team(sides)
     net.insert(0, "Team", net.team_id.map(labels))
-    st.dataframe(net.drop(columns="team_id").rename(columns={"trades": "Trades", "won": "Won", "lost": "Lost",
-                                                             "net": "Net points"}),
+    dataframe(net.drop(columns="team_id").rename(columns={"trades": "Trades", "won": "Won", "lost": "Lost",
+                                                             "net": "Net points"}), heat="Net points",
                  hide_index=True, use_container_width=True, height=table_height(len(net)),
                  column_config={"Net points": st.column_config.NumberColumn(format="%+.1f")})
     st.subheader("Trade inspector")
@@ -326,7 +327,7 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
             piv.columns = [f"Wk {c}" for c in piv.columns]
             piv["Total"] = piv.sum(axis=1)
             piv.loc["Side total"] = piv.sum()
-            st.dataframe(piv.round(2), use_container_width=True, height=table_height(len(piv)))
+            dataframe(piv.round(2), use_container_width=True, height=table_height(len(piv)))
             fills = f" (includes empty-slot fills {row.baseline_points:.2f})" if row.baseline_points else ""
             st.caption(f"Side total **{row.value:.2f}**{fills} · margin {row.margin:+.2f}")
     if "before_trade_points" in d and (d.before_trade_points != 0).any():
@@ -339,7 +340,7 @@ def inspector_tab(r: dict, labels: dict, name, weeks: list[int]) -> None:
         with st.expander("Waiver baseline used (top-5 unrostered projections)"):
             bb = b[b.position.isin(used) & b.week.isin(weeks)][["week", "position", "baseline", "players"]].copy()
             bb["players"] = bb.players.apply(lambda ps: ", ".join(name(p) for p in ps))
-            st.dataframe(bb.rename(columns={"week": "Week", "position": "Pos", "baseline": "Baseline",
+            dataframe(bb.rename(columns={"week": "Week", "position": "Pos", "baseline": "Baseline",
                                             "players": "Players averaged (÷5)"}), hide_index=True,
                          use_container_width=True, column_config={"Baseline": st.column_config.NumberColumn(
                              format="%.2f")})
@@ -358,7 +359,7 @@ def values_tab(r: dict, tables: dict, labels: dict, name, meta: dict) -> None:
     ros = vl.current_rosters(tables["roster_players"])
     rv = vl.roster_values(ros, vals, tables["players"], meta)
     rv.insert(0, "Team", rv.index.map(labels))
-    st.dataframe(rv.rename(columns={"players": "Players", "valued_players": "Valued", "total_value": "Total value",
+    dataframe(rv.rename(columns={"players": "Players", "valued_players": "Valued", "total_value": "Total value",
                                     "total_vor": "Value over replacement", "starter_value": "Best-lineup value",
                                     "rank_total": "Rank (value)", "rank_vor": "Rank (over replacement)"}),
                  hide_index=True, use_container_width=True, height=table_height(len(rv)),

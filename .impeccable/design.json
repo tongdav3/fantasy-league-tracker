@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T20:46:04+00:00",
+  "generatedAt": "2026-12-20T04:38:46+00:00",
   "title": "Design System: Fantasy League Tracker",
   "extensions": {
     "colorMeta": {
@@ -920,6 +920,7 @@
     ],
     "dos": [
       "**Do** keep the dark board to Home's matchup; don't add headline boards or banners to the league pages.",
+      "**Do** send every league-page table through `ui/tables.py` and give it at most one heat column; bars only on totals and shares.",
       "**Do** build boards, tiles and flip cells through `ui/board.py` and colour them from `ui/theme.py` tokens emitted as `light-dark()` pairs; never hard-code a hex in CSS.",
       "**Do** set board figures in Barlow Semi Condensed 600 with tabular figures, and give every tiled number an `aria-label` of the whole value.",
       "**Do** put the number behind a verdict on a flip cell's signal-yellow back, keep both faces in the DOM, and make the cell focusable.",

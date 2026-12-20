@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import team_scores as ts
+from ui.tables import dataframe
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 METHOD = """
@@ -113,7 +114,7 @@ def standings_tab(s: pd.DataFrame) -> None:
             "expected_wins": "Exp. wins", "luck": "Luck", "opp_ppg": "Opp PPG",
             "schedule_luck_pts": "Sched. luck (pts)", "best_schedule_record": "Best sched.",
             "worst_schedule_record": "Worst sched."}
-    table(s[list(cols)].rename(columns=cols), "standings", pin="Team",
+    table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF", "All-play %"],
           core=["Team", "Record", "PF", "All-play %", "True rec.", "Exp. wins", "Luck", "Sched. luck (pts)"],
           extra=["PA", "All-play", "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
           formats={"PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
@@ -156,7 +157,7 @@ def swap_tab(g: pd.DataFrame, labels: dict) -> None:
                     use_container_width=False)
     with st.expander("Table view"):
         piv = sw.pivot(index="team", columns="schedule", values="record").reindex(index=order, columns=order)
-        st.dataframe(piv, use_container_width=True)
+        dataframe(piv, use_container_width=True)
 
 
 def close_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, margin: float) -> None:
@@ -164,10 +165,10 @@ def close_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, margin: float) -> 
     t = s[["team", "close_record", "close_W", "close_L"]].assign(close_games=s.close_W + s.close_L + s.close_T)
     cg = ts.close_games(g, margin)
     t = t.join(cg[["avg_win_margin", "avg_loss_margin"]])
-    st.dataframe(t.drop(columns=["close_W", "close_L"]).sort_values("close_games", ascending=False)
+    dataframe(t.drop(columns=["close_W", "close_L"]).sort_values("close_games", ascending=False)
                  .rename(columns={"team": "Team", "close_record": "Close record", "close_games": "Close games",
                                   "avg_win_margin": "Avg win margin", "avg_loss_margin": "Avg loss margin"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(t)),
+                 bars=["Close games"], hide_index=True, use_container_width=True, height=table_height(len(t)),
                  column_config={"Avg win margin": st.column_config.NumberColumn(format="%.2f"),
                                 "Avg loss margin": st.column_config.NumberColumn(format="%.2f")})
 
@@ -206,11 +207,11 @@ def consistency_tab(s: pd.DataFrame) -> None:
     lbl = alt.Chart(d).mark_text(align="left", dx=8, fontSize=11, color=P.ink2).encode(
         x="ppg:Q", y="sd:Q", text="team:N")
     st.altair_chart(chart((pts + lbl).properties(height=420)), use_container_width=True)
-    st.dataframe(d[["team", "ppg", "sd", "cv", "boom_rate", "bust_rate"]].sort_values("sd")
+    dataframe(d[["team", "ppg", "sd", "cv", "boom_rate", "bust_rate"]].sort_values("sd")
                  .rename(columns={"team": "Team", "ppg": "Points per game", "sd": "Spread (pts)",
                                   "cv": "Spread ÷ average", "boom_rate": "Top-quarter weeks",
                                   "bust_rate": "Bottom-quarter weeks"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(d)),
+                 heat="Top-quarter weeks", heat_kind="sequential", bars=["Points per game"], hide_index=True, use_container_width=True, height=table_height(len(d)),
                  column_config={"Points per game": st.column_config.NumberColumn(format="%.2f"),
                                 "Spread (pts)": st.column_config.NumberColumn(format="%.2f"),
                                 "Spread ÷ average": st.column_config.NumberColumn(format="%.3f"),
@@ -224,10 +225,10 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
     t = s[["team", "record", "elo", "points_rating"]].copy()
     t["elo_rank"] = t.elo.rank(ascending=False, method="min").astype(int)
     t["pr_rank"] = t.points_rating.rank(ascending=False, method="min").astype(int)
-    st.dataframe(t.sort_values("elo", ascending=False)
+    dataframe(t.sort_values("elo", ascending=False)
                  .rename(columns={"team": "Team", "record": "Record", "elo": "Elo rating", "elo_rank": "Elo rank",
                                   "points_rating": "Points rating", "pr_rank": "Points rank"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(t)),
+                 heat="Elo rating", heat_kind="sequential", bars=["Points rating"], hide_index=True, use_container_width=True, height=table_height(len(t)),
                  column_config={"Elo rating": st.column_config.NumberColumn(
                                     format="%.1f", help="Chess-style rating from wins and losses. 1500 is average."),
                                 "Points rating": st.column_config.NumberColumn(format="%.1f")})
@@ -261,7 +262,7 @@ def power_tab(g: pd.DataFrame, s: pd.DataFrame, labels: dict, params: dict) -> N
         .encode(y="y:Q")
     st.altair_chart(chart((start + others + lines + pts).properties(height=420)), use_container_width=True)
     with st.expander("Table view"):
-        st.dataframe(el.pivot(index="team", columns="week", values="elo").round(1)
+        dataframe(el.pivot(index="team", columns="week", values="elo").round(1)
                      .reindex(final.team), use_container_width=True)
 
 
@@ -278,9 +279,9 @@ def awards_tab(g: pd.DataFrame, labels: dict) -> None:
         col.caption(f"{r.detail}" + (f" vs {md_escape(r.Opponent)}" if r.Opponent else ""))
     st.subheader("Season award counts")
     counts = aw.pivot_table(index="Team", columns="award", values="week", aggfunc="count", fill_value=0)
-    st.dataframe(counts.sort_values("Top score", ascending=False) if "Top score" in counts else counts,
+    dataframe(counts.sort_values("Top score", ascending=False) if "Top score" in counts else counts,
                  use_container_width=True, height=table_height(len(counts)))
     with st.expander("All weekly awards"):
-        st.dataframe(aw[["week", "award", "Team", "Opponent", "detail"]]
+        dataframe(aw[["week", "award", "Team", "Opponent", "detail"]]
                      .rename(columns={"week": "Week", "award": "Award", "detail": "Detail"}),
                      hide_index=True, use_container_width=True)

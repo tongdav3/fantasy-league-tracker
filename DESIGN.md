@@ -277,10 +277,19 @@ Hairline-ruled, mirrored about the slot column: names 500 with a 12px ink-second
 ### Streamlit elements
 Subheaders become section labels; captions are ink secondary at full opacity; `st.metric` values use Semi Condensed 600 with ink-secondary labels; expanders sit on hairline borders with 6px corners; links in markdown are ink with a 1px underline in the page's line colour that thickens to 3px on hover. Every Streamlit 1.68 `data-testid` the stylesheet targets is pinned in `ui/site.py` `TESTIDS`.
 
+### Tables
+Every league-page table goes through `ui/tables.py` (treatment B, owner 2026-12-20), because Streamlit draws `st.dataframe` on a canvas that CSS can't reach. Values never change, so sorting and search work as before.
+- **Your team:** the visitor's row is tinted in the page's line colour (12% light, 18% dark) and set in 600.
+- **Signed numbers:** any column whose format shows a sign (`%+`) is coloured from the validated diverging palette: blue when positive, red when negative, ink at zero.
+- **Heat scale:** one key column per table. Diverging (blue to grey to red, symmetric about zero) for good-or-bad measures such as luck, +/- par and net points; sequential (light to deep blue) for ratings and rates such as efficiency, Elo and playoff odds. Strong cells switch to the palette's strong cell text.
+- **Bars:** a thin ProgressColumn behind totals and shares (PF, bench points, started points, projected wins); a rate (every value between 0 and 1) fills only at 100%.
+- Columns without an explicit format keep Streamlit's tidy display (whole numbers bare, others to four decimals).
+
 ## Do's and Don'ts
 
 ### Do:
 - **Do** keep the dark board to Home's matchup; don't add headline boards or banners to the league pages.
+- **Do** send every league-page table through `ui/tables.py` and give it at most one heat column; bars only on totals and shares.
 - **Do** build boards, tiles and flip cells through `ui/board.py` and colour them from `ui/theme.py` tokens emitted as `light-dark()` pairs; never hard-code a hex in CSS.
 - **Do** set board figures in Barlow Semi Condensed 600 with tabular figures, and give every tiled number an `aria-label` of the whole value.
 - **Do** put the number behind a verdict on a flip cell's signal-yellow back, keep both faces in the DOM, and make the cell focusable.

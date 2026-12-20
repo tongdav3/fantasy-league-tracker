@@ -7,6 +7,7 @@ import streamlit as st
 
 from metrics import lineups as lu
 from metrics import team_scores as ts
+from ui.tables import dataframe
 from ui.common import P, chart, table, table_height, team_labels
 
 
@@ -122,13 +123,13 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     st.altair_chart(chart((stems + dots).properties(height=alt.Step(30))), use_container_width=True)
     st.caption("Each line runs from the team's efficiency to a perfect 100%. Shorter = closer to optimal.")
 
-    st.dataframe(s[["team", "actual", "optimal", "bench_left", "avg_bench_left", "efficiency", "perfect_weeks",
+    dataframe(s[["team", "actual", "optimal", "bench_left", "avg_bench_left", "efficiency", "perfect_weeks",
                     "losses_optimal_would_win"]]
                  .rename(columns={"team": "Team", "actual": "Actual", "optimal": "Optimal",
                                   "bench_left": "Bench pts left", "avg_bench_left": "Per week",
                                   "efficiency": "Efficiency", "perfect_weeks": "Perfect weeks",
                                   "losses_optimal_would_win": "Losses optimal would win"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(s)),
+                 heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"], hide_index=True, use_container_width=True, height=table_height(len(s)),
                  column_config={c: st.column_config.NumberColumn(format="%.2f")
                                 for c in ["Actual", "Optimal", "Bench pts left", "Per week"]}
                  | {"Efficiency": st.column_config.NumberColumn(format="percent")})
@@ -188,12 +189,12 @@ def dead_tab(r: dict, labels: dict, name) -> None:
     st.subheader("Dead or empty starting slots")
     st.caption("A starter who had no game that week (bye or inactive), or a slot left empty. "
                "In a deep league these are expected, not data errors.")
-    st.dataframe(counts.sort_values("Total", ascending=False), hide_index=True, use_container_width=True,
+    dataframe(counts.sort_values("Total", ascending=False), hide_index=True, use_container_width=True,
                  height=table_height(len(counts)))
     if len(d):
         d["Team"] = d.team_id.map(labels)
         d["Player"] = d.player_id.map(name)
-        st.dataframe(d[["week", "Team", "slot", "Player", "nfl_team", "reason"]]
+        dataframe(d[["week", "Team", "slot", "Player", "nfl_team", "reason"]]
                      .rename(columns={"week": "Week", "slot": "Slot", "nfl_team": "NFL team", "reason": "Reason"}),
                      hide_index=True, use_container_width=True, height=min(table_height(len(d)), 600))
 
@@ -222,7 +223,7 @@ def projected_tab(r: dict, labels: dict) -> None:
     st.altair_chart(chart((bars + rule).properties(height=alt.Step(30))), use_container_width=True)
     w = a.assign(team=a.team_id.map(labels)).pivot(index="team", columns="week", values="diff").round(1)
     with st.expander("By week (actual − projected)"):
-        st.dataframe(w, use_container_width=True, height=table_height(len(w)))
+        dataframe(w, use_container_width=True, height=table_height(len(w)))
 
 
 def positional_tab(r: dict, labels: dict) -> None:
@@ -250,7 +251,7 @@ def positional_tab(r: dict, labels: dict) -> None:
                     use_container_width=False)
     with st.expander("Table view (starting points)"):
         tv = p.pivot(index="team", columns="position", values="points").reindex(index=total, columns=order_pos)
-        st.dataframe(tv.round(1), use_container_width=True, height=table_height(len(tv)))
+        dataframe(tv.round(1), use_container_width=True, height=table_height(len(tv)))
 
 
 def players_tab(r: dict, labels: dict) -> None:
@@ -261,7 +262,7 @@ def players_tab(r: dict, labels: dict) -> None:
     c1, c2 = st.columns([3, 2])
     with c1:
         st.subheader("Points by player")
-        st.dataframe(t[["full_name", "position", "nfl_team", "weeks_rostered", "weeks_started", "started_points",
+        dataframe(t[["full_name", "position", "nfl_team", "weeks_rostered", "weeks_started", "started_points",
                         "bench_points", "total_points"]]
                      .rename(columns={"full_name": "Player", "position": "Pos", "nfl_team": "NFL",
                                       "weeks_rostered": "Wks rostered", "weeks_started": "Wks started",
@@ -275,7 +276,7 @@ def players_tab(r: dict, labels: dict) -> None:
         pos = t.groupby("position")[["started_points", "bench_points"]].sum().sort_values(
             "started_points", ascending=False)
         pos["share_of_starting"] = pos.started_points / pos.started_points.sum()
-        st.dataframe(pos.rename(columns={"started_points": "Started pts", "bench_points": "Bench pts",
+        dataframe(pos.rename(columns={"started_points": "Started pts", "bench_points": "Bench pts",
                                          "share_of_starting": "Share"}),
                      use_container_width=True,
                      column_config={"Started pts": st.column_config.NumberColumn(format="%.1f"),
@@ -301,7 +302,7 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
     side = pd.DataFrame({"Slot": act.slot.values, "Started": act.player_id.map(name).values,
                          "Pts": act.points.values, "Optimal": opt.player_id.map(name).values,
                          "Opt pts": opt.points.values})
-    st.dataframe(side, hide_index=True, use_container_width=True, height=table_height(len(side)),
+    dataframe(side, hide_index=True, use_container_width=True, height=table_height(len(side)),
                  column_config={"Pts": st.column_config.NumberColumn(format="%.2f"),
                                 "Opt pts": st.column_config.NumberColumn(format="%.2f")})
     rp = tables["roster_players"]

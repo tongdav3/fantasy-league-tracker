@@ -225,3 +225,8 @@
 - Decided by: Owner
 - Why: The dark headline board at the top of Scores & luck, Lineups, Draft, Trades & moves and Odds & history read as a banner and the pages looked better without it. Home's matchup board stays. The league pages keep the rest of the departure board world (line colours, nav, tabs, type, captions). The headline numbers those boards showed (luckiest team, most efficient manager, best draft and so on) are not shown separately any more; the same facts remain in each tab's chart and table.
 - Rests on: owner's request after reviewing the screenshot tour, 2026-12-19; DESIGN.md "One Board Rule"; tests/test_app_smoke.py::test_league_pages_have_no_headline_board.
+
+## 2026-12-20 · Tables: your team highlighted, signed numbers coloured, one heat column, bars on totals
+- Decided by: Owner (chose option B of three prototypes on the Standings table), Claude (key column per table)
+- Why: The many plain tables were hard to focus on. Every league-page table now tints the visitor's own row in the page's line colour, colours signed numbers blue or red, puts a heat scale on its one key column (luck, efficiency, +/- par, net points, playoff odds, Elo, top-quarter weeks, all-time luck) and a thin bar behind totals and shares. Streamlit draws tables on a canvas, so this uses a pandas Styler and ProgressColumn; values, sorting and search are unchanged. Colours follow the theme at render time (a mid-visit theme switch recolours tables on the next interaction).
+- Rests on: owner's choice, 2026-12-20; ui/tables.py; tests/test_tables.py.

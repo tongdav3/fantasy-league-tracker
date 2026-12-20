@@ -89,11 +89,13 @@ def fmt_signed(x: float, digits: int = 2) -> str:
 
 
 def table(df: pd.DataFrame, key: str, core: list[str], extra: list[str] | None = None, pin: str | None = None,
-          formats: dict | None = None, height: int | None = None, max_height: int | None = None) -> None:
+          formats: dict | None = None, height: int | None = None, max_height: int | None = None,
+          heat: str | None = None, heat_kind: str = "diverging", bars=()) -> None:
     """A dataframe that fits the page: the core columns by default, the rest behind an
     "All columns" toggle, and the identifying column pinned so it stays visible when scrolling.
 
     formats: {column: Streamlit column_config} for any shown column.
+    heat / heat_kind / bars: table treatment B (ui/tables.py) for the table's key column and its totals.
     """
     extra = [c for c in (extra or []) if c in df.columns]
     show_all = bool(extra) and st.toggle("All columns", key=f"{key}_all", value=False)
@@ -104,7 +106,9 @@ def table(df: pd.DataFrame, key: str, core: list[str], extra: list[str] | None =
     h = height if height is not None else table_height(len(df))
     if max_height:
         h = min(h, max_height)
-    st.dataframe(df[cols], hide_index=True, use_container_width=True, height=h, column_config=cfg)
+    from ui.tables import dataframe   # ui.tables imports this module
+    dataframe(df[cols], hide_index=True, use_container_width=True, height=h, column_config=cfg,
+              heat=heat if heat in cols else None, heat_kind=heat_kind, bars=[b for b in bars if b in cols])
 
 
 # ----------------------------------------------------------------------------

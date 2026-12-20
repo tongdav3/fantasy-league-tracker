@@ -9,6 +9,7 @@ from metrics import acquisitions as aq
 from metrics import draft as dr
 from metrics import team_scores as ts
 from metrics import values as vl
+from ui.tables import dataframe
 from ui.common import P, chart, md_escape, table, table_height, team_labels
 
 METHOD = """
@@ -125,7 +126,7 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
                  alt.Tooltip("vop:Q", format="+.1f", title="+/- par"), alt.Tooltip("verdict:N", title="Verdict")])
     st.altair_chart(chart(pts.properties(height=360)), use_container_width=True)
     with st.expander("Table view"):
-        st.dataframe(g.sort_values("pick_no")[["pick_no", "player", "team", "points", "verdict"]]
+        dataframe(g.sort_values("pick_no")[["pick_no", "player", "team", "points", "verdict"]]
                      .rename(columns={"pick_no": "Pick", "player": "Player", "team": "Team",
                                       "points": "Season points", "verdict": "Verdict"}),
                      hide_index=True, use_container_width=True,
@@ -137,9 +138,9 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
     ts_["Worst pick"] = ts_.worst_pick.map(name)
     ts_["hit_rate"] = ts_.hit_rate * 100
     show = ts_[["Team", "vop", "hits", "busts", "hit_rate", "started_for_drafter", "Best pick", "Worst pick"]]
-    st.dataframe(show.rename(columns={"vop": "+/- par", "hits": "Hits", "busts": "Busts", "hit_rate": "Hit rate",
+    dataframe(show.rename(columns={"vop": "+/- par", "hits": "Hits", "busts": "Busts", "hit_rate": "Hit rate",
                                       "started_for_drafter": "Started pts"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(show)),
+                 heat="+/- par", bars=["Started pts"], hide_index=True, use_container_width=True, height=table_height(len(show)),
                  column_config={"Team": st.column_config.TextColumn(pinned=True),
                                 "+/- par": st.column_config.NumberColumn(format="%+.0f"),
                                 "Hit rate": st.column_config.NumberColumn(format="%.0f%%"),
@@ -153,11 +154,11 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
            "Weighted": st.column_config.NumberColumn(format="%+.0f", help="+/- par weighted by round")}
     with c1:
         st.markdown("**Biggest steals**")
-        st.dataframe(g.nlargest(10, "steal_score")[cols + ["steal_score"]].rename(columns=ren), hide_index=True,
+        dataframe(g.nlargest(10, "steal_score")[cols + ["steal_score"]].rename(columns=ren), hide_index=True,
                      use_container_width=True, height=table_height(10), column_config=cfg)
     with c2:
         st.markdown("**Biggest busts**")
-        st.dataframe(g.nsmallest(10, "bust_score")[cols + ["bust_score"]].rename(columns=ren), hide_index=True,
+        dataframe(g.nsmallest(10, "bust_score")[cols + ["bust_score"]].rename(columns=ren), hide_index=True,
                      use_container_width=True, height=table_height(10), column_config=cfg)
     st.caption("Ranked by +/- par weighted by draft capital: early busts and late steals count most.")
 
@@ -194,7 +195,7 @@ def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
             for i, (pid, pts_, adp, taken) in enumerate(x.alternatives, 1):
                 rows.append({"Pick": x.pick_no, "Took": x.player, "#": i, "Alternative": name(pid),
                              "Pts": pts_, "ADP": adp, "Went at": "undrafted" if pd.isna(taken) else int(taken)})
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True,
+        dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True,
                      column_config={"Pts": st.column_config.NumberColumn(format="%.0f"),
                                     "ADP": st.column_config.NumberColumn(
                                         format="%.0f", help="Average draft position before the season")})
@@ -215,13 +216,13 @@ def rounds(g: pd.DataFrame, r: dict, name) -> None:
         vorder=f"indexof({VERDICT_ORDER}, datum.verdict)")
     st.altair_chart(chart(bars.properties(height=280)), use_container_width=True)
     with st.expander("Table view (picks by verdict)"):
-        st.dataframe(long.pivot_table(index="round", columns="verdict", values="n", fill_value=0)
+        dataframe(long.pivot_table(index="round", columns="verdict", values="n", fill_value=0)
                      .reindex(columns=VERDICT_ORDER, fill_value=0).rename_axis("Round").reset_index(),
                      hide_index=True, use_container_width=True)
     rs["hit_rate"], rs["bust_rate"] = rs.hit_rate * 100, rs.bust_rate * 100
     rs["Best pick"] = rs.best_pick.map(name)
     rs["Worst pick"] = rs.worst_pick.map(name)
-    st.dataframe(rs.reset_index()[["round", "avg_points", "avg_vop", "hit_rate", "bust_rate", "Best pick", "Worst pick",
+    dataframe(rs.reset_index()[["round", "avg_points", "avg_vop", "hit_rate", "bust_rate", "Best pick", "Worst pick",
                                    "mix"]]
                  .rename(columns={"round": "Rd", "avg_points": "Avg pts", "avg_vop": "Avg +/- par",
                                   "hit_rate": "Hit rate", "bust_rate": "Bust rate", "mix": "Positions taken"}),
@@ -247,7 +248,7 @@ def rates(g: pd.DataFrame) -> None:
         ).transform_calculate(vorder=f"indexof({VERDICT_ORDER}, datum.verdict)")
         st.altair_chart(chart(c.properties(height=alt.Step(28))), use_container_width=True)
         with st.expander(f"Table view ({title.lower()})"):
-            st.dataframe(df.reset_index()[[key, "picks", *VERDICT_ORDER]], hide_index=True, use_container_width=True,
+            dataframe(df.reset_index()[[key, "picks", *VERDICT_ORDER]], hide_index=True, use_container_width=True,
                          column_config={v: st.column_config.NumberColumn(format="percent") for v in VERDICT_ORDER})
 
     c1, c2 = st.columns(2)

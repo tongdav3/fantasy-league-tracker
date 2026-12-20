@@ -11,6 +11,7 @@ from core.store import LeagueRef
 from metrics import history as hi
 from metrics import odds as od
 from metrics import team_scores as ts
+from ui.tables import dataframe
 from ui.common import P, chart, load_league, table, table_height, team_labels
 
 N_SIMS = 10000
@@ -121,6 +122,7 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
     core = ["Team", "Wins", "Projected wins", "Playoffs", cols.get("p_bye", "1 seed"), "Status"] + \
         (["If win next", "If lose next"] if left > 0 else [])
     table(show, "odds", pin="Team", core=core, extra=[c for c in show.columns if c not in core],
+          heat="Playoffs", heat_kind="sequential", bars=["Projected wins"],
           formats=pct | {c: st.column_config.NumberColumn(format="%.1f") for c in ["Avg score", "Spread (pts)", "Projected wins"]})
 
     bw = r["by_week"]
@@ -149,7 +151,7 @@ def playoff_tab(r: dict, labels: dict, meta: dict) -> None:
         with st.expander("Table view"):
             piv = bw.pivot(index="team", columns="week", values="p_playoffs")
             piv.columns = [f"Wk {c}" for c in piv.columns]
-            st.dataframe((piv * 100).round(0).reindex(last.team), use_container_width=True,
+            dataframe((piv * 100).round(0).reindex(last.team), use_container_width=True,
                          height=table_height(len(piv)))
 
 
@@ -169,9 +171,9 @@ def title_tab(r: dict, labels: dict, meta: dict) -> None:
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("p_title:Q", format=".1%", title="Title"),
                  alt.Tooltip("p_final:Q", format=".1%", title="Reach title game")])
     st.altair_chart(chart(bars.properties(height=alt.Step(30))), use_container_width=True)
-    st.dataframe(d.sort_values("p_title", ascending=False)[["team", "p_final", "p_title"]]
+    dataframe(d.sort_values("p_title", ascending=False)[["team", "p_final", "p_title"]]
                  .rename(columns={"team": "Team", "p_final": "Reach title game", "p_title": "Win title"}),
-                 hide_index=True, use_container_width=True, height=table_height(len(d)),
+                 bars=["Reach title game", "Win title"], hide_index=True, use_container_width=True, height=table_height(len(d)),
                  column_config={c: st.column_config.NumberColumn(format="percent")
                                 for c in ["Reach title game", "Win title"]})
 
@@ -186,7 +188,7 @@ def winprob_tab(r: dict, labels: dict) -> None:
                "When they disagree, one team has been luckier or unluckier than its scores.")
     d = wp.assign(**{"Team A": wp.team_a.map(labels), "Team B": wp.team_b.map(labels)})
     d = d.assign(**{"Game": d.phase.map({"playoff": "Playoff / consolation", "regular": "Regular season"})})
-    st.dataframe(d[["Game", "Team A", "elo_a", "p_a_elo", "p_a_score", "Team B", "elo_b"]]
+    dataframe(d[["Game", "Team A", "elo_a", "p_a_elo", "p_a_score", "Team B", "elo_b"]]
                  .rename(columns={"elo_a": "Elo rating A", "p_a_elo": "A wins (by Elo)", "p_a_score": "A wins (by scores)",
                                   "elo_b": "Elo rating B"}),
                  hide_index=True, use_container_width=True, height=table_height(len(d)),
@@ -222,7 +224,7 @@ def history_tab(meta: dict) -> None:
     table(at.rename(columns={"manager": "Manager", "seasons": "Seasons", "win_pct": "Win %",
                              "pf_per_season": "PF / season", "ap_win_pct": "All-play %", "luck": "Luck (wins)",
                              "playoffs": "Playoffs", "titles": "Titles", "best_finish": "Best finish",
-                             "avg_reg_rank": "Avg reg. rank"}), "alltime", pin="Manager",
+                             "avg_reg_rank": "Avg reg. rank"}), "alltime", pin="Manager", heat="Luck (wins)", bars=["Win %"],
           core=["Manager", "Seasons", "W", "L", "Win %", "Playoffs", "Titles", "Best finish"],
           extra=["T", "PF", "PF / season", "All-play %", "Luck (wins)", "Avg reg. rank"],
           formats={"Win %": st.column_config.NumberColumn(format="%.3f"),
@@ -248,7 +250,7 @@ def history_tab(meta: dict) -> None:
                    "Luck": st.column_config.NumberColumn(format="%+.2f")})
     if len(chain) > 1:
         with st.expander("Regular-season rank by season"):
-            st.dataframe(piv, use_container_width=True)
+            dataframe(piv, use_container_width=True)
     st.markdown("**Head to head** (every game, all stored seasons, playoffs included)")
     h2h = hi.head_to_head(data, include_playoffs=True)
     if h2h.empty:
