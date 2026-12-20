@@ -108,31 +108,31 @@ def efficiency_tab(r: dict, labels: dict) -> None:
     s = r["summary"].copy()
     s.insert(0, "team", s.index.map(labels))
 
-    st.subheader("Season efficiency: actual ÷ optimal starting points")
+    st.subheader("Season efficiency: actual ÷ best possible starting points")
     lo = max(0.0, float(s.efficiency.min()) - 0.03)
     dots = alt.Chart(s).mark_circle(size=110, color=P.pos, stroke=P.surface, strokeWidth=2, opacity=1).encode(
-        x=alt.X("efficiency:Q", title="Efficiency (actual ÷ optimal)", axis=alt.Axis(format="%"),
+        x=alt.X("efficiency:Q", title="Efficiency (actual ÷ best possible)", axis=alt.Axis(format="%"),
                 scale=alt.Scale(domain=[lo, 1.0])),
         y=alt.Y("team:N", sort="-x", title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("efficiency:Q", format=".1%", title="Efficiency"),
                  alt.Tooltip("bench_left:Q", format=".1f", title="Bench points left"),
                  alt.Tooltip("perfect_weeks:Q", title="Perfect weeks"),
-                 alt.Tooltip("losses_optimal_would_win:Q", title="Losses optimal would win")])
+                 alt.Tooltip("losses_optimal_would_win:Q", title="Losses your best lineup would have won")])
     stems = alt.Chart(s).mark_rule(color=P.axis, strokeWidth=1).encode(
         x=alt.X("efficiency:Q", scale=alt.Scale(domain=[lo, 1.0])), x2=alt.datum(1.0),
         y=alt.Y("team:N", sort="-x"))
     st.altair_chart(chart((stems + dots).properties(height=alt.Step(30))), use_container_width=True)
-    st.caption("Each line runs from the team's efficiency to a perfect 100%. Shorter = closer to optimal.")
+    st.caption("Each line runs from the team's efficiency to a perfect 100%. Shorter = closer to the best possible lineup.")
 
     dataframe(s[["team", "actual", "optimal", "bench_left", "avg_bench_left", "efficiency", "perfect_weeks",
                     "losses_optimal_would_win"]]
-                 .rename(columns={"team": "Team", "actual": "Actual", "optimal": "Optimal",
+                 .rename(columns={"team": "Team", "actual": "Actual", "optimal": "Best possible",
                                   "bench_left": "Bench pts left", "avg_bench_left": "Per week",
                                   "efficiency": "Efficiency", "perfect_weeks": "Perfect weeks",
-                                  "losses_optimal_would_win": "Losses optimal would win"}),
+                                  "losses_optimal_would_win": "Losses your best lineup would have won"}),
                  heat="Efficiency", heat_kind="sequential", bars=["Bench pts left"], hide_index=True, use_container_width=True, height=table_height(len(s)),
                  column_config={c: st.column_config.NumberColumn(format="%.2f")
-                                for c in ["Actual", "Optimal", "Bench pts left", "Per week"]}
+                                for c in ["Actual", "Best possible", "Bench pts left", "Per week"]}
                  | {"Efficiency": st.column_config.NumberColumn(format="percent")})
 
     st.subheader("Bench points left, by week")
@@ -142,24 +142,24 @@ def efficiency_tab(r: dict, labels: dict) -> None:
         x=alt.X("week:O", title="Week", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("team:N", sort=order, title=None, axis=alt.Axis(labelLimit=180, labelOverlap=False)),
         color=alt.Color("bench_left:Q", title="Points left",
-                        scale=alt.Scale(range=P.sequential, domainMin=0),
+                        scale=alt.Scale(range=P.cost, domainMin=0),   # points wasted read as a cost
                         legend=alt.Legend(orient="top", gradientLength=220)),
         tooltip=[alt.Tooltip("team:N", title="Team"), alt.Tooltip("week:O", title="Week"),
                  alt.Tooltip("actual:Q", format=".2f", title="Actual"),
-                 alt.Tooltip("optimal:Q", format=".2f", title="Optimal"),
+                 alt.Tooltip("optimal:Q", format=".1f", title="Best possible"),
                  alt.Tooltip("bench_left:Q", format=".2f", title="Left on bench"),
                  alt.Tooltip("result:N", title="Result"),
-                 alt.Tooltip("optimal_would_win:N", title="Optimal would win")])
+                 alt.Tooltip("optimal_would_win:N", title="Best lineup would have won")])
     flips = alt.Chart(e[e.optimal_would_win]).mark_text(text="●", fontSize=9, color=P.cell_text_strong).encode(
         x="week:O", y=alt.Y("team:N", sort=order))
     st.altair_chart(chart((heat + flips).properties(height=alt.Step(28))), use_container_width=True)
-    st.caption("● = a loss the optimal lineup would have won.")
+    st.caption("● = a loss your best possible lineup would have won.")
 
 
 def regret_tab(r: dict, labels: dict, name) -> None:
     reg = r["regret"].copy()
     if reg.empty:
-        st.info("No start/sit regrets: every lineup was optimal.")
+        st.info("No start/sit regrets: every lineup was the best possible one.")
         return
     reg["Team"] = reg.team_id.map(labels)
     reg["Started"] = reg.started_id.map(name)
@@ -168,16 +168,16 @@ def regret_tab(r: dict, labels: dict, name) -> None:
     team = st.selectbox("Team", opts, index=team_index(opts, my_team()), key="regret_team")
     if team != "All teams":
         reg = reg[reg.Team == team]
-    only_costly = st.checkbox("Only decisions in losses the optimal lineup would have won")
+    only_costly = st.checkbox("Only decisions in losses your best possible lineup would have won")
     if only_costly:
         reg = reg[reg.optimal_would_win]
-    reg["Cost the game?"] = reg.optimal_would_win.map({True: "Yes", False: ""})
+    reg["Cost you the win?"] = reg.optimal_would_win.map({True: "Yes", False: ""})
     reg["Swap"] = reg.direct_swap.map({True: "direct", False: "indirect (via flex)"})
     st.caption(f"{len(reg)} decisions, {reg.points_lost.sum():.1f} points in total. Worst first. "
-               "'Cost the game?' = yes when the optimal lineup would have won that loss.")
+               "'Cost you the win?' = yes when your best possible lineup would have won that loss.")
     table(reg.rename(columns={"week": "Wk", "slot": "Slot", "started_points": "Pts", "benched_points": "Bench pts",
                               "points_lost": "Lost", "result": "Result"}), "regret", pin="Team",
-          core=["Wk", "Team", "Started", "Pts", "Should have started", "Bench pts", "Lost", "Cost the game?"],
+          core=["Wk", "Team", "Started", "Pts", "Should have started", "Bench pts", "Lost", "Cost you the win?"],
           extra=["Slot", "Result", "Swap"], max_height=700,
           formats={c: st.column_config.NumberColumn(format="%.1f") for c in ["Pts", "Bench pts", "Lost"]})
 
@@ -289,7 +289,7 @@ def players_tab(r: dict, labels: dict) -> None:
 
 def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -> None:
     st.subheader("Lineup inspector")
-    st.caption("Check any team-week against the platform: real lineup vs. optimal, the bench, and the regret swaps.")
+    st.caption("Check any team-week against the platform: real lineup vs. the best possible one, the bench, and the regret swaps.")
     c = st.columns(2)
     inv = {v: k for k, v in labels.items()}
     opts = sorted(inv)
@@ -304,7 +304,7 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
     act = tables["lineups"][(tables["lineups"].week == week) & (tables["lineups"].team_id == tid)]
     opt = r["opt"][(r["opt"].week == week) & (r["opt"].team_id == tid)]
     side = pd.DataFrame({"Slot": act.slot.values, "Started": act.player_id.map(name).values,
-                         "Pts": act.points.values, "Optimal": opt.player_id.map(name).values,
+                         "Pts": act.points.values, "Best possible": opt.player_id.map(name).values,
                          "Opt pts": opt.points.values})
     dataframe(side, hide_index=True, use_container_width=True, height=table_height(len(side)),
                  column_config={"Pts": st.column_config.NumberColumn(format="%.2f"),
@@ -321,6 +321,6 @@ def inspector_tab(r: dict, tables: dict, labels: dict, name, weeks: list[int]) -
             for a, ap, b, bp, lost in zip(reg.started_id, reg.started_points, reg.benched_id,
                                           reg.benched_points, reg.points_lost)))
     else:
-        st.markdown("**Regret swaps:** none. This was the optimal lineup.")
-    st.caption("Optimal lineup slots are filled independently, so a player may "
+        st.markdown("**Regret swaps:** none. This was the best possible lineup.")
+    st.caption("Best-possible slots are filled independently, so a player may "
                "appear in a different slot than the one he started in.")

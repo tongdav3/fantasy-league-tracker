@@ -20,6 +20,8 @@ _PALETTES = {
         # diverging: strong positive -> weak positive -> neutral -> weak negative -> strong negative
         "diverging": ["#0f4a96", "#519ced", "#efefef", "#f08a8a", "#b42d2e"],
         "sequential": ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"],   # low -> high
+        # a cost (points wasted): the diverging palette's "bad" reds, from nothing to a lot
+        "cost": ["#f6ecec", "#f5c6c6", "#f08a8a", "#d25c5c", "#b42d2e"],
         "cell_text": "#191919", "cell_text_strong": "#ffffff",   # text on weak / strong cells
     },
     "dark": {
@@ -28,6 +30,7 @@ _PALETTES = {
         "pos": "#338ced", "neg": "#eb6263", "muted": "#5e5e5e",
         "diverging": ["#6aabf1", "#1b64be", "#383838", "#a93a3b", "#eb6263"],
         "sequential": ["#0e3d7e", "#1757ac", "#257de0", "#519ced", "#9dc8f7"],   # low (near surface) -> high
+        "cost": ["#241b1e", "#4d2526", "#a93a3b", "#d4504f", "#eb6263"],         # low (near surface) -> high
         "cell_text": "#efefef", "cell_text_strong": "#191919",
     },
 }

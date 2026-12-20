@@ -111,12 +111,12 @@ def standings_tab(s: pd.DataFrame) -> None:
 
     st.subheader("Standings")
     cols = {"team": "Team", "record": "Record", "PF": "PF", "PA": "PA", "all_play": "All-play",
-            "ap_win_pct": "All-play %", "median_record": "Median rec.", "true_record": "True rec.",
+            "ap_win_pct": "All-play %", "median_record": "Median rec.", "true_record": "Record + median",
             "expected_wins": "Exp. wins", "luck": "Luck", "opp_ppg": "Opp PPG",
-            "schedule_luck_pts": "Sched. luck (pts)", "best_schedule_record": "Best sched.",
+            "schedule_luck_pts": "Easier schedule (pts)", "best_schedule_record": "Best sched.",
             "worst_schedule_record": "Worst sched."}
     table(s[list(cols)].rename(columns=cols), "standings", pin="Team", heat="Luck", bars=["PF", "All-play %"],
-          core=["Team", "Record", "PF", "All-play %", "True rec.", "Exp. wins", "Luck", "Sched. luck (pts)"],
+          core=["Team", "Record", "PF", "All-play %", "Record + median", "Exp. wins", "Luck", "Easier schedule (pts)"],
           extra=["PA", "All-play", "Median rec.", "Opp PPG", "Best sched.", "Worst sched."],
           formats={"PF": st.column_config.NumberColumn(format="%.1f", help="Points for"),
                    "PA": st.column_config.NumberColumn(format="%.1f", help="Points against"),
@@ -124,7 +124,13 @@ def standings_tab(s: pd.DataFrame) -> None:
                    "Exp. wins": st.column_config.NumberColumn(format="%.2f"),
                    "Luck": st.column_config.NumberColumn(format="%+.2f"),
                    "Opp PPG": st.column_config.NumberColumn(format="%.1f"),
-                   "Sched. luck (pts)": st.column_config.NumberColumn(format="%+.1f")})
+                   "Easier schedule (pts)": st.column_config.NumberColumn(
+                       format="%+.1f", help="How many fewer points your opponents scored than the league average "
+                                            "that week, averaged over the season. Positive = an easier schedule. "
+                                            "It's in points, so it can point the other way from Luck, which is in wins."),
+                   "Record + median": st.column_config.TextColumn(
+                       help="Head-to-head games plus a win or loss each week for beating the league's median score: "
+                            "two results a week.")})
 
 
 def swap_tab(g: pd.DataFrame, labels: dict) -> None:

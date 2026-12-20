@@ -59,3 +59,46 @@ def test_scan_sees_quoted_chart_titles():
     at = AppTest.from_function(_chart_titled_sd)
     at.run()
     assert '"SD"' in page_text(at)
+
+
+# ---- review 2026-12-20 ----------------------------------------------------------------------
+def _visible(at, skip=()):
+    import json
+    texts = []
+    for kind in ("markdown", "caption", "subheader", "info", "checkbox", "selectbox"):
+        for e in getattr(at, kind):
+            texts.append(str(getattr(e, "value", "")) + " " + str(getattr(e, "label", "")))
+    for df in at.dataframe:
+        v = df.value
+        texts.append(" ".join(map(str, getattr(getattr(v, "data", v), "columns", []))))
+    for ch in at.get("vega_lite_chart"):               # only what a visitor reads: titles, not data field names
+        spec = json.dumps(json.loads(ch.proto.spec))
+        texts += [m for m in __import__("re").findall(r'"title": "([^"]*)"', spec)]
+    return [t for t in texts if not any(s in t for s in skip)]
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+def test_lineups_never_says_optimal_outside_the_method():
+    from ui.tier2 import METHOD
+    at = AppTest.from_function(_render_page, args=(LEAGUES[0]["ref"].label, "lineups"), default_timeout=180)
+    at.run()
+    bad = [t[:120] for t in _visible(at) if "optimal" in t.lower() and METHOD.strip()[:40] not in t]
+    assert not bad, bad
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+def test_standings_names_say_what_they_measure():
+    at = AppTest.from_function(_render_page, args=(LEAGUES[0]["ref"].label, "scores"), default_timeout=180)
+    at.run()
+    cols = " ".join(_visible(at))
+    assert "Sched. luck" not in cols and "True rec." not in cols
+    assert "Easier schedule (pts)" in cols and "Record + median" in cols
+
+
+@pytest.mark.skipif(not LEAGUES, reason="no ingested leagues in data/")
+def test_bench_points_read_as_a_cost_not_the_blue_good_scale():
+    from ui.common import _PALETTES
+    at = AppTest.from_function(_render_page, args=(LEAGUES[0]["ref"].label, "lineups"), default_timeout=180)
+    at.run()
+    spec = next(ch.proto.spec for ch in at.get("vega_lite_chart") if "bench_left" in ch.proto.spec and '"rect"' in ch.proto.spec)
+    assert _PALETTES["light"]["cost"][-1] in spec and _PALETTES["light"]["sequential"][-1] not in spec

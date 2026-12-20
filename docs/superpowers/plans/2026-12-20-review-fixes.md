@@ -87,3 +87,27 @@ Files: `ui/tier3.py`, tests.
 ### Task 14: Your team marked in charts (idea 8)
 Files: `ui/tier1.py`, `ui/tier2.py`, `ui/draft.py`, `ui/tier4.py`, `ui/common.py` (one shared highlight encoding), tests.
 - The luck bars, efficiency dots, draft scatter, Elo and odds lines mark the chosen team (bold label, outline or stronger colour, same rule everywhere); no team chosen: unchanged.
+
+## Added by the owner, 2026-12-20: every finding and bigger idea from the visual review
+Source: `/tmp/claude-0/s/592337716591/scratchpad/design-review/design-review.md` (H1–H5, M1–M7, L1–L10, bigger ideas 1–4). Overlaps already planned: H1 pickers = Task 3 (done); H1 charts and bigger idea 1 = Task 14; M2 core columns and L6 = Task 8; M4 leaks = Task 7; L8 = Task 9.
+
+### Task 15: Hierarchy and headings (H2)
+- League pages: H1 is the page name; the league, platform, team count and data time move into one caption line; the lineup-slot string moves to Lineups › Method. Subheaders on league pages at 17px ink (Home's 13px labels unchanged). Bold-markdown headings become `st.subheader`. Captions: the same number of lines on every page.
+
+### Task 16: Dark theme, heat and colour meaning (H3, H4, M3)
+- Dark board lifted above the sheet (board ~#141c2b, tile ~#1d2738, seam ~#0a0f18; contrast tests stay green). Heat: middle diverging bucket unfilled; lowest dark sequential bucket unfilled; no heat when a column has two or fewer distinct values. Chart neutrals (surface, grid, axis) from the site tokens. Amount-only single-series marks in a neutral slate, blue and red reserved for good and bad; at most one bar column per table; ProgressColumn colour if 1.68 supports it.
+
+### Task 17: Focus, press, tabs, chrome (H5, M5, L2–L5, L9)
+- One focus ring (2px page colour) on every control, selects and inputs included; inactive tabs ink-secondary, selected 600; press states (1px, 80ms) on buttons, expanders, nav dots; faster flip on tap. Restyle multiselect tags (outlined, with the series dot), alerts (hairline left bar, no fill), forms (no border), heading anchors hidden, chart toolbar flat, tooltip as a board readout if the selector exists. Dark-mode hint text; `toolbarMode = "viewer"`; hide "Ignore cache lifetimes" from visitors; "Forget this league" styled as a link; destination-link underline on the label only.
+
+### Task 18: Charts on-brand (M1)
+- `chart()`: no band-axis grid, ~6 ticks, hairline grid, 13px band labels, no domain or ticks; luck axis values −3..3; top horizontal legends that don't clip; scatter labels only for your team and the extremes.
+
+### Task 19: Phone and small laptop (M2 nav, M6)
+- Sidebar nav styled like the top nav (dots, line-colour bar, no pill); no `icon=` on pages; kickoff times don't break; sidebar collapsed once a league is loaded; the nav's overflow button styled; wider Week select.
+
+### Task 20: Home verdicts and small details (M7, L1, L7, L10)
+- "Perfect" gets the solid front; flip backs show a number the sentence doesn't (luck: the score's rank, e.g. "3rd of 16 scores"); split-flap favicon and "Fantasy League Tracker" page title; pinned Team column in ink; your-row tint also on manager-keyed tables (History).
+
+### Task 21: Bigger ideas 2–4
+- (2) Click a row to spotlight a team: row selection on each tab's main table feeds that team into the tab's chart highlight (falls back to your team). (3) Sparklines: weekly scores in Standings (All columns), Elo by week in Power rankings, playoff odds by week in Playoff odds. (4) The welcome screen uses Home's board look (a solo board with the welcome line and form).
