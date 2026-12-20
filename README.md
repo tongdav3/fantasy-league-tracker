@@ -43,7 +43,7 @@ metrics/history.py      Tier 4: multi-season records, finishes, head-to-head by 
 core/nfl_schedule.py    NFL kickoff times (trade windows)
 fantasycalc.py          FantasyCalc fetch, daily cache, dated snapshots, id join (sleeperId / espnId)
 metrics/draft.py        Draft grading: drafted-as vs finished-as, par (misses from 1.5x the rank), hit/bust, alternatives
-                        that the league took within a round, steals/busts weighted by round
+                        that the league took within a round, busts weighted by round, steals unweighted
 metrics/matchup.py      Home: one team's week (status, scores, luck and lineup verdicts, lineups, bench marks)
 ui/                     Streamlit pages (home, tier1-4, draft), theme-aware palette, compact tables, site settings
 app.py                  Streamlit entry point: Home is your weekly matchup; your team travels in the URL (t=)

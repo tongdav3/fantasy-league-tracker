@@ -110,7 +110,14 @@ def test_round_weights(g):
     # wrB: WR2 -> WR3, 30 pts; miss bar = WR3 (30), floor = WR3 (1 starter x 2 -> 3rd finisher, 30) -> vop 0.
     assert g.loc["wrB", "bust_score"] == 0.0
     rows = pd.DataFrame({"round": [1, 2], "vop": [100.0, 100.0]})
-    assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [75.0, 100.0]
+    # Owner, 2026-12-20: steals are not weighted by round; a high-end starter beats a late flex steal.
+    assert dr.capital_scores(rows, rounds=2).steal_score.tolist() == [100.0, 100.0]
+
+
+def test_an_early_plus_50_outranks_a_late_plus_30():
+    rows = pd.DataFrame({"round": [2, 14], "vop": [50.0, 30.0]})
+    s = dr.capital_scores(rows, rounds=15).steal_score.tolist()
+    assert s[0] > s[1] and s == [50.0, 30.0]
 
 
 def test_undrafted_counts_as_taken_after_the_last_pick():
@@ -158,3 +165,40 @@ def test_misses_get_a_grace_zone_that_scales_with_rank():
     assert dr.par_diff(points=300.0, par=337.0, miss_par=294.0, floor=72.3) == 0.0
     # Better than par: the full gain.
     assert dr.par_diff(points=350.0, par=337.0, miss_par=294.0, floor=72.3) == pytest.approx(13.0)
+
+
+
+def _picks(verdicts, vops, rounds=(2, 3, 4)):
+    return dr.capital_scores(pd.DataFrame({
+        "team_id": [1] * len(vops), "player_id": [f"p{i}" for i in range(len(vops))], "round": list(rounds),
+        "pick_no": list(range(1, len(vops) + 1)), "position": ["RB"] * len(vops),
+        "points": [100.0] * len(vops), "vop": vops, "verdict": verdicts, "points_missed": [0.0] * len(vops)}),
+        rounds=15)
+
+
+def test_worst_pick_is_a_bust_when_the_team_has_one():
+    # p0 is Fair but further under par than the Bust p1: the worst pick must still be the Bust.
+    t = dr.team_summary(_picks(["Fair", "Bust", "Hit"], [-80.0, -20.0, 40.0]))
+    assert t.loc[1, "worst_pick"] == "p1"
+
+
+def test_worst_pick_falls_back_when_there_is_no_bust():
+    t = dr.team_summary(_picks(["Fair", "Fair", "Hit"], [-80.0, -20.0, 40.0]))
+    assert t.loc[1, "worst_pick"] == "p0"
+
+
+def test_best_pick_is_a_hit_when_the_team_has_one():
+    t = dr.team_summary(_picks(["Fair", "Hit", "Bust"], [90.0, 10.0, -5.0]))
+    assert t.loc[1, "best_pick"] == "p1"
+
+
+def test_round_best_and_worst_follow_the_verdicts():
+    g = _picks(["Fair", "Bust", "Hit", "Fair"], [-80.0, -20.0, 40.0, 90.0], rounds=(3, 3, 3, 3))
+    r = dr.round_summary(g)
+    assert r.loc[3, "worst_pick"] == "p1" and r.loc[3, "best_pick"] == "p2"
+
+
+def test_biggest_lists_hold_only_their_verdict():
+    g = _picks(["Fair", "Bust", "Hit", "Fair"], [-80.0, -20.0, 40.0, 90.0], rounds=(3, 3, 3, 3))
+    assert dr.biggest_busts(g, 10).verdict.eq("Bust").all() and dr.biggest_busts(g, 10).player_id.tolist() == ["p1"]
+    assert dr.biggest_steals(g, 10).verdict.eq("Hit").all() and dr.biggest_steals(g, 10).player_id.tolist() == ["p2"]

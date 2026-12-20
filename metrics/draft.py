@@ -111,15 +111,36 @@ def par_diff(points: float, par: float, miss_par: float, floor: float) -> float:
     return gain if gain > 0 else min(miss, 0.0)
 
 
+def pick_by_verdict(g: pd.DataFrame, by: str, verdict: str, score: str, best: bool) -> pd.Series:
+    """Per group, the best (or worst) pick by `score`, chosen among picks with `verdict` when the group has
+    any, so "Best pick" is a Hit and "Worst pick" a Bust whenever there is one (owner, 2026-12-20); a group
+    with none falls back to all its picks."""
+    def one(x: pd.DataFrame):
+        pool = x[x.verdict == verdict] if (x.verdict == verdict).any() else x
+        return pool.loc[pool[score].idxmax() if best else pool[score].idxmin(), "player_id"]
+    return g.groupby(by)[["verdict", score, "player_id"]].apply(one)
+
+
+def biggest_busts(g: pd.DataFrame, n: int = 10) -> pd.DataFrame:
+    """The n Bust-verdict picks with the lowest bust score."""
+    return g[g.verdict == "Bust"].nsmallest(n, "bust_score")
+
+
+def biggest_steals(g: pd.DataFrame, n: int = 10) -> pd.DataFrame:
+    """The n Hit-verdict picks with the highest steal score (points above par)."""
+    return g[g.verdict == "Hit"].nlargest(n, "steal_score")
+
+
 def capital_scores(d: pd.DataFrame, rounds: int) -> pd.DataFrame:
-    """Steal and bust scores weighted by draft capital: an early bust and a late steal count most.
-    bust weight = 0.5 + 0.5 x (rounds - round + 1) / rounds; steal weight = 0.5 + 0.5 x round / rounds
-    (half as aggressive as the plain round weight, owner 2026-12-19)."""
+    """Bust score weighted by draft capital: an early bust counts most.
+    bust weight = 0.5 + 0.5 x (rounds - round + 1) / rounds (half as aggressive as the plain round weight,
+    owner 2026-12-19). Steal score = points above par, unweighted (owner 2026-12-20: a high-end starter found
+    early is worth more than a late flex steal, so +50 in round 2 outranks +30 in round 14)."""
     rounds = max(int(rounds), 1)
     d = d.copy()
     # owner, 2026-12-19: half as aggressive as the plain round weight -> 0.5 + 0.5 x weight
     d["bust_score"] = d.vop.clip(upper=0) * (0.5 + 0.5 * (rounds - d["round"] + 1) / rounds)
-    d["steal_score"] = d.vop.clip(lower=0) * (0.5 + 0.5 * d["round"] / rounds)
+    d["steal_score"] = d.vop.clip(lower=0)
     return d
 
 
@@ -191,11 +212,9 @@ def team_summary(g: pd.DataFrame) -> pd.DataFrame:
     out["hit_rate"] = out.hits / out.picks
     out["bust_rate"] = out.busts / out.picks
     out["vop_rank"] = out.vop.rank(ascending=False, method="min").astype(int)
-    hi, lo = ("steal_score", "bust_score") if "steal_score" in g else ("vop", "vop")   # weighted by round
-    best = g.loc[g.groupby("team_id")[hi].idxmax()].set_index("team_id")
-    worst = g.loc[g.groupby("team_id")[lo].idxmin()].set_index("team_id")
-    out["best_pick"] = best.player_id
-    out["worst_pick"] = worst.player_id
+    hi, lo = ("steal_score", "bust_score") if "steal_score" in g else ("vop", "vop")
+    out["best_pick"] = pick_by_verdict(g, "team_id", "Hit", hi, best=True)
+    out["worst_pick"] = pick_by_verdict(g, "team_id", "Bust", lo, best=False)
     return out.sort_values("vop", ascending=False)
 
 
@@ -205,8 +224,8 @@ def round_summary(g: pd.DataFrame) -> pd.DataFrame:
         "picks": r.size(), "avg_points": r.points.mean(), "avg_vop": r.vop.mean(),
         "hit_rate": r.verdict.apply(lambda v: (v == "Hit").mean()),
         "bust_rate": r.verdict.apply(lambda v: (v == "Bust").mean()),
-        "best_pick": g.loc[r.vop.idxmax()].set_index("round").player_id,
-        "worst_pick": g.loc[r.vop.idxmin()].set_index("round").player_id,
+        "best_pick": pick_by_verdict(g, "round", "Hit", "vop", best=True),
+        "worst_pick": pick_by_verdict(g, "round", "Bust", "vop", best=False),
     })
     mix = g.pivot_table(index="round", columns="position", values="pick_no", aggfunc="count", fill_value=0)
     out["mix"] = [", ".join(f"{p} {int(n)}" for p, n in row.sort_values(ascending=False).items() if n)

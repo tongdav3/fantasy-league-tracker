@@ -50,12 +50,21 @@ reachable only for K/DEF picks. The best alternative is the reachable player wit
 *Points missed* = his PAR − the pick's PAR (never below 0). This is hindsight, so every team
 misses plenty.
 
-**Biggest steals and busts.** Ranked by points over or under par, weighted by draft capital: a
-bust counts fully in round 1 and about half in the last round; a steal the reverse. (Weight =
-0.5 + 0.5 × the round's share, so early busts and late steals count more without erasing the rest.)
+**Biggest steals and busts.** Steals are Hit picks ranked by points over par: a big hit early
+counts as much as the same hit late, so a high-end starter outranks a late flex steal. Busts are
+Bust picks ranked by points under par, weighted by draft capital: a bust counts fully in round 1
+and about half in the last round (weight = 0.5 + 0.5 × the round's share).
+
+**Best and worst picks.** A team's (or a round's) best pick is its best Hit and its worst pick its
+worst Bust, so the labels always agree with the verdicts. A team with no Hit (or no Bust) shows its
+best (or worst) pick of any verdict.
 """
 
 VERDICT_ORDER = ["Hit", "Fair", "Bust"]
+PAR_HELP = ("Points over or under par added up across the team's picks. One huge hit can lift a draft with "
+            "several misses, so +/- par and hit rate can point different ways.")
+HIT_HELP = ("Share of the team's picks labelled Hit. Every pick counts the same here however big the hit, so a "
+            "team can have a high hit rate and still be under par overall.")
 
 
 @st.cache_data(show_spinner="Grading every pick…")
@@ -143,25 +152,28 @@ def overview(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
                                       "started_for_drafter": "Started pts"}),
                  heat="+/- par", bars=["Started pts"], hide_index=True, use_container_width=True, height=table_height(len(show)),
                  column_config={"Team": st.column_config.TextColumn(pinned=True),
-                                "+/- par": st.column_config.NumberColumn(format="%+.0f"),
-                                "Hit rate": st.column_config.NumberColumn(format="%.0f%%"),
+                                "+/- par": st.column_config.NumberColumn(format="%+.0f", help=PAR_HELP),
+                                "Hit rate": st.column_config.NumberColumn(format="%.0f%%", help=HIT_HELP),
                                 "Started pts": st.column_config.NumberColumn(format="%.0f")})
 
     c1, c2 = st.columns(2)
-    cols = ["round", "pick_no", "player", "team", "drafted", "finished", "vop"]
+    cols = ["round", "pick_no", "player", "team", "drafted", "finished", "verdict", "vop"]
     ren = {"round": "Rd", "pick_no": "Pick", "player": "Player", "team": "Team", "drafted": "As",
-           "finished": "Finish", "vop": "+/- par", "steal_score": "Weighted", "bust_score": "Weighted"}
+           "finished": "Finish", "verdict": "Verdict", "vop": "+/- par", "bust_score": "Weighted"}
     cfg = {"+/- par": st.column_config.NumberColumn(format="%+.0f"),
-           "Weighted": st.column_config.NumberColumn(format="%+.0f", help="+/- par weighted by round")}
+           "Weighted": st.column_config.NumberColumn(format="%+.0f", help="+/- par weighted by round: an early "
+                                                     "bust counts fully, a last-round bust about half")}
+    steals, busts = dr.biggest_steals(g, 10), dr.biggest_busts(g, 10)
     with c1:
         st.markdown("**Biggest steals**")
-        dataframe(g.nlargest(10, "steal_score")[cols + ["steal_score"]].rename(columns=ren), hide_index=True,
-                     use_container_width=True, height=table_height(10), column_config=cfg)
+        dataframe(steals[cols].rename(columns=ren), hide_index=True, use_container_width=True,
+                  height=table_height(len(steals)), column_config=cfg)
     with c2:
         st.markdown("**Biggest busts**")
-        dataframe(g.nsmallest(10, "bust_score")[cols + ["bust_score"]].rename(columns=ren), hide_index=True,
-                     use_container_width=True, height=table_height(10), column_config=cfg)
-    st.caption("Ranked by +/- par weighted by draft capital: early busts and late steals count most.")
+        dataframe(busts[cols + ["bust_score"]].rename(columns=ren), hide_index=True, use_container_width=True,
+                  height=table_height(len(busts)), column_config=cfg)
+    st.caption("Steals are Hit picks ranked by points over par. Busts are Bust picks ranked by points under par, "
+               "weighted so an early bust counts most.")
 
 
 def profiles(g: pd.DataFrame, r: dict, labels: dict, name) -> None:
