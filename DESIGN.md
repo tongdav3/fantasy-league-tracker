@@ -15,14 +15,14 @@ colors:
   hairline: "#d8d9d3"
   hairline-dark: "#232a36"
   board: "#0e1a2e"
-  board-dark: "#05080d"
+  board-dark: "#172032"
   board-ink: "#f1f0ea"
   board-ink-secondary: "#8f9bb0"
-  board-ink-secondary-dark: "#7d899c"
+  board-ink-secondary-dark: "#8d99ac"
   tile: "#16243c"
-  tile-dark: "#101824"
+  tile-dark: "#222d42"
   seam: "#0a1322"
-  seam-dark: "#020407"
+  seam-dark: "#0a0f18"
   signal-yellow: "#ffd45c"
   signal-ink: "#1b1500"
   accent: "#2a62d6"
@@ -172,10 +172,10 @@ The world refuses the category default for sports dashboards: white cards, KPI t
 A pale timetable sheet (or blue-black night) around near-black navy boards, three steps of ink, one signal yellow and six transit line colours. Every token in `ui/theme.py` is a light and dark pair emitted as `light-dark(light, dark)`; tokens listed once (board ink, signal yellow and its ink) are the same in both themes.
 
 ### Primary
-- **Departure Navy** (#0e1a2e light, #05080d dark): the board itself. Only the focal board, flip-cell fronts and the solid verdict tag use it.
-- **Tile Navy** (#16243c light, #101824 dark): split-flap tiles sitting on the board, one step lighter than it.
-- **Seam** (#0a1322 light, #020407 dark): the 2px line across every tile, the hinge notches on flip cells and the 2px divider between Home's halves.
-- **Board Ink** (#f1f0ea, both themes) and **Board Ink Secondary** (#8f9bb0 light, #7d899c dark): figures and names on the board, then row labels, records and detail lines (6.2:1 and 5.7:1 on the board).
+- **Departure Navy** (#0e1a2e light, #172032 dark): the board itself. Only the focal board, flip-cell fronts and the solid verdict tag use it.
+- **Tile Navy** (#16243c light, #222d42 dark): split-flap tiles sitting on the board, one step lighter than it.
+- **Seam** (#0a1322 light, #0a0f18 dark): the 2px line across every tile, the hinge notches on flip cells and the 2px divider between Home's halves.
+- **Board Ink** (#f1f0ea, both themes) and **Board Ink Secondary** (#8f9bb0 light, #8d99ac dark): figures and names on the board, then row labels, records and detail lines (6.2:1 and 5.7:1 on the board).
 
 ### Secondary
 - **Signal Yellow** (#ffd45c, both themes) with **Signal Ink** (#1b1500): remarks only. The result pill under your score ("Lost by 15.0"), the back face of every flip cell, and the underline of a link on a solo board. 12.8:1 ink on yellow.
@@ -281,7 +281,7 @@ Subheaders become section labels; captions are ink secondary at full opacity; `s
 Every league-page table goes through `ui/tables.py` (treatment B, owner 2026-12-20), because Streamlit draws `st.dataframe` on a canvas that CSS can't reach. Values never change, so sorting and search work as before.
 - **Your team:** the visitor's row is tinted in the page's line colour (12% light, 18% dark) and set in 600.
 - **Signed numbers:** any column whose format shows a sign (`%+`) is coloured from the validated diverging palette: blue when positive, red when negative, ink at zero.
-- **Heat scale:** one key column per table. Diverging (blue to grey to red, symmetric about zero) for good-or-bad measures such as luck, +/- par and net points; sequential (light to deep blue) for ratings and rates such as efficiency, Elo and playoff odds. Strong cells switch to the palette's strong cell text.
+- **Heat scale:** one key column per table. Diverging (blue to red, symmetric about zero; the near-zero middle is left unfilled) for good-or-bad measures such as luck, +/- par and net points; sequential (light to deep blue) for ratings and rates such as efficiency, Elo and playoff odds. Strong cells switch to the palette's strong cell text. In dark mode the lowest sequential step is left unfilled, and a column with two or fewer distinct values gets no heat at all.
 - **Bars:** a thin ProgressColumn behind totals and shares (PF, bench points, started points, projected wins); a rate (every value between 0 and 1) fills only at 100%.
 - Columns without an explicit format keep Streamlit's tidy display (whole numbers bare, others to four decimals).
 

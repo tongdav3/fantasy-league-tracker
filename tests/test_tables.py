@@ -51,7 +51,7 @@ def test_diverging_heat_is_symmetric_about_zero():
     ctx = _ctx(T.style(_df(), heat="Luck", mode="light", page="scores"))
     assert ctx[(0, 1)]["background-color"] == LIGHT["diverging"][0]   # +2.0 is the largest swing
     assert ctx[(1, 1)]["background-color"] == LIGHT["diverging"][3]   # -1.0 is half of it
-    assert ctx[(2, 1)]["background-color"] == LIGHT["diverging"][2]   # zero is neutral
+    assert "background-color" not in ctx.get((2, 1), {})          # zero is neutral: left unfilled
 
 
 def test_sequential_heat_runs_low_to_high():

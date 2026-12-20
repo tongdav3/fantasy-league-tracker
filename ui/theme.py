@@ -7,8 +7,8 @@ TOKENS = {
               "tile": "#16243c", "seam": "#0a1322", "hot": "#ffd45c", "hotink": "#1b1500",
               "accent": "#2a62d6", "link": "#2a62d6", "warn": "#8a5a00", "out": "#b42318"},
     "dark": {"bg": "#0d1118", "rail": "#0a0d13", "panel": "#141a24", "ink": "#e8ebef", "ink2": "#929cab",
-             "line": "#232a36", "field": "#141a24", "board": "#05080d", "bink": "#f1f0ea", "bink2": "#7d899c",
-             "tile": "#101824", "seam": "#020407", "hot": "#ffd45c", "hotink": "#1b1500",
+             "line": "#232a36", "field": "#141a24", "board": "#172032", "bink": "#f1f0ea", "bink2": "#8d99ac",
+             "tile": "#222d42", "seam": "#0a0f18", "hot": "#ffd45c", "hotink": "#1b1500",
              "accent": "#5b8cff", "link": "#5b8cff", "warn": "#e3b341", "out": "#ff7b72"},
 }
 

@@ -86,8 +86,10 @@ def style(df: pd.DataFrame, *, my_team: str | None = None, signed=(), heat: str 
                             subset=[col])
     if heat is not None and heat in df.columns:
         vals = pd.to_numeric(df[heat], errors="coerce")
+        if vals.dropna().nunique() <= 2:   # a yes/no column: colour adds nothing the number doesn't say
+            vals = vals.iloc[0:0]
         if vals.notna().any():
-            styler = styler.map(_heat_fn(vals, heat_kind, pal), subset=[heat])
+            styler = styler.map(_heat_fn(vals, heat_kind, pal, dark=mode == "dark"), subset=[heat])
     return styler
 
 
@@ -98,7 +100,7 @@ def _tidy(v) -> str:
     return f"{v:.0f}" if float(v).is_integer() else f"{v:.4f}".rstrip("0").rstrip(".")
 
 
-def _heat_fn(vals: pd.Series, kind: str, pal: dict):
+def _heat_fn(vals: pd.Series, kind: str, pal: dict, dark: bool = False):
     if kind == "sequential":
         lo, hi = float(vals.min()), float(vals.max())
         steps = pal["sequential"]
@@ -118,10 +120,16 @@ def _heat_fn(vals: pd.Series, kind: str, pal: dict):
         def strong(i):
             return i in (0, len(steps) - 1)
 
+    # Unfilled where the colour would say nothing: the neutral middle of a diverging scale, and in dark
+    # mode the lowest sequential step (it sits next to the surface and reads as a smudge).
+    blank = {2} if kind != "sequential" else ({0} if dark else set())
+
     def fn(v):
         if not _finite(v):
             return ""
         i = idx(float(v))
+        if i in blank:
+            return ""
         text = pal["cell_text_strong"] if strong(i) else pal["cell_text"]
         return f"background-color:{steps[i]};color:{text}"
     return fn
